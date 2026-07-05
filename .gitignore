@@ -1,14 +1,26 @@
-.venv/
-hub/
+# ─── SECRETS ─────────────────────────────────────────────────────
+.env
+
+# ─── MODEL FILES (quá nặng để commit) ────────────────────────────
+tts_system/model/
 *.pth
+*.ckpt
+
+# ─── DATA ────────────────────────────────────────────────────────
+data_cminh/
+qdrant_storage/
+
+# ─── PYTHON ──────────────────────────────────────────────────────
 __pycache__/
-checkpoints/
-datasets/
-large-datasets/
-wandb/
-*.ipynb
-*.wav
-test.py
-cps/
-vivoice-datasets/
-output/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+
+# ─── IDE ─────────────────────────────────────────────────────────
+.vscode/
+.idea/
+
+# ─── LOGS & REPORTS ──────────────────────────────────────────────
+*.log
+eval_report.json

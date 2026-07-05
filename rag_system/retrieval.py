@@ -39,8 +39,6 @@ from typing import Optional
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     SparseVector,
-    NamedSparseVector,
-    NamedVector,
     Prefetch,
     FusionQuery,
     Fusion,
@@ -59,12 +57,12 @@ log = logging.getLogger(__name__)
 
 COLLECTION_NAME   = "BHXH"
 DEFAULT_TOP_K     = 5         # số chunk trả về cuối cùng sau rerank
-CANDIDATE_MULT    = 4         # lấy top_k × MULT candidates trước khi rerank
+CANDIDATE_MULT    = 2         # lấy top_k × MULT candidates trước khi rerank
                               # VD: top_k=5 → lấy 20 candidates → rerank → top 5
 
 # Re-ranker: BAAI/bge-reranker-v2-m3 hỗ trợ tiếng Việt tốt nhất hiện tại
 # Thay bằng "cross-encoder/ms-marco-MiniLM-L-6-v2" nếu không cần đa ngôn ngữ
-RERANKER_MODEL    = "BAAI/bge-reranker-v2-m3"
+RERANKER_MODEL    = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
 # Fastembed BM25 để encode sparse query (cần cùng model với lúc index)
 try:
@@ -170,9 +168,10 @@ def _hybrid_search_single(
     # Dense leg — luôn có
     prefetch_legs.append(
         Prefetch(
-            query=NamedVector(name="dense", vector=dense_vector),
-            limit=top_k * 2,                     # lấy nhiều hơn để RRF có đủ candidates
-            filter=qdrant_filter,
+            using  = "dense",
+            query  = dense_vector,
+            limit  = top_k * 2,
+            filter = qdrant_filter,
         )
     )
 
@@ -180,9 +179,10 @@ def _hybrid_search_single(
     if sparse_vec is not None:
         prefetch_legs.append(
             Prefetch(
-                query=NamedSparseVector(name="sparse", vector=sparse_vec),
-                limit=top_k * 2,
-                filter=qdrant_filter,
+                using  = "sparse",
+                query  = sparse_vec,
+                limit  = top_k * 2,
+                filter = qdrant_filter,
             )
         )
 
@@ -293,8 +293,9 @@ class Reranker:
         if not candidates:
             return []
 
-        pairs = [(query, c.raw_text) for c in candidates]
-        scores = self.model.predict(pairs)
+        MAX_CHARS = 300
+        pairs = [(query, c.raw_text[:MAX_CHARS]) for c in candidates]
+        scores = self.model.predict(pairs, batch_size=16, show_progress_bar=False)
 
         for chunk, score in zip(candidates, scores):
             chunk.rerank_score = float(score)
