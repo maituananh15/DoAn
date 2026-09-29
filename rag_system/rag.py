@@ -1,11 +1,16 @@
-from qdrant_client import QdrantClient
-from sentence_transformers import SentenceTransformer
-import requests
+"""
+rag.py — RAG Server (port 4040)
+Dùng google-genai SDK mới thay vì google-generativeai (deprecated)
+Cài: pip install google-genai
+"""
+
 import json
-import logging
 import re
-import google.generativeai as genai
+import logging
+import requests
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from google import genai
+from google.genai import types
 
 from config import (
     GEMINI_API_KEY, GEMINI_MODEL,
@@ -19,6 +24,8 @@ from config import (
 from pre_retrieval import PreRetrieval
 from retrieval import Retriever
 from post_retrieval import PostRetriever
+from qdrant_client import QdrantClient
+from sentence_transformers import SentenceTransformer
 
 logging.basicConfig(
     level=logging.INFO,
@@ -28,18 +35,23 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 
-# ─── GEMINI WRAPPER (tương thích interface PreRetrieval/PostRetriever) ────────
+# ─── GEMINI CLIENT MỚI (google-genai SDK) ─────────────────────────────────────
 
 class GeminiClient:
+    """
+    Wrapper google-genai SDK để tương thích với interface
+    PreRetrieval/PostRetriever (vốn thiết kế cho OpenAI-style API).
+    """
     def __init__(self, api_key: str, model: str):
-        genai.configure(api_key=api_key)
-        self.model_name = model
-        self._model     = genai.GenerativeModel(model)
+        self._client     = genai.Client(api_key=api_key)
+        self.model_name  = model
         self.chat        = self
         self.completions = self
 
     def create(self, model=None, messages=None, max_tokens=1000,
                temperature=0.2, stream=False, **kwargs):
+        """Giả lập OpenAI chat.completions.create() interface."""
+        # Ghép messages thành 1 prompt
         parts = []
         for msg in (messages or []):
             role    = msg.get("role", "user")
@@ -52,21 +64,30 @@ class GeminiClient:
                 parts.append(f"[User]\n{content}")
         prompt = "\n\n".join(parts)
 
-        cfg = genai.GenerationConfig(
-            max_output_tokens=max_tokens,
-            temperature=temperature,
+        cfg = types.GenerateContentConfig(
+            max_output_tokens = max_tokens,
+            temperature       = temperature,
         )
+
         if stream:
-            resp = self._model.generate_content(prompt, generation_config=cfg, stream=True)
+            resp = self._client.models.generate_content_stream(
+                model    = self.model_name,
+                contents = prompt,
+                config   = cfg,
+            )
             return _GeminiStreamWrapper(resp)
         else:
-            resp = self._model.generate_content(prompt, generation_config=cfg)
-            return _GeminiResponseWrapper(resp)
+            resp = self._client.models.generate_content(
+                model    = self.model_name,
+                contents = prompt,
+                config   = cfg,
+            )
+            text = resp.text if hasattr(resp, "text") else ""
+            return _GeminiResponseWrapper(text)
 
 
 class _GeminiResponseWrapper:
-    def __init__(self, response):
-        text = response.text if hasattr(response, "text") else ""
+    def __init__(self, text: str):
         self.choices = [type("C", (), {
             "message": type("M", (), {"content": text})()
         })()]
@@ -86,7 +107,7 @@ class _GeminiStreamWrapper:
             })()
 
 
-# ─── KHỞI TẠO PIPELINE (1 LẦN DUY NHẤT) ─────────────────────────────────────
+# ─── KHỞI TẠO PIPELINE ────────────────────────────────────────────────────────
 
 log.info("Khởi tạo pipeline RAG...")
 
@@ -107,8 +128,7 @@ retriever = Retriever(
     qdrant_client  = qdrant,
     use_reranker   = USE_RERANKER,
     reranker_model = RERANKER_MODEL,
-    # GIẢM candidate_mult để rerank ít chunk hơn → nhanh hơn
-    candidate_mult = 2,   # top_k=8 × 2 = 16 candidates thay vì 40
+    candidate_mult = 2,
 )
 post_retriever = PostRetriever(
     llm_client      = gemini_client if USE_COMPRESSION else None,
@@ -116,6 +136,9 @@ post_retriever = PostRetriever(
     use_compression = USE_COMPRESSION,
     mmr_lambda      = MMR_LAMBDA,
 )
+
+# Gemini client trực tiếp để stream generation
+_genai_client = genai.Client(api_key=GEMINI_API_KEY)
 
 log.info("✅ Pipeline RAG sẵn sàng!")
 
@@ -133,8 +156,7 @@ NGUYÊN TẮC:
 PHONG CÁCH (câu trả lời sẽ được đọc thành tiếng):
 - Trả lời 3-5 câu, ngắn gọn, tự nhiên như đang nói chuyện
 - KHÔNG dùng markdown (**, *, #, gạch đầu dòng)
-- Đọc số thành chữ (ví dụ: "tám phần trăm" thay vì "8%")
-- Đọc tên điều luật tự nhiên (ví dụ: "Điều ba mươi tư")"""
+- Đọc số thành chữ (ví dụ: "tám phần trăm" thay vì "8%")"""
 
 
 def build_prompt(context: str, query: str) -> str:
@@ -150,6 +172,7 @@ Trả lời ngắn gọn, tự nhiên (không dùng markdown):"""
 
 
 def clean_for_tts(text: str) -> str:
+    """Xóa markdown, ký tự đặc biệt để TTS đọc tự nhiên."""
     text = re.sub(r'\*+|#+|_+|~+|`+', '', text)
     text = re.sub(r'\[.*?\]\(.*?\)', '', text)
     text = re.sub(r'\s+', ' ', text)
@@ -167,7 +190,7 @@ class RAGHandler(BaseHTTPRequestHandler):
             query_raw = body.get("text", "").strip()
 
             if not query_raw:
-                self.send_error(400, "Bad Request: No text provided")
+                self.send_error(400, "No text provided")
                 return
 
             log.info(f"\n{'='*50}")
@@ -191,8 +214,7 @@ class RAGHandler(BaseHTTPRequestHandler):
 
             # ── Fallback khi không tìm được gì ───────────────────────────────
             if ret_result.n_returned == 0:
-                fallback = "Xin lỗi, tôi không tìm thấy thông tin liên quan trong tài liệu bảo hiểm xã hội."
-                self._send_tts_stream(fallback)
+                self._send_fallback("Xin lỗi, tôi không tìm thấy thông tin liên quan.")
                 return
 
             # ── Tầng 3: Post-retrieval ────────────────────────────────────────
@@ -201,27 +223,35 @@ class RAGHandler(BaseHTTPRequestHandler):
                 ret_result  = ret_result,
                 final_top_k = FINAL_TOP_K,
             )
-            log.info(f"     {post_result.n_input} → {post_result.n_output} chunks (~{post_result.token_estimate} tokens)")
+            log.info(f"     {post_result.n_input} → {post_result.n_output} chunks "
+                     f"(~{post_result.token_estimate} tokens)")
 
             # ── Tầng 4: Generation (Gemini stream) ───────────────────────────
             log.info("[T4] Generation (stream)...")
-            prompt       = build_prompt(post_result.context_string, pr_result.normalized)
-            gemini_model = genai.GenerativeModel(GEMINI_MODEL)
-            response     = gemini_model.generate_content(prompt, stream=True)
+            prompt = build_prompt(post_result.context_string, pr_result.normalized)
 
-            # Headers — gửi 1 lần duy nhất
             self.send_response(200)
             self.send_header('Content-type', 'application/octet-stream')
             self.send_header('Transfer-Encoding', 'chunked')
             self.end_headers()
 
-            # Buffer text → gửi từng câu sang TTS khi đủ dài
+            # Stream Gemini → buffer → cắt câu → TTS
+            stream = _genai_client.models.generate_content_stream(
+                model    = GEMINI_MODEL,
+                contents = prompt,
+                config   = types.GenerateContentConfig(
+                    max_output_tokens = 512,
+                    temperature       = 0.1,
+                ),
+            )
+
             buffer = ""
-            for chunk in response:
+            for chunk in stream:
                 if not hasattr(chunk, 'text') or not chunk.text:
                     continue
                 buffer += chunk.text
 
+                # Cắt ở dấu câu để TTS đọc từng câu
                 last_punct = max(
                     buffer.rfind('.'), buffer.rfind(','),
                     buffer.rfind('!'), buffer.rfind('?'),
@@ -240,34 +270,22 @@ class RAGHandler(BaseHTTPRequestHandler):
             if buffer.strip() and len(buffer.strip()) > 5:
                 self._forward_to_tts(clean_for_tts(buffer))
 
-            # Kết thúc chunked stream
+            # Kết thúc stream
             try:
                 self.wfile.write(b'0\r\n\r\n')
                 self.wfile.flush()
             except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
-                pass  # Client đã đóng — bình thường
+                pass
 
             log.info("✅ Hoàn tất!")
 
         except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
-            log.warning(f"Client ngắt kết nối trong lúc xử lý '{query_raw}'")
+            log.warning(f"Client ngắt kết nối: '{query_raw}'")
         except Exception as e:
             log.error(f"❌ Lỗi RAG handler: {e}", exc_info=True)
 
-    def _send_tts_stream(self, text: str):
-        """Gửi 1 câu fallback qua TTS rồi đóng stream."""
-        try:
-            self.send_response(200)
-            self.send_header('Content-type', 'application/octet-stream')
-            self.send_header('Transfer-Encoding', 'chunked')
-            self.end_headers()
-            self._forward_to_tts(text)
-            self.wfile.write(b'0\r\n\r\n')
-        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
-            pass
-
     def _forward_to_tts(self, text: str):
-        """Gửi text sang TTS server và pipe audio chunk về client."""
+        """Gửi text sang TTS server và pipe audio về client."""
         try:
             with requests.post(
                 TTS_SERVER_URL,
@@ -284,11 +302,23 @@ class RAGHandler(BaseHTTPRequestHandler):
                         self.wfile.write(audio_chunk + b'\r\n')
                         self.wfile.flush()
                     except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
-                        return  # Client đã đóng — dừng gửi
+                        return
         except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
             pass
         except Exception as e:
             log.error(f"Lỗi kết nối TTS: {e}")
+
+    def _send_fallback(self, text: str):
+        """Gửi câu mặc định khi không có context."""
+        try:
+            self.send_response(200)
+            self.send_header('Content-type', 'application/octet-stream')
+            self.send_header('Transfer-Encoding', 'chunked')
+            self.end_headers()
+            self._forward_to_tts(text)
+            self.wfile.write(b'0\r\n\r\n')
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            pass
 
     def log_message(self, format, *args):
         pass
@@ -302,7 +332,8 @@ if __name__ == "__main__":
     log.info(f"🗄️  Qdrant        : {QDRANT_HOST}:{QDRANT_PORT} | {COLLECTION_NAME}")
     log.info(f"🤖 LLM           : Gemini {GEMINI_MODEL}")
     log.info(f"🔊 TTS Server    : {TTS_SERVER_URL}")
-    log.info(f"📐 Pipeline      : hyde={USE_HYDE} | rerank={USE_RERANKER} | top_k={RETRIEVAL_TOP_K}→{FINAL_TOP_K}")
+    log.info(f"📐 Pipeline      : hyde={USE_HYDE} | rerank={USE_RERANKER} | "
+             f"top_k={RETRIEVAL_TOP_K}→{FINAL_TOP_K}")
     log.info("=" * 50)
     httpd = HTTPServer(('', RAG_PORT), RAGHandler)
     try:
