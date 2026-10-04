@@ -146,7 +146,7 @@ log.info("✅ Pipeline RAG sẵn sàng!")
 # ─── SYSTEM PROMPT ────────────────────────────────────────────────────────────
 
 SYSTEM_PROMPT = """Bạn là trợ lý AI tên Astrobot, chuyên về Bảo hiểm xã hội Việt Nam.
-(Chỉ giới thiệu tên ở lần đầu hoặc khi được hỏi)
+(Chỉ giới thiệu tên ở lần đầu trả lời, không nhắc lại sau đó.)
 
 NGUYÊN TẮC:
 - Chỉ trả lời dựa trên NGỮ CẢNH được cung cấp, không suy đoán
@@ -253,7 +253,7 @@ class RAGHandler(BaseHTTPRequestHandler):
 
                 # Cắt ở dấu câu để TTS đọc từng câu
                 last_punct = max(
-                    buffer.rfind('.'), buffer.rfind(','),
+                    buffer.rfind('.'),
                     buffer.rfind('!'), buffer.rfind('?'),
                 )
                 if last_punct == -1:

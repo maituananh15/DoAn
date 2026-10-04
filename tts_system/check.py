@@ -19,7 +19,7 @@ print(f"Đang load model lên {device}...")
 
 xtts_checkpoint = "model/model.pth"
 xtts_config = "model/config.json"
-xtts_vocab = "model/vocab.json"
+xtts_vocab = "model/vocab_xtts.json"
 
 config = XttsConfig()
 config.load_json(xtts_config)
@@ -76,7 +76,7 @@ def preprocess_text(text, language="vi"):
     return chunks
 
 # 4. Trích xuất vector đặc trưng của giọng mẫu
-speaker_audio_file = "model/vi_man.wav"
+speaker_audio_file = "model/voice_main.wav"
 if not os.path.exists(speaker_audio_file):
     raise FileNotFoundError(f"Vui lòng đặt file âm thanh mẫu vào đường dẫn: {speaker_audio_file}")
 
@@ -116,7 +116,7 @@ length_penalty=1.0,
 # ==========================================
 # THỰC THI CHƯƠNG TRÌNH
 # ==========================================
-input_text = "Xin chào, tôi là một hệ thống trí tuệ nhân tạo. Tôi có thể nói được tiếng Việt và tiếng Anh rất mượt mà."
+input_text = "Xin chào, tôi đã tham gia bảo hiểm xã hội được 8 năm, trong đó có 3 năm đóng BHXH bắt buộc và 5 năm đóng BHXH tự nguyện. Nếu tôi tiếp tục đóng BHXH tự nguyện thì sau này khi đủ tuổi nghỉ hưu tôi có được hưởng lương hưu không? Thời gian đóng BHXH bắt buộc và tự nguyện có được cộng dồn với nhau không?"
 
 audio_tensor = tts(
     model=XTTS_MODEL,

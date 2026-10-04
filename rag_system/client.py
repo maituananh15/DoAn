@@ -81,40 +81,68 @@ def query_and_play(text: str, audio_stream: sd.OutputStream):
     except Exception as e:
         print(f"❌  Lỗi không xác định: {e}")
 
+def input_text_mode():
+    """Nhập câu hỏi trực tiếp từ bàn phím."""
+    print("\n" + "=" * 40)
+    print("⌨️  Nhập câu hỏi:")
+    try:
+        text = input("👉 ")
+        return text.strip()
+    except (KeyboardInterrupt, EOFError):
+        return None
+
 
 def start_client():
-    print("\n" + "═"*50)
+    print("\n" + "═" * 50)
     print("  BHXH Voice Assistant — Astrobot")
-    print("  Nói 'thoát' hoặc nhấn Ctrl+C để dừng")
-    print("═"*50 + "\n")
+    print("  1. Nhập text")
+    print("  2. Nói bằng microphone")
+    print("  Gõ 'thoát' hoặc Ctrl+C để dừng")
+    print("═" * 50)
 
     stream = sd.OutputStream(
-        samplerate = SAMPLE_RATE,
-        channels   = CHANNELS,
-        dtype      = 'int16',
+        samplerate=SAMPLE_RATE,
+        channels=CHANNELS,
+        dtype='int16',
     )
     stream.start()
 
     try:
         while True:
-            input_text = listen_and_transcribe()
+            print("\n" + "-" * 40)
+            print("Chọn phương thức nhập:")
+            print("1. ⌨️  Nhập text")
+            print("2. 🎤  Nói bằng microphone")
 
-            if not input_text:
-                time.sleep(0.5)
+            choice = input("👉 Lựa chọn [1/2]: ").strip()
+
+            if choice == "1":
+                input_text = input_text_mode()
+
+            elif choice == "2":
+                input_text = listen_and_transcribe()
+
+            else:
+                print("⚠️  Vui lòng chọn 1 hoặc 2.")
                 continue
 
+            if not input_text:
+                continue
+
+            # Kiểm tra lệnh thoát
             if input_text.lower().strip() in EXIT_KEYWORDS:
                 print("👋  Tạm biệt!")
                 break
 
+            # Gửi sang RAG → nhận audio → phát
             query_and_play(input_text, stream)
 
     except KeyboardInterrupt:
         print("\n🛑  Dừng client.")
+
     finally:
         stream.stop()
         stream.close()
-
 
 if __name__ == "__main__":
     start_client()

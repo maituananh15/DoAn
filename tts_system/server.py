@@ -8,7 +8,7 @@ from TTS.tts.models.xtts import Xtts
 
 # ─── CONFIG ──────────────────────────────────────────────────────────────────
 MODEL_DIR    = "model/"
-LATENTS_FILE = f"{MODEL_DIR}vi_man_latents.pth"
+LATENTS_FILE = f"{MODEL_DIR}voice_main.pth"
 TTS_PORT     = 3636
 device       = "cuda:0" if torch.cuda.is_available() else "cpu"
 
@@ -20,7 +20,7 @@ XTTS_MODEL = Xtts.init_from_config(config)
 XTTS_MODEL.load_checkpoint(
     config,
     checkpoint_path = f"{MODEL_DIR}model.pth",
-    vocab_path      = f"{MODEL_DIR}vocab.json",
+    vocab_path      = f"{MODEL_DIR}vocab_xtts.json",
     use_deepspeed   = False,
 )
 XTTS_MODEL.to(device)
@@ -34,7 +34,7 @@ print(f"✅ XTTS sẵn sàng! Device: {device}")
 # ─── TEXT SPLITTING ───────────────────────────────────────────────────────────
 
 def split_text_smartly(text: str, min_words: int = 5) -> list[str]:
-    phrases = re.split(r'([.,!?;])', text)
+    phrases = re.split(r'([.!?;])', text)
     chunks, current = [], ""
     for i in range(0, len(phrases) - 1, 2):
         phrase = phrases[i].strip()
@@ -87,9 +87,9 @@ class StreamingTTSHandler(BaseHTTPRequestHandler):
                         language           = "vi",
                         gpt_cond_latent    = gpt_cond_latent,
                         speaker_embedding  = speaker_embedding,
-                        repetition_penalty = 2.5,
+                        repetition_penalty = 2.0,
                         temperature        = 0.7,
-                        speed              = 0.85,
+                        speed              = 0.95,
                     )
                     audio_data = (outputs["wav"] * 32767).astype('int16').tobytes()
 

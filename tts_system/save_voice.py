@@ -6,10 +6,10 @@ print("Đang load model để trích xuất giọng...")
 config = XttsConfig()
 config.load_json("model/config.json")
 XTTS_MODEL = Xtts.init_from_config(config)
-XTTS_MODEL.load_checkpoint(config, checkpoint_path="model/model.pth", vocab_path="model/vocab.json", use_deepspeed=False)
+XTTS_MODEL.load_checkpoint(config, checkpoint_path="model/model.pth", vocab_path="model/vocab_xtts.json", use_deepspeed=False)
 
 # Trích xuất từ file WAV
-speaker_audio_file = "model/vi_man.wav"
+speaker_audio_file = "model/voice_main.wav"
 print(f"Đang phân tích file: {speaker_audio_file}")
 gpt_cond_latent, speaker_embedding = XTTS_MODEL.get_conditioning_latents(
     audio_path=speaker_audio_file,
@@ -19,7 +19,7 @@ gpt_cond_latent, speaker_embedding = XTTS_MODEL.get_conditioning_latents(
 )
 
 # LƯU RA FILE .pth
-output_file = "model/vi_man_latents.pth"
+output_file = "model/voice_main.pth"
 torch.save({
     "gpt_cond_latent": gpt_cond_latent,
     "speaker_embedding": speaker_embedding
