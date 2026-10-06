@@ -1,3 +1,21 @@
-1. Fix loi "Xin chao"
-2. Cau dai hon 300 ky tu
+1. Fix loi "Xin chao"  =====> Da Fix
+2. Cau dai hon 300 ky tu     ======> 
 3. Câu hỏi BHXH hợp lệ nhưng đôi khi Retrieval không tìm được
+4. Sua doi Model Embedding du lieu
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/////////////////// Push Git ////////////////////

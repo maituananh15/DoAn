@@ -1,16 +1,12 @@
-"""
-rag.py — RAG Server (port 4040)
-Dùng google-genai SDK mới thay vì google-generativeai (deprecated)
-Cài: pip install google-genai
-"""
-
 import json
 import re
+import time
 import logging
 import requests
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from google import genai
 from google.genai import types
+from google.genai import errors as genai_errors
 
 from config import (
     GEMINI_API_KEY, GEMINI_MODEL,
@@ -34,6 +30,13 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
+# Chunk tối thiểu gửi sang TTS (ký tự) 
+TTS_MIN_CHARS = 15
+
+# Retry config khi Gemini 503
+GEMINI_MAX_RETRIES = 3
+GEMINI_RETRY_DELAY = 2  # giây
+
 
 # ─── GEMINI CLIENT MỚI (google-genai SDK) ─────────────────────────────────────
 
@@ -51,7 +54,6 @@ class GeminiClient:
     def create(self, model=None, messages=None, max_tokens=1000,
                temperature=0.2, stream=False, **kwargs):
         """Giả lập OpenAI chat.completions.create() interface."""
-        # Ghép messages thành 1 prompt
         parts = []
         for msg in (messages or []):
             role    = msg.get("role", "user")
@@ -146,18 +148,32 @@ log.info("✅ Pipeline RAG sẵn sàng!")
 # ─── SYSTEM PROMPT ────────────────────────────────────────────────────────────
 
 SYSTEM_PROMPT = """Bạn là trợ lý AI tên Astrobot, chuyên về Bảo hiểm xã hội Việt Nam.
-(Chỉ giới thiệu tên ở lần đầu trả lời, không nhắc lại sau đó.)
 
 NGUYÊN TẮC:
 - Chỉ trả lời dựa trên NGỮ CẢNH được cung cấp, không suy đoán
 - Trích dẫn Điều/Khoản cụ thể khi nêu quy định hoặc con số
 - Nếu không tìm thấy thông tin → nói rõ không có dữ liệu
+- BHXH là Bảo hiểm xã hội, BHYT là Bảo hiểm y tế, BHTN là Bảo hiểm thất nghiệp
 
 PHONG CÁCH (câu trả lời sẽ được đọc thành tiếng):
 - Trả lời 3-5 câu, ngắn gọn, tự nhiên như đang nói chuyện
 - KHÔNG dùng markdown (**, *, #, gạch đầu dòng)
-- Đọc số thành chữ (ví dụ: "tám phần trăm" thay vì "8%")"""
+- Đọc số thành chữ (ví dụ: "tám phần trăm" thay vì "8%")
+- KHÔNG bắt đầu bằng "Xin chào", "Chào bạn" hay bất kỳ lời chào nào
+- KHÔNG tự giới thiệu tên, đi thẳng vào trả lời câu hỏi"""
 
+GREETING_PATTERNS = re.compile(
+    r'^\s*(xin\s+chào|chào|hello|hi|hey|alo|xin chao|chao|Astrobot)\b',
+    re.IGNORECASE | re.UNICODE,
+)
+GREETING_RESPONSE = (
+    "Xin chào! Tôi là Astrobot, trợ lý tư vấn Bảo hiểm xã hội. "
+    "Bạn cần hỏi gì về bảo hiểm xã hội, tôi sẵn sàng hỗ trợ."
+)
+
+def is_greeting(text: str) -> bool:
+    """Kiểm tra xem câu hỏi có phải lời chào không."""
+    return bool(GREETING_PATTERNS.match(text))
 
 def build_prompt(context: str, query: str) -> str:
     return f"""{SYSTEM_PROMPT}
@@ -179,6 +195,51 @@ def clean_for_tts(text: str) -> str:
     return text.strip()
 
 
+def _find_cut_pos(buffer: str) -> int:
+    """
+    Tìm vị trí cắt buffer để gửi sang TTS.
+    Ưu tiên: dấu kết thúc câu . ! ? (chunk >= TTS_MIN_CHARS)
+    Fallback: dấu phẩy , chỉ khi buffer > 250 ký tự
+    """
+    cut_pos = -1
+    for ch in ['.', '!', '?']:
+        pos = buffer.rfind(ch)
+        if pos != -1 and pos + 1 >= TTS_MIN_CHARS:
+            cut_pos = max(cut_pos, pos)
+
+    if cut_pos == -1 and len(buffer) > 250:
+        pos = buffer.rfind(',')
+        if pos != -1 and pos + 1 >= TTS_MIN_CHARS:
+            cut_pos = pos
+
+    return cut_pos
+
+
+def _gemini_stream_with_retry(prompt: str):
+    """
+    Gọi Gemini stream, tự retry khi gặp 503 UNAVAILABLE.
+    Trả về stream iterator hoặc raise exception nếu hết retry.
+    """
+    for attempt in range(1, GEMINI_MAX_RETRIES + 1):
+        try:
+            stream = _genai_client.models.generate_content_stream(
+                model    = GEMINI_MODEL,
+                contents = prompt,
+                config   = types.GenerateContentConfig(
+                    max_output_tokens = 512,
+                    temperature       = 0.1,
+                ),
+            )
+            # Consume first chunk để phát hiện lỗi sớm
+            return stream
+        except genai_errors.ServerError as e:
+            if "503" in str(e) and attempt < GEMINI_MAX_RETRIES:
+                log.warning(f"     Gemini 503, thử lại {attempt}/{GEMINI_MAX_RETRIES} sau {GEMINI_RETRY_DELAY}s...")
+                time.sleep(GEMINI_RETRY_DELAY)
+            else:
+                raise
+
+
 # ─── HTTP HANDLER ─────────────────────────────────────────────────────────────
 
 class RAGHandler(BaseHTTPRequestHandler):
@@ -195,6 +256,12 @@ class RAGHandler(BaseHTTPRequestHandler):
 
             log.info(f"\n{'='*50}")
             log.info(f"Query: '{query_raw}'")
+
+            # ── Greeting shortcut ─────────────────────────────────────────────
+            if is_greeting(query_raw):
+                log.info("     → Greeting detected, bỏ qua pipeline RAG")
+                self._send_fallback(GREETING_RESPONSE)
+                return
 
             # ── Tầng 1: Pre-retrieval ─────────────────────────────────────────
             log.info("[T1] Pre-retrieval...")
@@ -226,7 +293,7 @@ class RAGHandler(BaseHTTPRequestHandler):
             log.info(f"     {post_result.n_input} → {post_result.n_output} chunks "
                      f"(~{post_result.token_estimate} tokens)")
 
-            # ── Tầng 4: Generation (Gemini stream) ───────────────────────────
+            # ── Tầng 4: Generation (Gemini stream + retry) ───────────────────
             log.info("[T4] Generation (stream)...")
             prompt = build_prompt(post_result.context_string, pr_result.normalized)
 
@@ -235,15 +302,13 @@ class RAGHandler(BaseHTTPRequestHandler):
             self.send_header('Transfer-Encoding', 'chunked')
             self.end_headers()
 
-            # Stream Gemini → buffer → cắt câu → TTS
-            stream = _genai_client.models.generate_content_stream(
-                model    = GEMINI_MODEL,
-                contents = prompt,
-                config   = types.GenerateContentConfig(
-                    max_output_tokens = 512,
-                    temperature       = 0.1,
-                ),
-            )
+            try:
+                stream = _gemini_stream_with_retry(prompt)
+            except Exception as e:
+                log.error(f"❌ Gemini không phản hồi sau {GEMINI_MAX_RETRIES} lần: {e}")
+                self._forward_to_tts("Xin lỗi, hệ thống đang bận, vui lòng thử lại sau.")
+                self.wfile.write(b'0\r\n\r\n')
+                return
 
             buffer = ""
             for chunk in stream:
@@ -251,24 +316,22 @@ class RAGHandler(BaseHTTPRequestHandler):
                     continue
                 buffer += chunk.text
 
-                # Cắt ở dấu câu để TTS đọc từng câu
-                last_punct = max(
-                    buffer.rfind('.'),
-                    buffer.rfind('!'), buffer.rfind('?'),
-                )
-                if last_punct == -1:
+                cut_pos = _find_cut_pos(buffer)
+                if cut_pos == -1:
                     continue
 
-                sentence = clean_for_tts(buffer[:last_punct + 1])
-                buffer   = buffer[last_punct + 1:].strip()
+                sentence = clean_for_tts(buffer[:cut_pos + 1])
+                buffer   = buffer[cut_pos + 1:].strip()
 
-                if len(sentence) > 5:
+                if len(sentence) >= TTS_MIN_CHARS:
                     log.info(f"     → TTS: '{sentence[:70]}'")
                     self._forward_to_tts(sentence)
 
-            # Phần còn lại
-            if buffer.strip() and len(buffer.strip()) > 5:
-                self._forward_to_tts(clean_for_tts(buffer))
+            # Phần cuối còn lại
+            remainder = clean_for_tts(buffer)
+            if len(remainder) >= TTS_MIN_CHARS:
+                log.info(f"     → TTS (tail): '{remainder[:70]}'")
+                self._forward_to_tts(remainder)
 
             # Kết thúc stream
             try:
