@@ -35,7 +35,7 @@ if not GEMINI_API_KEY:
     )
 
 # ─── MODELS ──────────────────────────────────────────────────────
-DENSE_EMBED_MODEL = os.getenv("DENSE_EMBED_MODEL", "all-MiniLM-L6-v2")
+DENSE_EMBED_MODEL = os.getenv("DENSE_EMBED_MODEL", "truro7/vn-law-embedding")
 RERANKER_MODEL    = os.getenv("RERANKER_MODEL",    "cross-encoder/ms-marco-MiniLM-L-6-v2")
 GEMINI_MODEL      = os.getenv("GEMINI_MODEL",      "gemini-2.5-flash-lite")
 

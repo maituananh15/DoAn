@@ -30,7 +30,7 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
-# Chunk tối thiểu gửi sang TTS (ký tự) 
+# Chunk tối thiểu gửi sang TTS (ký tự) — tránh "xì lè" do chunk quá ngắn
 TTS_MIN_CHARS = 15
 
 # Retry config khi Gemini 503
@@ -195,24 +195,49 @@ def clean_for_tts(text: str) -> str:
     return text.strip()
 
 
+TTS_MAX_CHARS = 280  # XTTS bị méo tiếng nếu chunk dài hơn giới hạn này
+
+
 def _find_cut_pos(buffer: str) -> int:
     """
     Tìm vị trí cắt buffer để gửi sang TTS.
-    Ưu tiên: dấu kết thúc câu . ! ? (chunk >= TTS_MIN_CHARS)
-    Fallback: dấu phẩy , chỉ khi buffer > 250 ký tự
+
+    Ưu tiên 1: dấu kết thúc câu . ! ? (chunk >= TTS_MIN_CHARS)
+    Ưu tiên 2: dấu phẩy nếu buffer > 250 ký tự
+    Hard cap:  nếu buffer >= TTS_MAX_CHARS → buộc cắt tại dấu phẩy
+               hoặc khoảng trắng gần nhất trước vị trí TTS_MAX_CHARS
     """
+    # Nếu buffer chưa đủ dài → chờ thêm
+    if len(buffer) < TTS_MIN_CHARS:
+        return -1
+
+    # ── Ưu tiên 1: dấu kết thúc câu ────────────────────────────────────────
     cut_pos = -1
     for ch in ['.', '!', '?']:
         pos = buffer.rfind(ch)
         if pos != -1 and pos + 1 >= TTS_MIN_CHARS:
             cut_pos = max(cut_pos, pos)
 
-    if cut_pos == -1 and len(buffer) > 250:
-        pos = buffer.rfind(',')
-        if pos != -1 and pos + 1 >= TTS_MIN_CHARS:
-            cut_pos = pos
+    # Nếu câu hoàn chỉnh tìm được không vượt quá giới hạn → dùng luôn
+    if cut_pos != -1 and cut_pos + 1 <= TTS_MAX_CHARS:
+        return cut_pos
 
-    return cut_pos
+    # ── Ưu tiên 2: dấu phẩy nếu buffer > 250 ký tự ────────────────────────
+    if len(buffer) > 250:
+        pos = buffer.rfind(',', 0, TTS_MAX_CHARS)
+        if pos != -1 and pos + 1 >= TTS_MIN_CHARS:
+            return pos
+
+    # ── Hard cap: buộc cắt tại khoảng trắng gần nhất trước TTS_MAX_CHARS ──
+    if len(buffer) >= TTS_MAX_CHARS:
+        # Tìm khoảng trắng gần nhất trước giới hạn để không cắt giữa từ
+        pos = buffer.rfind(' ', TTS_MIN_CHARS, TTS_MAX_CHARS)
+        if pos != -1:
+            return pos
+        # Không có khoảng trắng → cắt cứng tại TTS_MAX_CHARS
+        return TTS_MAX_CHARS - 1
+
+    return -1
 
 
 def _gemini_stream_with_retry(prompt: str):
@@ -290,6 +315,9 @@ class RAGHandler(BaseHTTPRequestHandler):
                 ret_result  = ret_result,
                 final_top_k = FINAL_TOP_K,
             )
+            print("\n========== CONTEXT SAU RERANK ==========")
+            print(post_result.context_string)
+            print("========================================\n")
             log.info(f"     {post_result.n_input} → {post_result.n_output} chunks "
                      f"(~{post_result.token_estimate} tokens)")
 
@@ -311,6 +339,7 @@ class RAGHandler(BaseHTTPRequestHandler):
                 return
 
             buffer = ""
+            full_answer = ""
             for chunk in stream:
                 if not hasattr(chunk, 'text') or not chunk.text:
                     continue
@@ -324,14 +353,30 @@ class RAGHandler(BaseHTTPRequestHandler):
                 buffer   = buffer[cut_pos + 1:].strip()
 
                 if len(sentence) >= TTS_MIN_CHARS:
+                    full_answer += sentence + " "
+
                     log.info(f"     → TTS: '{sentence[:70]}'")
                     self._forward_to_tts(sentence)
 
-            # Phần cuối còn lại
+            # Phần cuối còn lại — tách nhỏ nếu vượt TTS_MAX_CHARS
             remainder = clean_for_tts(buffer)
-            if len(remainder) >= TTS_MIN_CHARS:
-                log.info(f"     → TTS (tail): '{remainder[:70]}'")
-                self._forward_to_tts(remainder)
+            if remainder:
+                full_answer += remainder + " "
+
+            while len(remainder) >= TTS_MIN_CHARS:
+                if len(remainder) <= TTS_MAX_CHARS:
+                    log.info(f"     → TTS (tail): '{remainder[:70]}'")
+                    self._forward_to_tts(remainder)
+                    break
+                # Cắt tại khoảng trắng gần nhất trước TTS_MAX_CHARS
+                cut = remainder.rfind(' ', TTS_MIN_CHARS, TTS_MAX_CHARS)
+                if cut == -1:
+                    cut = TTS_MAX_CHARS - 1
+                part      = remainder[:cut + 1].strip()
+                remainder = remainder[cut + 1:].strip()
+                if len(part) >= TTS_MIN_CHARS:
+                    log.info(f"     → TTS (tail): '{part[:70]}'")
+                    self._forward_to_tts(part)
 
             # Kết thúc stream
             try:
@@ -339,7 +384,10 @@ class RAGHandler(BaseHTTPRequestHandler):
                 self.wfile.flush()
             except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
                 pass
-
+            log.info("")
+            log.info("=" * 70)
+            log.info(f"🤖 CÂU TRẢ LỜI ĐẦY ĐỦ:\n{full_answer.strip()}")
+            log.info("=" * 70)
             log.info("✅ Hoàn tất!")
 
         except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
