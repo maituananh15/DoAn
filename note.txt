@@ -2,6 +2,7 @@
 2. Cau dai hon 300 ky tu     ======>  Da Fix
 3. Câu hỏi BHXH hợp lệ nhưng đôi khi Retrieval không tìm được 
 4. Sua doi Model Embedding du lieu =====> Da fix
+5. Sua lai cau truc, tang generation dang khong duoc su dung
 
 
 

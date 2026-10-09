@@ -71,85 +71,29 @@ Câu hỏi gốc: {query}"""
 # Thêm entry mới vào đây khi phát hiện query người dùng không match
 
 BHXH_SYNONYMS: dict[str, str] = {
-    # ── Chế độ thai sản ──────────────────────────────────────────────────────
-    "nghỉ sinh"                 : "chế độ thai sản",
-    "nghỉ đẻ"                   : "chế độ thai sản",
-    "nghỉ sanh"                 : "chế độ thai sản",
-    "đi đẻ"                     : "chế độ thai sản",
-    "sinh con"                  : "chế độ thai sản",
-    "bầu bí"                    : "thai sản",
-    "mang thai"                 : "thai sản",
-    "bà bầu"                    : "lao động nữ mang thai",
-    "trợ cấp sinh con"          : "trợ cấp thai sản",
-    "tiền sinh con"             : "trợ cấp thai sản",
-    "tiền thai sản"             : "trợ cấp thai sản",
 
-    # ── Chế độ ốm đau ────────────────────────────────────────────────────────
-    "nghỉ ốm"                   : "chế độ ốm đau",
-    "nghỉ bệnh"                 : "chế độ ốm đau",
-    "ốm được hưởng gì"          : "chế độ ốm đau",
-    "nằm viện"                  : "điều trị nội trú",
-    "nhập viện"                 : "điều trị nội trú",
-    "khám bệnh"                 : "khám chữa bệnh",
-    "viện phí"                  : "chi phí khám chữa bệnh",
-    "tiền ốm"                   : "trợ cấp ốm đau",
+    # Viết tắt
+    "bhxhvn": "bảo hiểm xã hội việt nam",
+    "bhxh": "bảo hiểm xã hội",
+    "bhyt": "bảo hiểm y tế",
+    "bhtn": "bảo hiểm thất nghiệp",
 
-    # ── Tai nạn lao động ─────────────────────────────────────────────────────
-    "tnlđ"                      : "tai nạn lao động",
-    "tai nạn nghề nghiệp"       : "tai nạn lao động bệnh nghề nghiệp",
-    "bệnh nghề nghiệp"          : "tai nạn lao động bệnh nghề nghiệp",
+    "tnlđ": "tai nạn lao động",
 
-    # ── Hưu trí ──────────────────────────────────────────────────────────────
-    "về hưu"                    : "chế độ hưu trí",
-    "nghỉ hưu"                  : "chế độ hưu trí",
-    "lương hưu"                 : "mức lương hưu hàng tháng",
-    "tuổi hưu"                  : "tuổi nghỉ hưu",
-    "đủ tuổi hưu"               : "điều kiện hưởng chế độ hưu trí",
-    "hưu sớm"                   : "nghỉ hưu trước tuổi",
+    "nld": "người lao động",
+    "nsdld": "người sử dụng lao động",
 
-    # ── Thất nghiệp ──────────────────────────────────────────────────────────
-    "mất việc"                  : "chế độ thất nghiệp",
-    "thất nghiệp"               : "chế độ bảo hiểm thất nghiệp",
-    "bị sa thải"                : "chấm dứt hợp đồng lao động",
-    "nghỉ việc"                 : "chấm dứt hợp đồng lao động",
-    "tiền thất nghiệp"          : "trợ cấp thất nghiệp",
+    "hđlđ": "hợp đồng lao động",
+    "hdld": "hợp đồng lao động",
 
-    # ── Tử tuất ──────────────────────────────────────────────────────────────
-    "tiền tử tuất"              : "trợ cấp tử tuất",
-    "chết"                      : "từ trần",
-    "qua đời"                   : "từ trần",
-    "mai táng phí"              : "trợ cấp mai táng",
+    "lcs": "lương cơ sở",
 
-    # ── Mức đóng ─────────────────────────────────────────────────────────────
-    "đóng bhxh"                 : "mức đóng bảo hiểm xã hội",
-    "đóng bhyt"                 : "mức đóng bảo hiểm y tế",
-    "đóng bhtn"                 : "mức đóng bảo hiểm thất nghiệp",
-    "phí bhxh"                  : "mức đóng bảo hiểm xã hội",
-    "tiền đóng bảo hiểm"        : "mức đóng bảo hiểm xã hội",
+    # Một số cách gọi thực sự tương đương, ít làm đổi nghĩa
+    "nghỉ đẻ": "nghỉ sinh",
+    "nghỉ sanh": "nghỉ sinh",
 
-    # ── Viết tắt phổ biến ────────────────────────────────────────────────────
-    "bhxh"                      : "bảo hiểm xã hội",
-    "bhyt"                      : "bảo hiểm y tế",
-    "bhtn"                      : "bảo hiểm thất nghiệp",
-    "bhxhvn"                    : "bảo hiểm xã hội việt nam",
-    "nld"                       : "người lao động",
-    "nsdld"                     : "người sử dụng lao động",
-    "hđlđ"                      : "hợp đồng lao động",
-    "hdld"                      : "hợp đồng lao động",
-    "lcs"                       : "lương cơ sở",
-    "tltt"                      : "tiền lương tháng đóng bảo hiểm",
-    "ncsksk"                    : "nghỉ chăm sóc sức khỏe",
-
-    # ── Đối tượng ────────────────────────────────────────────────────────────
-    "lao động nữ"               : "lao động nữ",
-    "công nhân"                 : "người lao động",
-    "nhân viên"                 : "người lao động",
-    "người làm việc"            : "người lao động",
-    "chủ doanh nghiệp"          : "người sử dụng lao động",
-    "công ty"                   : "người sử dụng lao động",
-    "doanh nghiệp"              : "người sử dụng lao động",
+    "mai táng phí": "trợ cấp mai táng",
 }
-
 # Lỗi chính tả / không dấu phổ biến → dạng có dấu chuẩn
 TYPO_MAP: dict[str, str] = {
     "bao hiem xa hoi"           : "bảo hiểm xã hội",
@@ -173,26 +117,72 @@ TYPO_MAP: dict[str, str] = {
 
 def normalize_query(query: str) -> str:
     """
-    [KT1] Chuẩn hóa query theo 3 bước:
-      1. Lowercase + xóa khoảng trắng thừa
-      2. Sửa lỗi chính tả / không dấu (TYPO_MAP)
-      3. Map viết tắt / đồng nghĩa → thuật ngữ pháp lý (BHXH_SYNONYMS)
+    Normalize an toàn:
+    1. lowercase
+    2. chuẩn hóa whitespace
+    3. sửa typo / không dấu
+    4. mở rộng viết tắt
 
-    Duyệt từ entry dài nhất → ngắn nhất để tránh partial-match.
+    Không thay đổi ý nghĩa pháp lý của câu hỏi.
     """
+
     q = query.strip().lower()
+
+    # khoảng trắng
     q = re.sub(r"\s+", " ", q)
 
-    # Bước 2: typo correction (không dấu → có dấu)
-    for wrong, correct in sorted(TYPO_MAP.items(), key=lambda x: -len(x[0])):
-        q = q.replace(wrong, correct)
+    # thêm space sau dấu câu nếu user gõ dính
+    q = re.sub(r",(?=\S)", ", ", q)
+    q = re.sub(r"\.(?=\S)", ". ", q)
 
-    # Bước 3: synonym map
-    for src, tgt in sorted(BHXH_SYNONYMS.items(), key=lambda x: -len(x[0])):
-        q = q.replace(src, tgt)
+    # --------------------------------------------------
+    # Typo
+    # --------------------------------------------------
+
+    for wrong, correct in sorted(
+        TYPO_MAP.items(),
+        key=lambda x: -len(x[0])
+    ):
+
+        pattern = (
+            r"(?<!\w)"
+            + re.escape(wrong)
+            + r"(?!\w)"
+        )
+
+        q = re.sub(
+            pattern,
+            correct,
+            q,
+            flags=re.IGNORECASE
+        )
+
+    # --------------------------------------------------
+    # Abbreviation / safe synonym
+    # --------------------------------------------------
+
+    for src, tgt in sorted(
+        BHXH_SYNONYMS.items(),
+        key=lambda x: -len(x[0])
+    ):
+
+        pattern = (
+            r"(?<!\w)"
+            + re.escape(src)
+            + r"(?!\w)"
+        )
+
+        q = re.sub(
+            pattern,
+            tgt,
+            q,
+            flags=re.IGNORECASE
+        )
+
+    # cleanup
+    q = re.sub(r"\s+", " ", q).strip()
 
     return q
-
 
 # ─── OUTPUT DATACLASS ────────────────────────────────────────────────────────
 

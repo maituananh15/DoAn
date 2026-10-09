@@ -15,20 +15,6 @@ Kết hợp 4 kỹ thuật:
   [RT4] Metadata filtering — Filter theo Chương/Điều/nguồn file trước search
         · Giảm search space, tăng precision cho query cụ thể
 
-Luồng đầy đủ:
-    PreRetrievalResult
-        → [RT2] multi-query hybrid search (RT1 × N queries)
-        → candidates (top K×2)
-        → [RT3] re-rank
-        → top K chunks → Post-retrieval / LLM
-
-Cách dùng:
-    from retrieval import Retriever
-    from pre_retrieval import PreRetrieval
-
-    retriever = Retriever(qdrant_client=client)
-    pr_result = PreRetrieval(...).run("nghỉ sinh được mấy tháng?")
-    chunks = retriever.retrieve(pr_result, top_k=5)
 """
 
 import logging
@@ -57,12 +43,10 @@ log = logging.getLogger(__name__)
 
 COLLECTION_NAME   = "BHXH"
 DEFAULT_TOP_K     = 5         # số chunk trả về cuối cùng sau rerank
-CANDIDATE_MULT    = 2         # lấy top_k × MULT candidates trước khi rerank
+CANDIDATE_MULT    = 4        # lấy top_k × MULT candidates trước khi rerank
                               # VD: top_k=5 → lấy 20 candidates → rerank → top 5
 
-# Re-ranker: BAAI/bge-reranker-v2-m3 hỗ trợ tiếng Việt tốt nhất hiện tại
-# Thay bằng "cross-encoder/ms-marco-MiniLM-L-6-v2" nếu không cần đa ngôn ngữ
-RERANKER_MODEL    = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+RERANKER_MODEL = "BAAI/bge-reranker-v2-m3"
 
 # Fastembed BM25 để encode sparse query (cần cùng model với lúc index)
 try:
@@ -293,8 +277,10 @@ class Reranker:
         if not candidates:
             return []
 
-        MAX_CHARS = 300
-        pairs = [(query, c.raw_text[:MAX_CHARS]) for c in candidates]
+        pairs = [
+            (query, c.raw_text)
+            for c in candidates
+        ]
         scores = self.model.predict(pairs, batch_size=16, show_progress_bar=False)
 
         for chunk, score in zip(candidates, scores):
@@ -408,6 +394,11 @@ class Retriever:
         """
         timings: dict[str, int] = {}
         candidates_k = top_k * self.candidate_mult
+        log.info(
+            f"[DEBUG] top_k={top_k} | "
+            f"candidate_mult={self.candidate_mult} | "
+            f"candidates_k={candidates_k}"
+        )
 
         # ── [RT4] Build metadata filter ──────────────────────────────────────
         qdrant_filter = build_filter(
