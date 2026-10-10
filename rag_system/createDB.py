@@ -8,13 +8,10 @@ import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from typing import Optional
-
 from docx import Document
 from docx.text.paragraph import Paragraph
 from docx.table import Table
-
 from sentence_transformers import SentenceTransformer
-
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
@@ -24,20 +21,16 @@ from qdrant_client.models import (
     PointStruct,
     SparseVector,
 )
-
 try:
     from fastembed import SparseTextEmbedding
     SPARSE_AVAILABLE = True
 except ImportError:
     SPARSE_AVAILABLE = False
 
-
 # =============================================================================
 # CONFIG
 # =============================================================================
-
 DATA_DIR = "data_bhxh"
-
 COLLECTION_NAME = "BHXH"
 
 # Dense embedding
@@ -56,9 +49,6 @@ BATCH_SIZE = 256
 MAX_RETRIES = 3
 
 SUPPORTED_EXT = {".doc", ".docx"}
-
-# Nếu True:
-# bỏ draft / so sánh dự thảo / xin ý kiến khỏi collection dùng để tư vấn
 FILTER_NON_OFFICIAL_DOCS = True
 
 NON_OFFICIAL_PATTERNS = [
@@ -82,71 +72,53 @@ NON_OFFICIAL_PATTERNS = [
     "gửi xin ý kiến",
 ]
 
-
 # =============================================================================
 # LOGGING
 # =============================================================================
-
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
     datefmt="%H:%M:%S",
 )
-
 log = logging.getLogger(__name__)
-
 
 # =============================================================================
 # LIBREOFFICE
 # =============================================================================
-
 LIBREOFFICE_BIN = (
     shutil.which("libreoffice")
     or shutil.which("soffice")
     or "libreoffice"
 )
 
-
 # =============================================================================
 # DATA STRUCTURE
 # =============================================================================
-
 @dataclass
 class Chunk:
     id: str
-
     # enriched text để LLM đọc
     text: str
-
     # nội dung dùng để embedding
     raw_text: str
-
     source_file: str
-
     chuong: str
     dieu: str
     khoan: str
-
     chunk_type: str
-
     dense_vector: list = field(default_factory=list)
-
     sparse_indices: list = field(default_factory=list)
     sparse_values: list = field(default_factory=list)
-
 
 # =============================================================================
 # REGEX PHÁP LÝ
 # =============================================================================
-
 RE_CHUONG = re.compile(
     r"(?i)^Chương\s+[IVXLCDM\d]+"
 )
-
 RE_DIEU = re.compile(
     r"(?i)^Điều\s+\d+[a-zA-Z]?\s*[\.:]?"
 )
-
 # Khoản:
 # 1.
 # 2.
@@ -154,7 +126,6 @@ RE_DIEU = re.compile(
 RE_KHOAN = re.compile(
     r"^\d+\.\s*"
 )
-
 # Điểm:
 # a)
 # b)
@@ -166,49 +137,63 @@ RE_DIEM = re.compile(
     r"^[a-zđ]\s*[\)\.]",
     re.IGNORECASE,
 )
-
 RE_TABLE = re.compile(
     r"^\[BẢNG\]"
 )
 
-
 # =============================================================================
 # HELPER
 # =============================================================================
-
 def normalize_filename_for_filter(name: str) -> str:
-    """
-    Chuẩn hóa nhẹ để kiểm tra file draft.
-    """
     return (
         name.lower()
         .replace("_", " ")
         .replace("-", " ")
     )
 
-
 def should_skip_file(filename: str) -> tuple[bool, str]:
     """
     Trả:
         (True, reason) nếu file không nên index.
     """
-
     # Word temp/lock file
     if filename.startswith("~$"):
         return True, "Word temporary file"
-
     if not FILTER_NON_OFFICIAL_DOCS:
         return False, ""
-
     normalized = normalize_filename_for_filter(filename)
-
     for pattern in NON_OFFICIAL_PATTERNS:
         if pattern in normalized:
             return True, f"non-official pattern='{pattern}'"
-
     return False, ""
+def make_chunk_id(
+    filename: str,
+    dieu: str,
+    khoan: str,
+    raw_text: str,
+) -> str:
+    """
+    Sinh ID cố định cho chunk.
 
+    Cùng:
+        file + Điều + Khoản + nội dung
+    => luôn tạo ra cùng một UUID.
 
+    Giúp tránh sinh ID ngẫu nhiên khác nhau
+    mỗi lần chạy createDB.py.
+    """
+    key = (
+        f"{filename}|"
+        f"{dieu}|"
+        f"{khoan}|"
+        f"{raw_text}"
+    )
+    return str(
+        uuid.uuid5(
+            uuid.NAMESPACE_URL,
+            key,
+        )
+    )
 # =============================================================================
 # 1. ĐỌC WORD
 # =============================================================================
@@ -995,7 +980,12 @@ def chunk_text(
 
         chunks.append(
             Chunk(
-                id=str(uuid.uuid4()),
+                id=make_chunk_id(
+                    filename=filename,
+                    dieu=current_dieu,
+                    khoan=khoan_value,
+                    raw_text=raw_text,
+                ),
                 text=enriched,
                 raw_text=raw_text,
                 source_file=filename,
@@ -1137,110 +1127,63 @@ def chunk_text(
         # ============================================================
         # CHƯƠNG
         # ============================================================
-
         if RE_CHUONG.match(line):
-
             if has_khoan:
                 flush_legal()
             else:
                 flush_article_without_khoan()
-
             current_chuong = line
-
             current_dieu = "Chưa xác định"
             current_khoan = ""
-
             body_lines = []
-
             has_khoan = False
-
             continue
-
-
         # ============================================================
         # ĐIỀU
         # ============================================================
-
         if RE_DIEU.match(line):
-
-            # Kết thúc Điều trước
             if has_khoan:
                 flush_legal()
             else:
                 flush_article_without_khoan()
-
             current_dieu = line
-
             current_khoan = ""
-
             body_lines = []
-
             has_khoan = False
-
             continue
-
-
         # ============================================================
         # KHOẢN
         # ============================================================
-
         if RE_KHOAN.match(line):
-
-            # Nếu đã có Khoản trước đó
             if has_khoan:
-
                 flush_legal()
-
-            # Nếu trước Khoản đầu tiên có phần mở đầu của Điều
             else:
-
-                # Không flush riêng.
-                # Nội dung mở đầu sẽ được giữ với Khoản đầu tiên
                 pass
-
             current_khoan = line
-
             has_khoan = True
-
-            # body_lines có thể đang chứa introduction
-            # của Điều. Giữ nó trước Khoản là không lý tưởng.
-            #
-            # Vì vậy nếu có introduction:
             if body_lines:
-
                 intro = body_lines
-
                 body_lines = []
-
                 intro_chunks = split_long_legal_chunk(
                     dieu=current_dieu,
                     khoan="",
                     body_lines=intro,
                 )
-
                 for sub in intro_chunks:
-
                     add_chunk(
                         sub,
                         chunk_type="legal",
                         khoan_value="",
                     )
-
             continue
-
 
         # ============================================================
         # ĐIỂM + TEXT THƯỜNG
         # ============================================================
-
-        # Không cắt tại a), b), c), d)
         body_lines.append(line)
-
-
-    # ================================================================
+    # ===============================================================
     # FINAL FLUSH
     # ================================================================
-
     if has_khoan:
         flush_legal()
     else:
@@ -1248,134 +1191,100 @@ def chunk_text(
 
     return chunks
 
-
 # =============================================================================
 # 3. EMBEDDING
 # =============================================================================
-
 def embed_chunks(
     chunks: list[Chunk],
     dense_model: SentenceTransformer,
     sparse_model: Optional[object],
 ) -> list[Chunk]:
-
     texts = [
         c.raw_text
         for c in chunks
     ]
-
     log.info(
         f"Encoding {len(texts)} chunks (dense)..."
     )
-
     dense_vecs = dense_model.encode(
         texts,
         batch_size=64,
         show_progress_bar=True,
         normalize_embeddings=True,
     )
-
     sparse_vecs = None
-
     if sparse_model is not None:
-
         log.info(
             "Encoding chunks (sparse BM25)..."
         )
-
         sparse_vecs = list(
             sparse_model.embed(texts)
         )
-
     for idx, chunk in enumerate(chunks):
-
         chunk.dense_vector = (
             dense_vecs[idx].tolist()
         )
-
         if sparse_vecs is not None:
-
             sv = sparse_vecs[idx]
-
             chunk.sparse_indices = (
                 sv.indices.tolist()
             )
-
             chunk.sparse_values = (
                 sv.values.tolist()
             )
-
     return chunks
-
 
 # =============================================================================
 # 4. QDRANT
 # =============================================================================
-
 def ensure_collection(
     client: QdrantClient,
     use_sparse: bool,
 ):
-
     existing = {
         c.name
         for c in client.get_collections().collections
     }
-
     if COLLECTION_NAME in existing:
-
         info = client.get_collection(
             COLLECTION_NAME
         )
-
         vectors = (
             info.config.params.vectors
             or {}
         )
-
         sparse_vectors = (
             info.config.params.sparse_vectors
             or {}
         )
-
         has_dense = (
             "dense" in vectors
         )
-
         has_sparse = (
             "sparse" in sparse_vectors
         )
-
         if (
             has_dense
             and has_sparse == use_sparse
         ):
-
             log.warning(
                 f"Collection '{COLLECTION_NAME}' "
                 f"đã tồn tại."
             )
-
             log.warning(
                 "Nếu vừa đổi embedding/chunking, "
                 "hãy xóa collection trước khi chạy."
             )
-
             return
-
         log.warning(
             "Schema cũ không hợp lệ "
             "→ xóa collection."
         )
-
         client.delete_collection(
             COLLECTION_NAME
         )
-
     sparse_cfg = {}
-
     if use_sparse:
-
         sparse_cfg = {
             "sparse": SparseVectorParams(
                 index=SparseIndexParams(
@@ -1383,7 +1292,6 @@ def ensure_collection(
                 )
             )
         }
-
     client.create_collection(
         collection_name=COLLECTION_NAME,
         vectors_config={
@@ -1394,32 +1302,26 @@ def ensure_collection(
         },
         sparse_vectors_config=sparse_cfg,
     )
-
     log.info(
         f"Đã tạo collection '{COLLECTION_NAME}' "
         f"(dense={DENSE_DIM}, sparse={use_sparse})"
     )
 
-
 def build_point(
     chunk: Chunk,
     use_sparse: bool,
 ) -> PointStruct:
-
     vectors = {
         "dense": chunk.dense_vector
     }
-
     if (
         use_sparse
         and chunk.sparse_indices
     ):
-
         vectors["sparse"] = SparseVector(
             indices=chunk.sparse_indices,
             values=chunk.sparse_values,
         )
-
     return PointStruct(
         id=chunk.id,
         vector=vectors,
@@ -1434,326 +1336,248 @@ def build_point(
         },
     )
 
-
 def upsert_batch(
     client: QdrantClient,
     points: list[PointStruct],
 ):
-
     for attempt in range(
         1,
         MAX_RETRIES + 1,
     ):
-
         try:
-
             client.upsert(
                 collection_name=COLLECTION_NAME,
                 points=points,
             )
-
             return True
-
         except Exception as e:
-
             wait = 2 ** attempt
-
             log.warning(
                 f"Upsert lỗi "
                 f"{attempt}/{MAX_RETRIES}: {e}. "
                 f"Retry sau {wait}s..."
             )
-
             time.sleep(wait)
-
     return False
-
 
 def upsert_all(
     client: QdrantClient,
     chunks: list[Chunk],
     use_sparse: bool,
 ):
-
     total = len(chunks)
-
     log.info(
         f"Đang lưu {total} points "
         f"(batch={BATCH_SIZE})..."
     )
-
     success = 0
-
     for i in range(
         0,
         total,
         BATCH_SIZE,
     ):
-
         batch_chunks = chunks[
             i:i + BATCH_SIZE
         ]
-
         points = [
             build_point(c, use_sparse)
             for c in batch_chunks
         ]
-
         ok = upsert_batch(
             client,
             points,
         )
-
         if ok:
 
             success += len(points)
-
         log.info(
             f"[{success}/{total}] ✓"
         )
-
     log.info(
         f"Hoàn tất: "
         f"{success}/{total} points."
     )
 
-
 # =============================================================================
 # 5. STATS / VALIDATION
 # =============================================================================
-
 def print_stats(
     chunks: list[Chunk],
 ):
-
     if not chunks:
         return
-
     lengths = [
         len(c.raw_text)
         for c in chunks
     ]
-
     legal = sum(
         c.chunk_type == "legal"
         for c in chunks
     )
-
     tables = sum(
         c.chunk_type == "table"
         for c in chunks
     )
-
     too_long = [
         c
         for c in chunks
         if len(c.raw_text) > CHUNK_MAX_CHARS
     ]
-
     short = [
         c
         for c in chunks
         if len(c.raw_text) < 80
     ]
-
     log.info(
         "─── CHUNK STATS ─────────────────────────"
     )
-
     log.info(
         f"Tổng        : {len(chunks)}"
     )
-
     log.info(
         f"Legal       : {legal}"
     )
-
     log.info(
         f"Table       : {tables}"
     )
-
     log.info(
         f"Avg length  : "
         f"{sum(lengths) // len(lengths)}"
     )
-
     log.info(
         f"Min / Max   : "
         f"{min(lengths)} / {max(lengths)}"
     )
-
     log.info(
         f"< 80 chars  : {len(short)}"
     )
-
     log.info(
         f"> {CHUNK_MAX_CHARS}: "
         f"{len(too_long)}"
     )
-
     if too_long:
-
         log.error(
             "❌ Có chunk vượt hard cap!"
         )
-
         for c in too_long[:5]:
-
             log.error(
                 f"{len(c.raw_text)} chars | "
                 f"{c.source_file} | "
                 f"{c.dieu} | "
                 f"{c.khoan}"
             )
-
     log.info(
         "─────────────────────────────────────────"
     )
-
 
 def print_sample_chunks(
     chunks: list[Chunk],
     n: int = 5,
 ):
-
     log.info(
         "─── SAMPLE CHUNKS ───────────────────────"
     )
-
     for idx, chunk in enumerate(
         chunks[:n],
         1,
     ):
-
         log.info(
             f"\n--- CHUNK {idx} ---\n"
             f"{chunk.raw_text[:1000]}"
         )
-
 
 # =============================================================================
 # MAIN
 # =============================================================================
 
 def main():
-
     # -------------------------------------------------------------------------
     # Validate LibreOffice
     # -------------------------------------------------------------------------
-
     if not (
         shutil.which("libreoffice")
         or shutil.which("soffice")
     ):
-
         log.warning(
             "LibreOffice chưa cài "
             "→ file .doc sẽ bị bỏ qua."
         )
 
-
     # -------------------------------------------------------------------------
     # Dense model
     # -------------------------------------------------------------------------
-
     log.info(
         f"Đang tải dense model: "
         f"{DENSE_MODEL}"
     )
-
     dense_model = SentenceTransformer(
         DENSE_MODEL
     )
-
     actual_dim = (
         dense_model
         .get_sentence_embedding_dimension()
     )
-
     if actual_dim != DENSE_DIM:
-
         raise RuntimeError(
             f"DENSE_DIM sai! "
             f"Config={DENSE_DIM}, "
             f"model={actual_dim}"
         )
-
     log.info(
         f"Dense dimension: {actual_dim}"
     )
 
-
     # -------------------------------------------------------------------------
     # Sparse model
     # -------------------------------------------------------------------------
-
     sparse_model = None
-
     if SPARSE_AVAILABLE:
-
         log.info(
             f"Đang tải sparse model: "
             f"{SPARSE_MODEL}"
         )
-
         sparse_model = SparseTextEmbedding(
             model_name=SPARSE_MODEL
         )
-
     else:
-
         log.warning(
             "fastembed chưa cài "
             "→ chỉ dùng dense."
         )
-
     use_sparse = (
         sparse_model is not None
     )
 
-
     # -------------------------------------------------------------------------
     # Qdrant
     # -------------------------------------------------------------------------
-
     client = QdrantClient(
         "localhost",
         port=6333,
     )
-
     ensure_collection(
         client,
         use_sparse,
     )
 
-
     # -------------------------------------------------------------------------
     # Find files
     # -------------------------------------------------------------------------
-
     all_files = []
-
     skipped_files = []
-
     for root, _, files in os.walk(
         DATA_DIR
     ):
-
         for filename in files:
-
             ext = os.path.splitext(
                 filename
             )[1].lower()
-
             if ext not in SUPPORTED_EXT:
                 continue
-
             skip, reason = should_skip_file(
                 filename
             )
-
             if skip:
-
                 skipped_files.append(
                     (
                         os.path.join(
@@ -1763,125 +1587,91 @@ def main():
                         reason,
                     )
                 )
-
                 continue
-
             all_files.append(
                 os.path.join(
                     root,
                     filename,
                 )
             )
-
     log.info(
         f"Tìm thấy {len(all_files)} "
         f"file hợp lệ."
     )
-
     log.info(
         f"Bỏ qua {len(skipped_files)} file."
     )
-
     for path, reason in skipped_files[:10]:
-
         log.info(
             f"SKIP: {os.path.basename(path)} "
             f"({reason})"
         )
 
-
     # -------------------------------------------------------------------------
     # Read + chunk
     # -------------------------------------------------------------------------
-
     all_chunks = []
-
     successful_files = 0
-
     for path in all_files:
-
         fname = os.path.basename(path)
-
         log.info(
             f"▶ {fname}"
         )
-
         content = read_file(
             path
         )
-
         if not content:
-
             log.warning(
                 "   Không đọc được nội dung."
             )
-
             continue
-
         chunks = chunk_text(
             content,
             fname,
         )
-
         if not chunks:
-
             log.warning(
                 "   Không tạo được chunk."
             )
-
             continue
-
         successful_files += 1
-
         legal_count = sum(
             c.chunk_type == "legal"
             for c in chunks
         )
-
         table_count = sum(
             c.chunk_type == "table"
             for c in chunks
         )
-
         log.info(
             f"   {len(chunks)} chunks "
             f"| legal={legal_count} "
             f"| table={table_count}"
         )
-
         all_chunks.extend(
             chunks
         )
-
-
     # -------------------------------------------------------------------------
     # Validate chunks BEFORE expensive embedding
     # -------------------------------------------------------------------------
-
     if not all_chunks:
-
         log.error(
             "Không có chunk nào."
         )
-
         return
-
     log.info(
         f"\nTổng: {len(all_chunks)} chunks "
         f"từ {successful_files} file đọc thành công."
     )
-
     print_stats(
         all_chunks
     )
-
     # Fail-fast:
     invalid_chunks = [
         c
         for c in all_chunks
         if len(c.raw_text) > CHUNK_MAX_CHARS
     ]
-
     if invalid_chunks:
 
         raise RuntimeError(
@@ -1889,47 +1679,35 @@ def main():
             f"{len(invalid_chunks)} chunk "
             f"vượt {CHUNK_MAX_CHARS} ký tự."
         )
-
-
     # -------------------------------------------------------------------------
     # Embed
     # -------------------------------------------------------------------------
-
     all_chunks = embed_chunks(
         all_chunks,
         dense_model,
         sparse_model,
     )
-
-
     # -------------------------------------------------------------------------
     # Qdrant
     # -------------------------------------------------------------------------
-
     upsert_all(
         client,
         all_chunks,
         use_sparse,
     )
 
-
     # -------------------------------------------------------------------------
     # Final verification
     # -------------------------------------------------------------------------
-
     info = client.get_collection(
         COLLECTION_NAME
     )
-
     log.info(
         f"Qdrant points_count = "
         f"{info.points_count}"
     )
-
     log.info(
         "✨ DONE — indexing hoàn tất."
     )
-
-
 if __name__ == "__main__":
     main()

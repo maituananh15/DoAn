@@ -1,24 +1,49 @@
 """
-retrieval.py  —  Tầng 2: Retrieval cho RAG BHXH
-═══════════════════════════════════════════════════════════════
-Kết hợp 4 kỹ thuật:
+retrieval.py — Tầng 2: Retrieval cho RAG BHXH
+═══════════════════════════════════════════════════════
 
-  [RT1] Hybrid Search      — BM25 sparse + Dense vector qua RRF fusion
-        · Qdrant prefetch API: 2 legs song song, merge bằng RRF built-in
+Pipeline:
 
-  [RT2] Multi-query        — Retrieve song song cho từng sub-query (từ KT3)
-        · Mỗi sub-query chạy hybrid search riêng → merge + dedup toàn bộ
+[RT1] Hybrid Search
+      Dense + BM25 Sparse
+      → Qdrant RRF Fusion
 
-  [RT3] Re-ranking         — CrossEncoder score lại candidates
-        · BAAI/bge-reranker-v2-m3: đa ngôn ngữ, hỗ trợ tiếng Việt tốt
+[RT2] Multi-query Retrieval
+      Retrieve từng sub-query
+      → merge + dedup theo chunk_id
 
-  [RT4] Metadata filtering — Filter theo Chương/Điều/nguồn file trước search
-        · Giảm search space, tăng precision cho query cụ thể
+[RT3] CrossEncoder Re-ranking
+      BAAI/bge-reranker-v2-m3
 
+[RT4] Metadata Filtering
+      source_file / chuong / dieu / chunk_type
+
+[RT4.5] Same-article Expansion
+      Nếu top result thuộc Điều X
+      → lấy thêm các chunk cùng Điều X
+      → rerank lại toàn bộ expanded candidates
+
+[RT3.5] Content Dedup before top-k
+      Sau expanded rerank:
+      → loại chunk trùng raw_text
+      → SAU ĐÓ mới lấy top_k
+
+Flow:
+
+query
+→ hybrid retrieval
+→ initial rerank
+→ article expansion
+→ expanded rerank ALL
+→ content dedup
+→ truncate top_k
+→ RetrievalResult
 """
 
+import re
 import logging
 import time
+
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -32,479 +57,1657 @@ from qdrant_client.models import (
     FieldCondition,
     MatchValue,
 )
+
 from sentence_transformers import CrossEncoder
 
-# Import từ tầng trước
 from pre_retrieval import PreRetrievalResult
+
 
 log = logging.getLogger(__name__)
 
-# ─── CONFIG ──────────────────────────────────────────────────────────────────
 
-COLLECTION_NAME   = "BHXH"
-DEFAULT_TOP_K     = 5         # số chunk trả về cuối cùng sau rerank
-CANDIDATE_MULT    = 4        # lấy top_k × MULT candidates trước khi rerank
-                              # VD: top_k=5 → lấy 20 candidates → rerank → top 5
+# ═══════════════════════════════════════════════════════════════════════════════
+# CONFIG
+# ═══════════════════════════════════════════════════════════════════════════════
+
+COLLECTION_NAME = "BHXH"
+
+DEFAULT_TOP_K = 5
+
+# Số candidates trước rerank
+CANDIDATE_MULT = 4
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SAME ARTICLE EXPANSION
+# ─────────────────────────────────────────────────────────────────────────────
+
+USE_ARTICLE_EXPANSION = True
+
+# Chỉ lấy một số article đầu làm seed
+ARTICLE_EXPANSION_SEEDS = 3
+
+# Số chunk tối đa lấy trong mỗi Điều
+MAX_SIBLINGS_PER_ARTICLE = 10
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RERANKER
+# ─────────────────────────────────────────────────────────────────────────────
 
 RERANKER_MODEL = "BAAI/bge-reranker-v2-m3"
 
-# Fastembed BM25 để encode sparse query (cần cùng model với lúc index)
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SPARSE MODEL
+# ═══════════════════════════════════════════════════════════════════════════════
+
 try:
+
     from fastembed import SparseTextEmbedding
-    _sparse_model = SparseTextEmbedding(model_name="Qdrant/bm25")
+
+    _sparse_model = SparseTextEmbedding(
+        model_name="Qdrant/bm25"
+    )
+
     SPARSE_AVAILABLE = True
+
 except ImportError:
+
     SPARSE_AVAILABLE = False
-    log.warning("fastembed không có — chỉ dùng dense search (không có BM25 leg)")
+
+    log.warning(
+        "fastembed không có — chỉ dùng dense search "
+        "(không có BM25 leg)"
+    )
 
 
-# ─── OUTPUT DATACLASS ────────────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# DATACLASSES
+# ═══════════════════════════════════════════════════════════════════════════════
 
 @dataclass
 class RetrievedChunk:
-    """Một chunk được retrieve, kèm score và metadata."""
-    chunk_id    : str
-    text        : str           # enriched text — cho LLM đọc
-    raw_text    : str           # nội dung thuần
-    source_file : str
-    chuong      : str
-    dieu        : str
-    chunk_type  : str           # "legal" | "table"
-    vector_score: float         # score từ Qdrant (RRF)
-    rerank_score: float = 0.0  # score từ CrossEncoder (sau rerank)
+    """
+    Một chunk sau Retrieval.
+    """
+
+    chunk_id: str
+
+    # text enriched — thường có metadata/header
+    text: str
+
+    # raw text — dùng rerank
+    raw_text: str
+
+    source_file: str
+    chuong: str
+    dieu: str
+
+    chunk_type: str
+
+    # Qdrant RRF score
+    vector_score: float
+
+    # CrossEncoder score
+    rerank_score: float = 0.0
 
 
 @dataclass
 class RetrievalResult:
-    """Kết quả trả về từ toàn bộ tầng Retrieval."""
-    chunks          : list[RetrievedChunk]
-    query           : str
-    n_candidates    : int               # số candidates trước rerank
-    n_returned      : int               # số chunk trả về sau rerank
-    latency_ms      : dict = field(default_factory=dict)
+    """
+    Output của Retrieval.
+    """
 
-    def to_context_string(self, separator: str = "\n\n---\n\n") -> str:
-        """
-        Ghép tất cả chunk thành context string để đưa vào LLM prompt.
-        Dùng enriched text (có header nguồn) để LLM biết ngữ cảnh.
-        """
-        return separator.join(c.text for c in self.chunks)
+    chunks: list[RetrievedChunk]
+
+    query: str
+
+    n_candidates: int
+    n_returned: int
+
+    latency_ms: dict = field(
+        default_factory=dict
+    )
+
+    def to_context_string(
+        self,
+        separator: str = "\n\n---\n\n"
+    ) -> str:
+
+        return separator.join(
+            c.text
+            for c in self.chunks
+        )
 
     def sources(self) -> list[dict]:
-        """Trích xuất danh sách nguồn để hiển thị citation."""
+
         seen = set()
         result = []
-        for c in self.chunks:
-            key = (c.source_file, c.dieu)
-            if key not in seen:
-                seen.add(key)
-                result.append({
-                    "file"  : c.source_file,
-                    "chuong": c.chuong,
-                    "dieu"  : c.dieu,
-                })
+
+        for chunk in self.chunks:
+
+            key = (
+                chunk.source_file,
+                chunk.dieu,
+            )
+
+            if key in seen:
+                continue
+
+            seen.add(key)
+
+            result.append({
+                "file": chunk.source_file,
+                "chuong": chunk.chuong,
+                "dieu": chunk.dieu,
+            })
+
         return result
 
 
-# ─── SPARSE ENCODER HELPER ───────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# HELPERS
+# ═══════════════════════════════════════════════════════════════════════════════
 
-def _encode_sparse(text: str) -> Optional[SparseVector]:
+def _point_to_chunk(
+    point
+) -> RetrievedChunk:
     """
-    Encode text thành BM25 sparse vector.
-    Trả về None nếu fastembed không có (graceful fallback).
+    Convert Qdrant point → RetrievedChunk.
     """
-    if not SPARSE_AVAILABLE:
-        return None
-    try:
-        result = list(_sparse_model.embed([text]))[0]
-        return SparseVector(
-            indices=result.indices.tolist(),
-            values=result.values.tolist(),
-        )
-    except Exception as e:
-        log.warning(f"Sparse encode lỗi: {e}")
-        return None
 
+    payload = point.payload or {}
 
-# ─── RT1: HYBRID SEARCH (1 query) ────────────────────────────────────────────
+    return RetrievedChunk(
 
-def _hybrid_search_single(
-    client      : QdrantClient,
-    dense_vector: list[float],
-    sparse_query: str,
-    top_k       : int,
-    qdrant_filter: Optional[Filter] = None,
-) -> list[RetrievedChunk]:
-    """
-    [RT1] Hybrid search cho 1 query:
-      - Sparse leg: BM25 (term frequency, exact match từ khóa pháp lý)
-      - Dense leg : MiniLM semantic embedding
-      - Fusion    : RRF built-in của Qdrant (không tự viết RRF)
+        chunk_id=str(
+            point.id
+        ),
 
-    Qdrant Prefetch API:
-      prefetch=[sparse_leg, dense_leg] → query={fusion: rrf} → top_k
-    """
-    sparse_vec = _encode_sparse(sparse_query)
+        text=payload.get(
+            "text",
+            ""
+        ),
 
-    # Build prefetch legs
-    prefetch_legs = []
+        raw_text=payload.get(
+            "raw_text",
+            ""
+        ),
 
-    # Dense leg — luôn có
-    prefetch_legs.append(
-        Prefetch(
-            using  = "dense",
-            query  = dense_vector,
-            limit  = top_k * 2,
-            filter = qdrant_filter,
-        )
+        source_file=payload.get(
+            "source_file",
+            ""
+        ),
+
+        chuong=payload.get(
+            "chuong",
+            ""
+        ),
+
+        dieu=payload.get(
+            "dieu",
+            ""
+        ),
+
+        chunk_type=payload.get(
+            "chunk_type",
+            "legal"
+        ),
+
+        # sibling lấy bằng scroll,
+        # không có search score.
+        vector_score=0.0,
+
+        rerank_score=0.0,
     )
 
-    # Sparse leg — chỉ thêm nếu fastembed có
-    if sparse_vec is not None:
-        prefetch_legs.append(
-            Prefetch(
-                using  = "sparse",
-                query  = sparse_vec,
-                limit  = top_k * 2,
-                filter = qdrant_filter,
+
+def _normalize_content(
+    text: str
+) -> str:
+    """
+    Normalize nhẹ chỉ dùng cho content dedup.
+    """
+
+    text = text.lower()
+
+    text = re.sub(
+        r"\s+",
+        " ",
+        text
+    )
+
+    return text.strip()
+
+
+def _dedup_reranked_content(
+    chunks: list[RetrievedChunk]
+) -> list[RetrievedChunk]:
+    """
+    Dedup theo raw_text SAU rerank.
+
+    Nếu nhiều chunk có cùng nội dung:
+        giữ chunk có rerank_score cao nhất.
+
+    Quan trọng:
+        hàm này phải chạy TRƯỚC truncate top_k.
+    """
+
+    if not chunks:
+        return []
+
+    best_by_text: dict[
+        str,
+        RetrievedChunk
+    ] = {}
+
+    for chunk in chunks:
+
+        normalized = (
+            _normalize_content(
+                chunk.raw_text
             )
         )
 
-    try:
-        results = client.query_points(
-            collection_name = COLLECTION_NAME,
-            prefetch        = prefetch_legs,
-            query           = FusionQuery(fusion=Fusion.RRF),   # RRF built-in
-            limit           = top_k,
-            with_payload    = True,
+        current = (
+            best_by_text.get(
+                normalized
+            )
         )
-        points = results.points
-    except Exception as e:
-        log.error(f"Qdrant hybrid search lỗi: {e}")
+
+        if current is None:
+
+            best_by_text[
+                normalized
+            ] = chunk
+
+            continue
+
+        if (
+            chunk.rerank_score
+            > current.rerank_score
+        ):
+
+            best_by_text[
+                normalized
+            ] = chunk
+
+    unique = list(
+        best_by_text.values()
+    )
+
+    unique.sort(
+        key=lambda c:
+        c.rerank_score,
+        reverse=True
+    )
+
+    removed = (
+        len(chunks)
+        - len(unique)
+    )
+
+    if removed:
+
+        log.info(
+            f"[RT3-DEDUP] "
+            f"{len(chunks)} → "
+            f"{len(unique)} unique chunks "
+            f"({removed} duplicates removed)"
+        )
+
+    return unique
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SPARSE ENCODER
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def _encode_sparse(
+    text: str
+) -> Optional[SparseVector]:
+    """
+    Encode BM25 sparse vector.
+    """
+
+    if not SPARSE_AVAILABLE:
+        return None
+
+    try:
+
+        result = list(
+            _sparse_model.embed(
+                [text]
+            )
+        )[0]
+
+        return SparseVector(
+
+            indices=(
+                result.indices.tolist()
+            ),
+
+            values=(
+                result.values.tolist()
+            ),
+        )
+
+    except Exception as exc:
+
+        log.warning(
+            f"Sparse encode lỗi: "
+            f"{exc}"
+        )
+
+        return None
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# RT1 — HYBRID SEARCH
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def _hybrid_search_single(
+    client: QdrantClient,
+    dense_vector: list[float],
+    sparse_query: str,
+    top_k: int,
+    qdrant_filter: Optional[Filter] = None,
+) -> list[RetrievedChunk]:
+    """
+    Dense + Sparse BM25
+    → RRF Fusion.
+    """
+
+    sparse_vector = (
+        _encode_sparse(
+            sparse_query
+        )
+    )
+
+    prefetch_legs = []
+
+
+    # Dense leg
+    prefetch_legs.append(
+
+        Prefetch(
+
+            using="dense",
+
+            query=dense_vector,
+
+            limit=top_k * 2,
+
+            filter=qdrant_filter,
+        )
+    )
+
+
+    # Sparse leg
+    if sparse_vector is not None:
+
+        prefetch_legs.append(
+
+            Prefetch(
+
+                using="sparse",
+
+                query=sparse_vector,
+
+                limit=top_k * 2,
+
+                filter=qdrant_filter,
+            )
+        )
+
+
+    try:
+
+        result = client.query_points(
+
+            collection_name=(
+                COLLECTION_NAME
+            ),
+
+            prefetch=(
+                prefetch_legs
+            ),
+
+            query=FusionQuery(
+                fusion=Fusion.RRF
+            ),
+
+            limit=top_k,
+
+            with_payload=True,
+        )
+
+        points = result.points
+
+    except Exception as exc:
+
+        log.error(
+            f"Qdrant hybrid search lỗi: "
+            f"{exc}"
+        )
+
         return []
 
+
     chunks = []
-    for p in points:
-        payload = p.payload or {}
-        chunks.append(RetrievedChunk(
-            chunk_id     = str(p.id),
-            text         = payload.get("text", ""),
-            raw_text     = payload.get("raw_text", ""),
-            source_file  = payload.get("source_file", ""),
-            chuong       = payload.get("chuong", ""),
-            dieu         = payload.get("dieu", ""),
-            chunk_type   = payload.get("chunk_type", "legal"),
-            vector_score = p.score,
-        ))
+
+    for point in points:
+
+        payload = (
+            point.payload or {}
+        )
+
+        chunks.append(
+
+            RetrievedChunk(
+
+                chunk_id=str(
+                    point.id
+                ),
+
+                text=payload.get(
+                    "text",
+                    ""
+                ),
+
+                raw_text=payload.get(
+                    "raw_text",
+                    ""
+                ),
+
+                source_file=payload.get(
+                    "source_file",
+                    ""
+                ),
+
+                chuong=payload.get(
+                    "chuong",
+                    ""
+                ),
+
+                dieu=payload.get(
+                    "dieu",
+                    ""
+                ),
+
+                chunk_type=payload.get(
+                    "chunk_type",
+                    "legal"
+                ),
+
+                vector_score=(
+                    float(point.score)
+                    if point.score is not None
+                    else 0.0
+                ),
+
+                rerank_score=0.0,
+            )
+        )
+
     return chunks
 
 
-# ─── RT2: MULTI-QUERY RETRIEVAL ──────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# RT2 — MULTI QUERY
+# ═══════════════════════════════════════════════════════════════════════════════
 
 def _multi_query_retrieve(
-    client        : QdrantClient,
-    dense_vectors : list[list[float]],
-    sub_queries   : list[str],
-    candidates_k  : int,
-    qdrant_filter : Optional[Filter] = None,
+    client: QdrantClient,
+    dense_vectors: list[list[float]],
+    sub_queries: list[str],
+    candidates_k: int,
+    qdrant_filter: Optional[Filter] = None,
 ) -> list[RetrievedChunk]:
     """
-    [RT2] Retrieve song song cho từng sub-query, merge + dedup theo chunk_id.
+    Retrieve từng sub-query.
 
-    Mỗi sub-query có dense_vector riêng (từ PreRetrievalResult.dense_vectors).
-    Dedup strategy: giữ chunk có vector_score cao nhất nếu bị trùng.
+    Merge theo chunk_id.
+
+    Nếu trùng chunk_id:
+        giữ vector_score cao hơn.
     """
-    seen: dict[str, RetrievedChunk] = {}
 
-    for i, sq in enumerate(sub_queries):
-        # Lấy dense vector tương ứng (nếu không đủ thì dùng vector đầu tiên)
-        vec = dense_vectors[i] if i < len(dense_vectors) else dense_vectors[0]
+    seen: dict[
+        str,
+        RetrievedChunk
+    ] = {}
 
-        results = _hybrid_search_single(
-            client        = client,
-            dense_vector  = vec,
-            sparse_query  = sq,
-            top_k         = candidates_k,
-            qdrant_filter = qdrant_filter,
+
+    for index, sub_query in enumerate(
+        sub_queries
+    ):
+
+        if (
+            index
+            < len(dense_vectors)
+        ):
+
+            vector = (
+                dense_vectors[index]
+            )
+
+        else:
+
+            vector = (
+                dense_vectors[0]
+            )
+
+
+        results = (
+            _hybrid_search_single(
+
+                client=client,
+
+                dense_vector=vector,
+
+                sparse_query=sub_query,
+
+                top_k=candidates_k,
+
+                qdrant_filter=(
+                    qdrant_filter
+                ),
+            )
         )
 
+
         for chunk in results:
-            if chunk.chunk_id not in seen:
-                seen[chunk.chunk_id] = chunk
-            else:
-                # Giữ score cao hơn
-                if chunk.vector_score > seen[chunk.chunk_id].vector_score:
-                    seen[chunk.chunk_id] = chunk
 
-        log.debug(f"  Sub-query [{i+1}] '{sq[:50]}' → {len(results)} results")
+            existing = (
+                seen.get(
+                    chunk.chunk_id
+                )
+            )
 
-    merged = sorted(seen.values(), key=lambda x: x.vector_score, reverse=True)
-    log.info(f"[RT2] Multi-query: {len(sub_queries)} queries → {len(merged)} unique candidates")
+            if existing is None:
+
+                seen[
+                    chunk.chunk_id
+                ] = chunk
+
+            elif (
+                chunk.vector_score
+                > existing.vector_score
+            ):
+
+                seen[
+                    chunk.chunk_id
+                ] = chunk
+
+
+        log.debug(
+            f"Sub-query [{index + 1}] "
+            f"'{sub_query[:50]}' "
+            f"→ {len(results)} results"
+        )
+
+
+    merged = sorted(
+
+        seen.values(),
+
+        key=lambda c:
+        c.vector_score,
+
+        reverse=True
+    )
+
+
+    log.info(
+        f"[RT2] Multi-query: "
+        f"{len(sub_queries)} queries "
+        f"→ {len(merged)} "
+        f"unique candidates"
+    )
+
+
     return merged
 
 
-# ─── RT3: RE-RANKING ─────────────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# RT3 — RERANK
+# ═══════════════════════════════════════════════════════════════════════════════
 
 class Reranker:
-    """
-    [RT3] CrossEncoder re-ranker.
 
-    Tại sao cần rerank sau hybrid search?
-    - Bi-encoder (MiniLM) tính vector query và vector doc RIÊNG LẼ → nhanh nhưng kém chính xác
-    - CrossEncoder nhìn (query, doc) CÙNG LÚC → chậm hơn nhưng score chính xác hơn nhiều
-    - Chiến lược: hybrid search lấy top 20 candidates (nhanh), rerank chọn top 5 (chính xác)
+    def __init__(
+        self,
+        model_name: str = RERANKER_MODEL
+    ):
 
-    Model BAAI/bge-reranker-v2-m3:
-    - Đa ngôn ngữ, hỗ trợ tiếng Việt
-    - Nhỏ hơn bge-reranker-large, đủ dùng cho production
-    """
+        log.info(
+            f"Đang tải re-ranker: "
+            f"{model_name}..."
+        )
 
-    def __init__(self, model_name: str = RERANKER_MODEL):
-        log.info(f"Đang tải re-ranker: {model_name}...")
-        self.model = CrossEncoder(model_name)
-        log.info("Re-ranker sẵn sàng.")
+        self.model = CrossEncoder(
+            model_name
+        )
+
+        log.info(
+            "Re-ranker sẵn sàng."
+        )
+
 
     def rerank(
         self,
-        query     : str,
+        query: str,
         candidates: list[RetrievedChunk],
-        top_k     : int,
+        top_k: Optional[int] = None,
     ) -> list[RetrievedChunk]:
         """
-        Score lại candidates, trả về top_k chunk theo rerank_score.
-        Dùng raw_text để score — không nhiễu metadata header.
+        Score lại candidates bằng CrossEncoder.
+
+        top_k=None:
+            trả về toàn bộ candidates
+            theo rerank_score giảm dần.
+
+        top_k=N:
+            trả top N.
         """
+
         if not candidates:
             return []
 
+
         pairs = [
-            (query, c.raw_text)
-            for c in candidates
+
+            (
+                query,
+                chunk.raw_text
+            )
+
+            for chunk
+            in candidates
         ]
-        scores = self.model.predict(pairs, batch_size=16, show_progress_bar=False)
 
-        for chunk, score in zip(candidates, scores):
-            chunk.rerank_score = float(score)
 
-        reranked = sorted(candidates, key=lambda x: x.rerank_score, reverse=True)
-        log.info(
-            f"[RT3] Rerank: {len(candidates)} → {top_k} | "
-            f"top score: {reranked[0].rerank_score:.4f}"
+        scores = (
+            self.model.predict(
+
+                pairs,
+
+                batch_size=16,
+
+                show_progress_bar=False
+            )
         )
+
+
+        for (
+            chunk,
+            score
+        ) in zip(
+            candidates,
+            scores
+        ):
+
+            chunk.rerank_score = (
+                float(score)
+            )
+
+
+        reranked = sorted(
+
+            candidates,
+
+            key=lambda c:
+            c.rerank_score,
+
+            reverse=True
+        )
+
+
+        if top_k is None:
+
+            log.info(
+                f"[RT3] Rerank: "
+                f"{len(candidates)} "
+                f"→ all | "
+                f"top score: "
+                f"{reranked[0].rerank_score:.4f}"
+            )
+
+            return reranked
+
+
+        log.info(
+            f"[RT3] Rerank: "
+            f"{len(candidates)} "
+            f"→ {top_k} | "
+            f"top score: "
+            f"{reranked[0].rerank_score:.4f}"
+        )
+
+
         return reranked[:top_k]
 
 
-# ─── RT4: METADATA FILTER BUILDER ────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# RT4 — FILTER BUILDER
+# ═══════════════════════════════════════════════════════════════════════════════
 
 def build_filter(
-    source_file : Optional[str] = None,
-    chuong      : Optional[str] = None,
-    dieu        : Optional[str] = None,
-    chunk_type  : Optional[str] = None,
+    source_file: Optional[str] = None,
+    chuong: Optional[str] = None,
+    dieu: Optional[str] = None,
+    chunk_type: Optional[str] = None,
 ) -> Optional[Filter]:
     """
-    [RT4] Xây dựng Qdrant metadata filter để thu hẹp search space.
-
-    Ví dụ dùng:
-      # Chỉ search trong Chương II
-      f = build_filter(chuong="Chương II")
-
-      # Chỉ search chunk dạng bảng biểu
-      f = build_filter(chunk_type="table")
-
-      # Kết hợp: file cụ thể + chương cụ thể
-      f = build_filter(source_file="luat_bhxh_2014.docx", chuong="Chương III")
+    Metadata filter.
     """
+
     conditions = []
 
+
     if source_file:
-        conditions.append(FieldCondition(key="source_file", match=MatchValue(value=source_file)))
+
+        conditions.append(
+
+            FieldCondition(
+
+                key="source_file",
+
+                match=MatchValue(
+                    value=source_file
+                )
+            )
+        )
+
+
     if chuong:
-        conditions.append(FieldCondition(key="chuong", match=MatchValue(value=chuong)))
+
+        conditions.append(
+
+            FieldCondition(
+
+                key="chuong",
+
+                match=MatchValue(
+                    value=chuong
+                )
+            )
+        )
+
+
     if dieu:
-        conditions.append(FieldCondition(key="dieu", match=MatchValue(value=dieu)))
+
+        conditions.append(
+
+            FieldCondition(
+
+                key="dieu",
+
+                match=MatchValue(
+                    value=dieu
+                )
+            )
+        )
+
+
     if chunk_type:
-        conditions.append(FieldCondition(key="chunk_type", match=MatchValue(value=chunk_type)))
+
+        conditions.append(
+
+            FieldCondition(
+
+                key="chunk_type",
+
+                match=MatchValue(
+                    value=chunk_type
+                )
+            )
+        )
+
 
     if not conditions:
         return None
 
-    return Filter(must=conditions)
+
+    return Filter(
+        must=conditions
+    )
 
 
-# ─── MAIN RETRIEVER CLASS ────────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# RT4.5 — SAME ARTICLE EXPANSION
+# ═══════════════════════════════════════════════════════════════════════════════
 
-class Retriever:
+def expand_same_article(
+    client: QdrantClient,
+    seed_chunks: list[RetrievedChunk],
+    max_seed_articles: int = ARTICLE_EXPANSION_SEEDS,
+    max_siblings_per_article: int = MAX_SIBLINGS_PER_ARTICLE,
+) -> list[RetrievedChunk]:
     """
-    Tầng 2 — Retrieval pipeline hoàn chỉnh.
+    Lấy thêm chunk cùng:
+        source_file
+        +
+        dieu
 
     Ví dụ:
-        from qdrant_client import QdrantClient
-        from sentence_transformers import SentenceTransformer
-        from pre_retrieval import PreRetrieval
-        from retrieval import Retriever
 
-        # Init một lần
-        client    = QdrantClient("localhost", port=6333)
-        embedder  = SentenceTransformer("all-MiniLM-L6-v2")
-        retriever = Retriever(qdrant_client=client, use_reranker=True)
-        pr        = PreRetrieval(llm_client=openai_client, embedder=embedder)
+        hit Khoản 3 Điều 31
 
-        # Mỗi query
-        pr_result = pr.run("nghỉ sinh được mấy tháng?", use_hyde=True)
-        result    = retriever.retrieve(pr_result, top_k=5)
+    → lấy:
+        Khoản 1
+        Khoản 2
+        Khoản 3
+        Khoản 4
+        ...
 
-        context   = result.to_context_string()  # → đưa vào LLM
-        sources   = result.sources()             # → hiển thị citation
+    của cùng Điều 31.
     """
+
+    if not seed_chunks:
+        return []
+
+
+    articles = []
+
+    seen_articles = set()
+
+
+    # Chỉ top chunks làm seed
+    for chunk in seed_chunks:
+
+        source_file = (
+            chunk.source_file.strip()
+        )
+
+        dieu = (
+            chunk.dieu.strip()
+        )
+
+
+        if (
+            not source_file
+            or not dieu
+        ):
+            continue
+
+
+        if (
+            source_file.lower()
+            .startswith(
+                "chưa xác định"
+            )
+        ):
+            continue
+
+
+        if (
+            dieu.lower()
+            .startswith(
+                "chưa xác định"
+            )
+        ):
+            continue
+
+
+        key = (
+            source_file,
+            dieu
+        )
+
+
+        if key in seen_articles:
+            continue
+
+
+        seen_articles.add(
+            key
+        )
+
+        articles.append(
+            key
+        )
+
+
+        if (
+            len(articles)
+            >= max_seed_articles
+        ):
+            break
+
+
+    if not articles:
+        return []
+
+
+    siblings: dict[
+        str,
+        RetrievedChunk
+    ] = {}
+
+
+    for (
+        source_file,
+        dieu
+    ) in articles:
+
+
+        article_filter = Filter(
+
+            must=[
+
+                FieldCondition(
+
+                    key="source_file",
+
+                    match=MatchValue(
+                        value=source_file
+                    ),
+                ),
+
+                FieldCondition(
+
+                    key="dieu",
+
+                    match=MatchValue(
+                        value=dieu
+                    ),
+                ),
+            ]
+        )
+
+
+        try:
+
+            points, _ = (
+                client.scroll(
+
+                    collection_name=(
+                        COLLECTION_NAME
+                    ),
+
+                    scroll_filter=(
+                        article_filter
+                    ),
+
+                    limit=(
+                        max_siblings_per_article
+                    ),
+
+                    with_payload=True,
+
+                    with_vectors=False,
+                )
+            )
+
+
+        except Exception as exc:
+
+            log.warning(
+                f"[RT4-EXPAND] "
+                f"Lỗi lấy siblings | "
+                f"file='{source_file}' | "
+                f"dieu='{dieu}' | "
+                f"{exc}"
+            )
+
+            continue
+
+
+        for point in points:
+
+            chunk = (
+                _point_to_chunk(
+                    point
+                )
+            )
+
+            siblings[
+                chunk.chunk_id
+            ] = chunk
+
+
+        log.info(
+            f"[RT4-EXPAND] "
+            f"{source_file} | "
+            f"{dieu} "
+            f"→ {len(points)} "
+            f"chunks cùng Điều"
+        )
+
+
+    return list(
+        siblings.values()
+    )
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# MAIN RETRIEVER
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class Retriever:
 
     def __init__(
         self,
-        qdrant_client : QdrantClient,
-        use_reranker  : bool = True,
-        reranker_model: str  = RERANKER_MODEL,
-        candidate_mult: int  = CANDIDATE_MULT,
+        qdrant_client: QdrantClient,
+        use_reranker: bool = True,
+        reranker_model: str = RERANKER_MODEL,
+        candidate_mult: int = CANDIDATE_MULT,
     ):
-        self.client         = qdrant_client
-        self.candidate_mult = candidate_mult
-        self.reranker       = Reranker(reranker_model) if use_reranker else None
+
+        self.client = (
+            qdrant_client
+        )
+
+        self.candidate_mult = (
+            candidate_mult
+        )
+
+        self.reranker = (
+
+            Reranker(
+                reranker_model
+            )
+
+            if use_reranker
+
+            else None
+        )
+
 
         if not use_reranker:
-            log.warning("Re-ranker tắt — chất lượng ranking có thể thấp hơn")
+
+            log.warning(
+                "Re-ranker tắt — "
+                "chất lượng ranking "
+                "có thể thấp hơn"
+            )
+
 
     def retrieve(
         self,
-        pr_result    : PreRetrievalResult,
-        top_k        : int = DEFAULT_TOP_K,
-        source_filter: Optional[str] = None,   # lọc theo file nguồn
-        chuong_filter: Optional[str] = None,   # lọc theo chương
-        dieu_filter  : Optional[str] = None,   # lọc theo điều
-        type_filter  : Optional[str] = None,   # "legal" | "table"
+        pr_result: PreRetrievalResult,
+        top_k: int = DEFAULT_TOP_K,
+        source_filter: Optional[str] = None,
+        chuong_filter: Optional[str] = None,
+        dieu_filter: Optional[str] = None,
+        type_filter: Optional[str] = None,
     ) -> RetrievalResult:
         """
-        Chạy toàn bộ pipeline Retrieval.
-
-        Args:
-            pr_result    : Output từ PreRetrieval.run()
-            top_k        : Số chunk trả về cuối cùng
-            *_filter     : Optional metadata filter [RT4]
-
-        Returns:
-            RetrievalResult với .chunks, .to_context_string(), .sources()
+        Retrieval pipeline hoàn chỉnh.
         """
-        timings: dict[str, int] = {}
-        candidates_k = top_k * self.candidate_mult
-        log.info(
-            f"[DEBUG] top_k={top_k} | "
-            f"candidate_mult={self.candidate_mult} | "
-            f"candidates_k={candidates_k}"
+
+        timings = {}
+
+
+        # ─────────────────────────────────────
+        # Candidate count
+        # ─────────────────────────────────────
+
+        candidates_k = (
+            top_k
+            * self.candidate_mult
         )
 
-        # ── [RT4] Build metadata filter ──────────────────────────────────────
+
+        log.info(
+            f"[DEBUG] "
+            f"top_k={top_k} | "
+            f"candidate_mult="
+            f"{self.candidate_mult} | "
+            f"candidates_k="
+            f"{candidates_k}"
+        )
+
+
+        # ─────────────────────────────────────
+        # Metadata filter
+        # ─────────────────────────────────────
+
         qdrant_filter = build_filter(
-            source_file = source_filter,
-            chuong      = chuong_filter,
-            dieu        = dieu_filter,
-            chunk_type  = type_filter,
-        )
-        if qdrant_filter:
-            log.info(f"[RT4] Filter: source={source_filter}, chuong={chuong_filter}, "
-                     f"dieu={dieu_filter}, type={type_filter}")
 
-        # ── [RT1+RT2] Multi-query Hybrid Search ──────────────────────────────
-        t0 = time.perf_counter()
-        candidates = _multi_query_retrieve(
-            client        = self.client,
-            dense_vectors = pr_result.dense_vectors,
-            sub_queries   = pr_result.sub_queries,
-            candidates_k  = candidates_k,
-            qdrant_filter = qdrant_filter,
+            source_file=(
+                source_filter
+            ),
+
+            chuong=(
+                chuong_filter
+            ),
+
+            dieu=(
+                dieu_filter
+            ),
+
+            chunk_type=(
+                type_filter
+            ),
         )
-        timings["search_ms"] = round((time.perf_counter() - t0) * 1000)
+
+
+        if qdrant_filter:
+
+            log.info(
+                f"[RT4] Filter | "
+                f"source={source_filter} | "
+                f"chuong={chuong_filter} | "
+                f"dieu={dieu_filter} | "
+                f"type={type_filter}"
+            )
+
+
+        # ═════════════════════════════════════
+        # RT1 + RT2
+        # HYBRID SEARCH
+        # ═════════════════════════════════════
+
+        t0 = (
+            time.perf_counter()
+        )
+
+
+        candidates = (
+            _multi_query_retrieve(
+
+                client=(
+                    self.client
+                ),
+
+                dense_vectors=(
+                    pr_result.dense_vectors
+                ),
+
+                sub_queries=(
+                    pr_result.sub_queries
+                ),
+
+                candidates_k=(
+                    candidates_k
+                ),
+
+                qdrant_filter=(
+                    qdrant_filter
+                ),
+            )
+        )
+
+
+        timings[
+            "search_ms"
+        ] = round(
+
+            (
+                time.perf_counter()
+                - t0
+            )
+
+            * 1000
+        )
+
+
         log.info(
-            f"[RT1+RT2] Hybrid search done: {len(candidates)} candidates "
+            f"[RT1+RT2] "
+            f"Hybrid search done: "
+            f"{len(candidates)} candidates "
             f"({timings['search_ms']}ms)"
         )
 
-        n_candidates = len(candidates)
 
-        # ── [RT3] Re-ranking ─────────────────────────────────────────────────
-        t0 = time.perf_counter()
-        if self.reranker and candidates:
-            final_chunks = self.reranker.rerank(
-                query      = pr_result.normalized,
-                candidates = candidates,
-                top_k      = top_k,
-            )
-        else:
-            # Không rerank → lấy top_k theo vector_score
-            final_chunks = candidates[:top_k]
-
-        timings["rerank_ms"] = round((time.perf_counter() - t0) * 1000)
-
-        total_ms = sum(timings.values())
-        log.info(
-            f"Retrieval done | {n_candidates} → {len(final_chunks)} chunks | "
-            f"total={total_ms}ms "
-            f"(search={timings['search_ms']}ms, rerank={timings['rerank_ms']}ms)"
+        n_candidates = (
+            len(candidates)
         )
+
+
+        # ═════════════════════════════════════
+        # RT3 INITIAL RERANK
+        # ═════════════════════════════════════
+
+        t0 = (
+            time.perf_counter()
+        )
+
+
+        if (
+            self.reranker
+            and candidates
+        ):
+
+            initial_chunks = (
+                self.reranker.rerank(
+
+                    query=(
+                        pr_result.normalized
+                    ),
+
+                    candidates=(
+                        candidates
+                    ),
+
+                    # Initial top-k
+                    # chỉ dùng làm seeds
+                    top_k=top_k,
+                )
+            )
+
+        else:
+
+            initial_chunks = (
+                candidates[:top_k]
+            )
+
+
+        timings[
+            "rerank_ms"
+        ] = round(
+
+            (
+                time.perf_counter()
+                - t0
+            )
+
+            * 1000
+        )
+
+
+        # Defaults
+        timings[
+            "article_expand_ms"
+        ] = 0
+
+        timings[
+            "rerank_expanded_ms"
+        ] = 0
+
+        timings[
+            "expanded_dedup_ms"
+        ] = 0
+
+
+        final_chunks = (
+            initial_chunks
+        )
+
+
+        # ═════════════════════════════════════
+        # RT4.5 ARTICLE EXPANSION
+        # ═════════════════════════════════════
+
+        if (
+            USE_ARTICLE_EXPANSION
+            and initial_chunks
+        ):
+
+            t0 = (
+                time.perf_counter()
+            )
+
+
+            siblings = (
+                expand_same_article(
+
+                    client=(
+                        self.client
+                    ),
+
+                    seed_chunks=(
+                        initial_chunks
+                    ),
+
+                    max_seed_articles=(
+                        ARTICLE_EXPANSION_SEEDS
+                    ),
+
+                    max_siblings_per_article=(
+                        MAX_SIBLINGS_PER_ARTICLE
+                    ),
+                )
+            )
+
+
+            timings[
+                "article_expand_ms"
+            ] = round(
+
+                (
+                    time.perf_counter()
+                    - t0
+                )
+
+                * 1000
+            )
+
+
+            # ─────────────────────────────
+            # Merge initial + siblings
+            # ─────────────────────────────
+
+            expanded_by_id: dict[
+                str,
+                RetrievedChunk
+            ] = {}
+
+
+            for chunk in initial_chunks:
+
+                expanded_by_id[
+                    chunk.chunk_id
+                ] = chunk
+
+
+            for chunk in siblings:
+
+                if (
+                    chunk.chunk_id
+                    not in expanded_by_id
+                ):
+
+                    expanded_by_id[
+                        chunk.chunk_id
+                    ] = chunk
+
+
+            expanded_candidates = list(
+                expanded_by_id.values()
+            )
+
+
+            n_added = (
+
+                len(
+                    expanded_candidates
+                )
+
+                -
+
+                len(
+                    initial_chunks
+                )
+            )
+
+
+            log.info(
+                f"[RT4-EXPAND] "
+                f"{len(initial_chunks)} "
+                f"seed chunks + "
+                f"{n_added} sibling chunks "
+                f"→ "
+                f"{len(expanded_candidates)} "
+                f"candidates"
+            )
+
+
+            # ═════════════════════════════
+            # RERANK EXPANDED POOL
+            # ═════════════════════════════
+
+            if (
+                self.reranker
+                and expanded_candidates
+                and n_added > 0
+            ):
+
+                t0 = (
+                    time.perf_counter()
+                )
+
+
+                # QUAN TRỌNG:
+                # KHÔNG truncate ở đây.
+                #
+                # Rerank ALL expanded candidates.
+                reranked_expanded = (
+                    self.reranker.rerank(
+
+                        query=(
+                            pr_result.normalized
+                        ),
+
+                        candidates=(
+                            expanded_candidates
+                        ),
+
+                        top_k=None,
+                    )
+                )
+
+
+                timings[
+                    "rerank_expanded_ms"
+                ] = round(
+
+                    (
+                        time.perf_counter()
+                        - t0
+                    )
+
+                    * 1000
+                )
+
+
+                # ═════════════════════════
+                # DEDUP BEFORE TOP-K
+                # ═════════════════════════
+
+                t0 = (
+                    time.perf_counter()
+                )
+
+
+                unique_expanded = (
+                    _dedup_reranked_content(
+                        reranked_expanded
+                    )
+                )
+
+
+                timings[
+                    "expanded_dedup_ms"
+                ] = round(
+
+                    (
+                        time.perf_counter()
+                        - t0
+                    )
+
+                    * 1000
+                )
+
+
+                # SAU CÙNG mới top-k
+                final_chunks = (
+                    unique_expanded[
+                        :top_k
+                    ]
+                )
+
+
+                log.info(
+                    f"[RT4-EXPAND] "
+                    f"Final after "
+                    f"rerank + dedup: "
+                    f"{len(unique_expanded)} "
+                    f"unique "
+                    f"→ {len(final_chunks)} "
+                    f"final"
+                )
+
+
+            else:
+
+                final_chunks = (
+                    initial_chunks
+                )
+
+
+        # ═════════════════════════════════════
+        # NO EXPANSION FALLBACK
+        # ═════════════════════════════════════
+
+        else:
+
+            # Nếu không article expansion,
+            # vẫn dedup initial result.
+            final_chunks = (
+                _dedup_reranked_content(
+                    initial_chunks
+                )
+            )[:top_k]
+
+
+        # ═════════════════════════════════════
+        # FINAL LOGGING
+        # ═════════════════════════════════════
+
+        total_ms = sum(
+            timings.values()
+        )
+
+
+        log.info(
+            f"Retrieval done | "
+            f"{n_candidates} "
+            f"→ {len(final_chunks)} chunks | "
+            f"total={total_ms}ms "
+            f"(search="
+            f"{timings.get('search_ms', 0)}ms, "
+            f"rerank="
+            f"{timings.get('rerank_ms', 0)}ms, "
+            f"article_expand="
+            f"{timings.get('article_expand_ms', 0)}ms, "
+            f"rerank_expanded="
+            f"{timings.get('rerank_expanded_ms', 0)}ms, "
+            f"expanded_dedup="
+            f"{timings.get('expanded_dedup_ms', 0)}ms)"
+        )
+
 
         return RetrievalResult(
-            chunks       = final_chunks,
-            query        = pr_result.original_query,
-            n_candidates = n_candidates,
-            n_returned   = len(final_chunks),
-            latency_ms   = timings,
+
+            chunks=(
+                final_chunks
+            ),
+
+            query=(
+                pr_result.original_query
+            ),
+
+            n_candidates=(
+                n_candidates
+            ),
+
+            n_returned=(
+                len(final_chunks)
+            ),
+
+            latency_ms=(
+                timings
+            ),
         )
 
 
-# ─── QUICK DEBUG HELPER ───────────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# DEBUG
+# ═══════════════════════════════════════════════════════════════════════════════
 
-def print_retrieval_result(result: RetrievalResult):
-    """In kết quả retrieval dạng dễ đọc để debug."""
-    print(f"\n{'='*60}")
-    print(f"Query   : {result.query}")
-    print(f"Results : {result.n_returned}/{result.n_candidates} candidates")
-    print(f"Latency : search={result.latency_ms.get('search_ms')}ms | "
-          f"rerank={result.latency_ms.get('rerank_ms')}ms")
-    print(f"{'='*60}")
-    for i, c in enumerate(result.chunks, 1):
-        print(f"\n[{i}] {c.dieu} | {c.source_file}")
-        print(f"    vector_score={c.vector_score:.4f} | rerank_score={c.rerank_score:.4f}")
-        print(f"    {c.raw_text[:200]}...")
-    print(f"\nSources: {result.sources()}")
+def print_retrieval_result(
+    result: RetrievalResult
+):
 
-
-# ─── QUICK TEST ──────────────────────────────────────────────────────────────
-
-if __name__ == "__main__":
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(message)s",
+    print(
+        "\n"
+        + "=" * 70
     )
 
-    # Uncomment để test thật với Qdrant + OpenAI:
-    #
-    # from openai import OpenAI
-    # from sentence_transformers import SentenceTransformer
-    # from pre_retrieval import PreRetrieval
-    #
-    # llm      = OpenAI(api_key="YOUR_KEY")
-    # embedder = SentenceTransformer("all-MiniLM-L6-v2")
-    # client   = QdrantClient("localhost", port=6333)
-    #
-    # pr        = PreRetrieval(llm_client=llm, embedder=embedder)
-    # retriever = Retriever(qdrant_client=client, use_reranker=True)
-    #
-    # test_queries = [
-    #     "nghỉ sinh được mấy tháng?",
-    #     "điều kiện hưởng chế độ hưu trí",
-    #     "mức đóng BHXH của người lao động",
-    # ]
-    #
-    # for q in test_queries:
-    #     pr_result = pr.run(q, use_hyde=True, use_expand=False)
-    #     result    = retriever.retrieve(pr_result, top_k=5)
-    #     print_retrieval_result(result)
+    print(
+        f"Query   : "
+        f"{result.query}"
+    )
 
-    print("retrieval.py loaded OK — uncomment test block để chạy thật.")
+    print(
+        f"Results : "
+        f"{result.n_returned}/"
+        f"{result.n_candidates}"
+    )
+
+    print(
+        "Latency : "
+        f"search="
+        f"{result.latency_ms.get('search_ms', 0)}ms | "
+        f"rerank="
+        f"{result.latency_ms.get('rerank_ms', 0)}ms | "
+        f"expand="
+        f"{result.latency_ms.get('article_expand_ms', 0)}ms | "
+        f"rerank2="
+        f"{result.latency_ms.get('rerank_expanded_ms', 0)}ms | "
+        f"dedup="
+        f"{result.latency_ms.get('expanded_dedup_ms', 0)}ms"
+    )
+
+    print(
+        "=" * 70
+    )
+
+
+    for (
+        index,
+        chunk
+    ) in enumerate(
+        result.chunks,
+        1
+    ):
+
+        print(
+            f"\n[{index}] "
+            f"{chunk.dieu} | "
+            f"{chunk.source_file}"
+        )
+
+        print(
+            f"vector_score="
+            f"{chunk.vector_score:.4f} | "
+            f"rerank_score="
+            f"{chunk.rerank_score:.4f}"
+        )
+
+        print(
+            chunk.raw_text[
+                :300
+            ]
+        )
+
+        print(
+            "..."
+        )
+
+
+    print(
+        "\nSources:"
+    )
+
+    print(
+        result.sources()
+    )
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# QUICK TEST
+# ═══════════════════════════════════════════════════════════════════════════════
+
+if __name__ == "__main__":
+
+    logging.basicConfig(
+
+        level=logging.INFO,
+
+        format=(
+            "%(asctime)s "
+            "[%(levelname)s] "
+            "%(message)s"
+        ),
+    )
+
+
+    print(
+        "retrieval.py loaded OK"
+    )

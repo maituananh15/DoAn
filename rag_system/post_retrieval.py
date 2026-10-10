@@ -1,78 +1,102 @@
 """
-post_retrieval.py  —  Tầng 3: Post-retrieval cho RAG BHXH
-═══════════════════════════════════════════════════════════════
-Nhận chunks từ Retriever → lọc + nén → context sạch cho LLM
+post_retrieval.py — Tầng 3: Post-retrieval cho RAG BHXH
+═══════════════════════════════════════════════════════
 
-  [PR1] Relevance Filtering   — loại chunk dưới ngưỡng score
-        · Kết hợp rerank_score + vector_score để quyết định
+Nhận chunks từ Retriever → lọc + xử lý → context sạch cho LLM
 
-  [PR2] Contextual Compression — trích xuất câu liên quan trong chunk
-        · Dùng LLM tóm tắt phần liên quan, bỏ phần thừa
-        · Giảm token đưa vào LLM mà không mất thông tin quan trọng
+Gồm:
 
-  [PR3] MMR Diversity          — chọn chunk vừa liên quan vừa đa dạng
-        · Tránh 3 chunk cùng nói về một điều khoản
-        · Maximal Marginal Relevance: balance relevance vs redundancy
+[PR1] Relevance Filtering
+      · Loại chunk dưới ngưỡng score
+      · Kết hợp rerank_score + vector_score
 
-  [PR4] Context Assembly       — ghép chunk thành context có cấu trúc
-        · Sắp xếp theo thứ tự logic (Chương → Điều)
-        · Thêm separator rõ ràng cho LLM dễ đọc
+[Dedup] Content Deduplication
+      · Loại chunk có nội dung trùng hoàn toàn
+      · Giữ chunk có relevance score cao nhất
+
+[CC] Constraint Consistency Check
+     · Phát hiện chunk có điều kiện đảo ngược so với query
+     · Ví dụ:
+         query: đủ thời gian đóng nhưng chưa đủ tuổi
+         chunk: đủ tuổi nhưng chưa đủ thời gian đóng
+     · Chỉ penalty score, không loại cứng
+
+[PR3] MMR Diversity
+      · Chọn chunk vừa liên quan vừa đa dạng
+
+[PR2] Contextual Compression
+      · Optional
+      · Dùng LLM trích phần trực tiếp liên quan
+
+[PR4] Context Assembly
+      · Ghép context có cấu trúc
+      · Giữ thứ tự relevance từ MMR
 
 Luồng:
-    RetrievalResult.chunks
-        → [PR1] filter theo score
-        → [PR3] MMR diversity selection
-        → [PR2] contextual compression (optional, tốn LLM call)
-        → [PR4] assemble context string
-        → PostRetrievalResult → Tầng 4 Generation
+
+RetrievalResult.chunks
+    → PR1 relevance filter
+    → Dedup
+    → CC constraint consistency
+    → PR3 MMR
+    → PR2 compression optional
+    → PR4 assemble context
+    → PostRetrievalResult
 """
 
 import re
 import logging
 import time
 import math
+
 from dataclasses import dataclass, field
 from typing import Optional
 
 log = logging.getLogger(__name__)
 
-# Import từ tầng trước
+# Import từ tầng Retrieval
 from retrieval import RetrievedChunk, RetrievalResult
 
-# ─── CONFIG ──────────────────────────────────────────────────────────────────
 
-# [PR1] Ngưỡng score để giữ chunk
-# rerank_score của CrossEncoder thường nằm trong khoảng [-10, 10]
-# Với BHXH: chunk liên quan thường > -2, chunk không liên quan < -5
-RERANK_SCORE_THRESHOLD  = -3.0   # loại chunk có rerank_score thấp hơn ngưỡng này
-VECTOR_SCORE_THRESHOLD  = 0.30   # loại chunk có vector_score thấp hơn (cosine sim)
+# ═══════════════════════════════════════════════════════════════════════════════
+# CONFIG
+# ═══════════════════════════════════════════════════════════════════════════════
 
-# [PR2] Contextual compression
-COMPRESSION_MAX_TOKENS  = 180    # số token tối đa cho mỗi chunk sau nén
-LLM_TEMPERATURE         = 0.1    # rất thấp — compression cần deterministic
+# PR1
+RERANK_SCORE_THRESHOLD = -3.0
+VECTOR_SCORE_THRESHOLD = 0.30
 
-# [PR3] MMR
-MMR_LAMBDA              = 0.80   # 0 = diversity thuần, 1 = relevance thuần
-                                  # 0.80 = ưu tiên relevance mạnh hơn (legal QA)
+# PR2
+COMPRESSION_MAX_TOKENS = 180
+LLM_TEMPERATURE = 0.1
 
-# [PR4] Assembly
-CHUNK_SEPARATOR         = "\n\n" + "─" * 50 + "\n\n"
+# PR3
+MMR_LAMBDA = 0.80
+
+# PR4
+CHUNK_SEPARATOR = "\n\n" + "─" * 50 + "\n\n"
+
+CC_PENALTY = 2.0
 
 
-# ─── PROMPTS ─────────────────────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# PROMPT — CONTEXTUAL COMPRESSION
+# ═══════════════════════════════════════════════════════════════════════════════
 
 COMPRESSION_PROMPT = """\
 Bạn là trợ lý pháp lý BHXH. Cho đoạn văn bản pháp luật và câu hỏi sau,
 hãy trích xuất CHÍNH XÁC những câu/mệnh đề trong đoạn văn trực tiếp trả lời câu hỏi.
 
 Yêu cầu:
-- Chỉ giữ lại câu văn NGUYÊN GỐC từ đoạn văn, không paraphrase
-- Bỏ các câu không liên quan đến câu hỏi
-- Giữ nguyên số Điều, Khoản, % nếu có
-- Nếu toàn bộ đoạn đều liên quan, trả về nguyên văn
+- Chỉ giữ lại câu văn NGUYÊN GỐC từ đoạn văn, không paraphrase.
+- Bỏ các câu không liên quan đến câu hỏi.
+- Giữ nguyên số Điều, Khoản, tỷ lệ phần trăm nếu có.
+- Không bỏ mất điều kiện bắt buộc.
+- Nếu toàn bộ đoạn đều liên quan, trả về nguyên văn.
 - Nếu không có câu nào liên quan, trả về: [KHÔNG LIÊN QUAN]
 
-Câu hỏi: {query}
+Câu hỏi:
+{query}
 
 Đoạn văn:
 {chunk_text}
@@ -80,531 +104,1798 @@ Câu hỏi: {query}
 Phần liên quan:"""
 
 
-# ─── OUTPUT DATACLASS ────────────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# OUTPUT DATACLASS
+# ═══════════════════════════════════════════════════════════════════════════════
 
 @dataclass
 class ProcessedChunk:
-    """Chunk sau khi đã qua post-retrieval processing."""
-    original    : RetrievedChunk
-    final_text  : str           # text sau compression (hoặc raw_text nếu không compress)
+    """
+    Chunk sau khi đã qua Post-retrieval.
+    """
+    original: RetrievedChunk
+    final_text: str
     is_compressed: bool = False
-    is_filtered : bool = False  # True = bị loại bởi PR1
-    mmr_score   : float = 0.0   # score MMR
+    is_filtered: bool = False
+    mmr_score: float = 0.0
 
 
 @dataclass
 class PostRetrievalResult:
     """
-    Kết quả cuối cùng của tầng Post-retrieval.
-    Sẵn sàng đưa vào Tầng 4 Generation.
+    Output cuối cùng của tầng Post-retrieval.
     """
-    chunks          : list[ProcessedChunk]
-    query           : str
-    context_string  : str           # context đã format, đưa thẳng vào LLM prompt
-    n_input         : int           # số chunk từ Retriever
-    n_filtered      : int           # số chunk bị lọc bởi PR1
-    n_output        : int           # số chunk còn lại sau MMR
-    token_estimate  : int           # ước tính token của context_string
-    latency_ms      : dict = field(default_factory=dict)
+    chunks: list[ProcessedChunk]
+    query: str
+    context_string: str
+    n_input: int
+    n_filtered: int
+    n_output: int
+    token_estimate: int
+    latency_ms: dict = field(default_factory=dict)
 
     def sources(self) -> list[dict]:
-        """Danh sách nguồn để hiển thị citation."""
+        """
+        Danh sách nguồn duy nhất để citation / debug.
+        """
         seen = set()
         result = []
         for pc in self.chunks:
-            key = (pc.original.source_file, pc.original.dieu)
-            if key not in seen:
-                seen.add(key)
-                result.append({
-                    "file"  : pc.original.source_file,
-                    "chuong": pc.original.chuong,
-                    "dieu"  : pc.original.dieu,
-                })
+            key = (
+                pc.original.source_file,
+                pc.original.dieu,
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            result.append({
+                "file": pc.original.source_file,
+                "chuong": pc.original.chuong,
+                "dieu": pc.original.dieu,
+            })
         return result
 
 
-# ─── PR1: RELEVANCE FILTERING ────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# PR1 — RELEVANCE FILTER
+# ═══════════════════════════════════════════════════════════════════════════════
 
 def relevance_filter(
-    chunks              : list[RetrievedChunk],
-    rerank_threshold    : float = RERANK_SCORE_THRESHOLD,
-    vector_threshold    : float = VECTOR_SCORE_THRESHOLD,
+    chunks: list[RetrievedChunk],
+    rerank_threshold: float = RERANK_SCORE_THRESHOLD,
+    vector_threshold: float = VECTOR_SCORE_THRESHOLD,
 ) -> tuple[list[RetrievedChunk], list[RetrievedChunk]]:
     """
-    [PR1] Lọc chunk không đủ liên quan.
-
-    Logic:
-    - Nếu chunk đã qua rerank (rerank_score != 0): dùng rerank_score
-    - Nếu chưa qua rerank: dùng vector_score (cosine similarity)
-    - Luôn giữ ít nhất 1 chunk dù không đủ ngưỡng (tránh trả về rỗng)
-
-    Returns: (kept, filtered_out)
+    Lọc chunk có relevance score quá thấp.
+    Nếu đã rerank:
+        dùng rerank_score
+    Nếu chưa rerank:
+        dùng vector_score
+    Luôn giữ ít nhất 1 chunk để tránh context rỗng.
     """
-    kept, rejected = [], []
-
+    kept = []
+    rejected = []
     for chunk in chunks:
         if chunk.rerank_score != 0.0:
-            # Đã qua CrossEncoder → dùng rerank_score
-            passes = chunk.rerank_score >= rerank_threshold
+            passes = (
+                chunk.rerank_score
+                >= rerank_threshold
+            )
         else:
-            # Chưa rerank → dùng cosine sim
-            passes = chunk.vector_score >= vector_threshold
-
+            passes = (
+                chunk.vector_score
+                >= vector_threshold
+            )
         if passes:
             kept.append(chunk)
         else:
             rejected.append(chunk)
-
-    # Đảm bảo luôn có ít nhất 1 chunk
+    # Fallback
     if not kept and chunks:
-        best = max(chunks, key=lambda c: c.rerank_score if c.rerank_score != 0 else c.vector_score)
+        best = max(
+            chunks,
+            key=lambda c:
+            c.rerank_score
+            if c.rerank_score != 0
+            else c.vector_score
+        )
         kept = [best]
-        rejected = [c for c in chunks if c.chunk_id != best.chunk_id]
-        log.warning("[PR1] Không chunk nào qua ngưỡng — giữ chunk tốt nhất")
-
-    log.info(f"[PR1] Filter: {len(chunks)} → {len(kept)} kept, {len(rejected)} rejected")
+        rejected = [
+            c
+            for c in chunks
+            if c.chunk_id != best.chunk_id
+        ]
+        log.warning(
+            "[PR1] Không chunk nào qua threshold "
+            "→ giữ chunk tốt nhất"
+        )
+    log.info(
+        f"[PR1] Filter: "
+        f"{len(chunks)} → "
+        f"{len(kept)} kept, "
+        f"{len(rejected)} rejected"
+    )
     return kept, rejected
 
+# ═══════════════════════════════════════════════════════════════════════════════
+# CONTENT DEDUP
+# ═══════════════════════════════════════════════════════════════════════════════
 
-# ─── CONTENT DEDUP ───────────────────────────────────────────────────────────
+def _chunk_score(
+    chunk: RetrievedChunk
+) -> float:
+    if chunk.rerank_score != 0.0:
+        return chunk.rerank_score
+    return chunk.vector_score
+
+def _normalize_text_for_dedup(
+    text: str
+) -> str:
+    text = text.lower()
+    text = re.sub(
+        r"\s+",
+        " ",
+        text
+    )
+    return text.strip()
 
 def _deduplicate_chunks(
     chunks: list[RetrievedChunk]
 ) -> list[RetrievedChunk]:
 
-    def score(c: RetrievedChunk) -> float:
-        if c.rerank_score != 0.0:
-            return c.rerank_score
-        return c.vector_score
+    """
+    Loại chunk có raw_text giống nhau.
 
-    best_by_text: dict[str, RetrievedChunk] = {}
+    Nếu nhiều chunk cùng nội dung:
+    → giữ chunk có relevance score cao nhất.
+    """
+
+    best_by_text: dict[
+        str,
+        RetrievedChunk
+    ] = {}
 
     for chunk in chunks:
-        normalized = re.sub(
-            r"\s+",
-            " ",
-            chunk.raw_text.lower()
-        ).strip()
 
-        current = best_by_text.get(normalized)
+        normalized = (
+            _normalize_text_for_dedup(
+                chunk.raw_text
+            )
+        )
 
-        if current is None or score(chunk) > score(current):
-            best_by_text[normalized] = chunk
+        current = (
+            best_by_text.get(
+                normalized
+            )
+        )
 
-    unique = list(best_by_text.values())
+        if (
+            current is None
+            or _chunk_score(chunk)
+            > _chunk_score(current)
+        ):
 
-    # Giữ lại thứ tự relevance cao → thấp
-    unique.sort(key=score, reverse=True)
+            best_by_text[
+                normalized
+            ] = chunk
 
-    n_removed = len(chunks) - len(unique)
+    unique = list(
+        best_by_text.values()
+    )
+
+    # Giữ relevance order
+    unique.sort(
+        key=_chunk_score,
+        reverse=True
+    )
+
+    n_removed = (
+        len(chunks)
+        - len(unique)
+    )
 
     if n_removed:
+
         log.info(
-            f"[Dedup] Loại {n_removed} chunk trùng nội dung "
-            f"({len(chunks)} → {len(unique)})"
+            f"[Dedup] Loại "
+            f"{n_removed} chunk "
+            f"trùng nội dung "
+            f"({len(chunks)} "
+            f"→ {len(unique)})"
         )
 
     return unique
 
 
-# ─── PR3: MMR DIVERSITY SELECTION ────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# CC — CONSTRAINT CONSISTENCY CHECK
+# ═══════════════════════════════════════════════════════════════════════════════
 
-def _cosine_sim_texts(text_a: str, text_b: str) -> float:
+def _normalize_constraint_text(
+    text: str
+) -> str:
+
     """
-    Tính cosine similarity đơn giản giữa 2 đoạn text dùng bag-of-words.
-    Không cần embedding model — đủ dùng cho dedup trong post-retrieval.
-    Với văn bản pháp lý: hai chunk nói về cùng điều khoản sẽ có nhiều từ chung.
+    Normalize nhẹ để regex ổn định hơn.
+
+    Không thay đổi semantics.
     """
-    def tokenize(text: str) -> dict[str, int]:
-        words = re.findall(r"\w+", text.lower())
-        freq: dict[str, int] = {}
-        for w in words:
-            freq[w] = freq.get(w, 0) + 1
+
+    text = text.lower()
+
+    text = re.sub(
+        r"\s+",
+        " ",
+        text
+    )
+
+    return text.strip()
+
+
+def _extract_constraints(text: str) -> dict[str, str]:
+    """
+    Trích trạng thái các dimension từ từng mệnh đề cục bộ,
+    tránh để marker của điều kiện này ảnh hưởng điều kiện khác.
+
+    Ví dụ:
+    "đã đóng BHXH đủ hai mươi năm nhưng chưa đủ tuổi nghỉ hưu"
+
+    ->
+    {
+        "contribution_time": "positive",
+        "age": "negative"
+    }
+    """
+
+    text = text.lower()
+    text = re.sub(r"\s+", " ", text).strip()
+
+    constraints: dict[str, str] = {}
+
+    # Tách các mệnh đề theo liên từ / dấu câu.
+    # Giữ mỗi điều kiện trong phạm vi cục bộ.
+    clauses = re.split(
+        r"\s+(?:nhưng|tuy nhiên|trong khi|còn)\s+|[.;]",
+        text
+    )
+
+    for clause in clauses:
+        clause = clause.strip()
+
+        if not clause:
+            continue
+
+        # ─────────────────────────────────────────
+        # AGE
+        # ─────────────────────────────────────────
+
+        if re.search(
+            r"\b(?:chưa|không)\s+đủ\s+(?:điều\s+kiện\s+về\s+)?tuổi\b",
+            clause
+        ):
+            constraints["age"] = "negative"
+
+        elif re.search(
+            r"\b(?:đã\s+)?đủ\s+(?:điều\s+kiện\s+về\s+)?tuổi\b",
+            clause
+        ):
+            constraints["age"] = "positive"
+
+        elif re.search(
+            r"\bchưa\s+(?:đến|đạt)\s+.*?tuổi\b",
+            clause
+        ):
+            constraints["age"] = "negative"
+
+
+        # ─────────────────────────────────────────
+        # CONTRIBUTION TIME
+        # ─────────────────────────────────────────
+
+        # Clause phải thực sự nói về đóng BHXH/thời gian đóng.
+        talks_about_contribution = bool(
+            re.search(
+                r"(?:đóng\s+(?:bảo\s+hiểm\s+xã\s+hội|bhxh)"
+                r"|thời\s+gian\s+đóng"
+                r"|năm\s+đóng\s+(?:bảo\s+hiểm\s+xã\s+hội|bhxh)"
+                r"|tháng\s+đóng\s+(?:bảo\s+hiểm\s+xã\s+hội|bhxh))",
+                clause
+            )
+        )
+
+        if talks_about_contribution:
+
+            # Negative check trước
+            if (
+                re.search(
+                    r"(?:thời\s+gian\s+đóng"
+                    r"|đóng\s+(?:bảo\s+hiểm\s+xã\s+hội|bhxh))"
+                    r".{0,30}?"
+                    r"(?:chưa|không)\s+đủ\b",
+                    clause
+                )
+                or re.search(
+                    r"\b(?:chưa|không)\s+đủ\b"
+                    r".{0,30}?"
+                    r"(?:năm|tháng)"
+                    r".{0,30}?"
+                    r"đóng",
+                    clause
+                )
+            ):
+                constraints["contribution_time"] = "negative"
+
+            # Positive
+            elif (
+                re.search(
+                    r"\b(?:đã\s+)?đóng\s+"
+                    r"(?:bảo\s+hiểm\s+xã\s+hội|bhxh)"
+                    r".{0,30}?"
+                    r"\bđủ\b",
+                    clause
+                )
+                or re.search(
+                    r"\b(?:đủ|từ\s+đủ)\b"
+                    r".{0,30}?"
+                    r"(?:năm|tháng)"
+                    r".{0,30}?"
+                    r"đóng",
+                    clause
+                )
+                or re.search(
+                    r"\bcó\s+"
+                    r"(?:\d+|[a-zà-ỹ\s]+?)\s+"
+                    r"(?:năm|tháng)\s+"
+                    r"đóng\s+"
+                    r"(?:bảo\s+hiểm\s+xã\s+hội|bhxh)",
+                    clause
+                )
+            ):
+                constraints["contribution_time"] = "positive"
+
+
+        # ─────────────────────────────────────────
+        # PARTICIPATION
+        # ─────────────────────────────────────────
+
+        if re.search(
+            r"\b(?:chưa|không)\s+(?:tham\s+gia|đóng)\s+"
+            r"(?:bảo\s+hiểm\s+xã\s+hội|bhxh)\b",
+            clause
+        ):
+            constraints["participation"] = "negative"
+
+        elif re.search(
+            r"\b(?:đang|đã)\s+(?:tham\s+gia|đóng)\s+"
+            r"(?:bảo\s+hiểm\s+xã\s+hội|bhxh)\b",
+            clause
+        ):
+            constraints["participation"] = "positive"
+
+
+        # ─────────────────────────────────────────
+        # WORK CAPACITY REDUCTION
+        # ─────────────────────────────────────────
+
+        if re.search(
+            r"\b(?:không|chưa)\s+bị\s+suy\s+giảm\s+"
+            r"khả\s+năng\s+lao\s+động\b",
+            clause
+        ):
+            constraints["work_capacity_reduction"] = "negative"
+
+        elif re.search(
+            r"\bbị\s+suy\s+giảm\s+khả\s+năng\s+lao\s+động\b",
+            clause
+        ):
+            constraints["work_capacity_reduction"] = "positive"
+
+    return constraints
+
+def constraint_consistency_check(
+    query: str,
+    chunks: list[RetrievedChunk],
+    penalty: float = CC_PENALTY,
+) -> list[RetrievedChunk]:
+
+    query_constraints = _extract_constraints(query)
+
+    if not query_constraints:
+        log.debug("[CC] Query không có constraint rõ ràng → bỏ qua")
+        return chunks
+
+    log.info(f"[CC] Query constraints: {query_constraints}")
+
+    kept_chunks = []
+    n_penalized = 0
+    n_rejected = 0
+
+    for chunk in chunks:
+
+        chunk_constraints = _extract_constraints(chunk.raw_text)
+
+        flipped = []
+
+        for dimension, query_direction in query_constraints.items():
+
+            chunk_direction = chunk_constraints.get(dimension)
+
+            if chunk_direction is None:
+                continue
+
+            if chunk_direction != query_direction:
+                flipped.append(dimension)
+
+        # --------------------------------------------------
+        # Full scenario inversion
+        # --------------------------------------------------
+        if len(flipped) >= 2:
+
+            n_rejected += 1
+
+            log.info(
+                f"[CC] Reject | "
+                f"source='{chunk.source_file}' | "
+                f"dieu='{chunk.dieu}' | "
+                f"chunk_constraints={chunk_constraints} | "
+                f"contradictions={flipped}"
+            )
+
+            continue
+
+        # --------------------------------------------------
+        # Chỉ lệch 1 điều kiện → penalty nhẹ
+        # --------------------------------------------------
+        if len(flipped) == 1:
+
+            old_score = chunk.rerank_score
+
+            if chunk.rerank_score != 0.0:
+                chunk.rerank_score -= penalty
+
+            n_penalized += 1
+
+            log.info(
+                f"[CC] Penalty | "
+                f"source='{chunk.source_file}' | "
+                f"contradictions={flipped} | "
+                f"{old_score:.3f} → "
+                f"{chunk.rerank_score:.3f}"
+            )
+
+        kept_chunks.append(chunk)
+
+    log.info(
+        f"[CC] Result: "
+        f"{len(chunks)} → {len(kept_chunks)} kept | "
+        f"{n_penalized} penalized | "
+        f"{n_rejected} rejected"
+    )
+
+    kept_chunks.sort(
+        key=_chunk_score,
+        reverse=True
+    )
+
+    return kept_chunks
+
+def relative_relevance_filter(
+    chunks: list[RetrievedChunk],
+    max_score_gap: float = 2.5,
+) -> list[RetrievedChunk]:
+    """
+    Chỉ giữ các chunk có rerank_score không thấp hơn top chunk quá max_score_gap.
+
+    Mục tiêu:
+    - tránh MMR chọn chunk lệch chủ đề chỉ vì diversity
+    - vẫn giữ nhiều chunk nếu đều đủ liên quan
+    """
+
+    if not chunks:
+        return []
+
+    reranked = [
+        c for c in chunks
+        if c.rerank_score != 0.0
+    ]
+
+    if not reranked:
+        return chunks
+
+    top_score = max(
+        c.rerank_score
+        for c in reranked
+    )
+
+    kept = []
+    removed = []
+
+    for chunk in chunks:
+        if chunk.rerank_score == 0.0:
+            kept.append(chunk)
+            continue
+
+        gap = top_score - chunk.rerank_score
+
+        if gap <= max_score_gap:
+            kept.append(chunk)
+        else:
+            removed.append(chunk)
+
+    if removed:
+        log.info(
+            f"[REL-GATE] top={top_score:.3f} | "
+            f"gap<={max_score_gap:.2f} | "
+            f"{len(chunks)} → {len(kept)} kept"
+        )
+
+    # fallback: không để rỗng
+    if not kept:
+        best = max(
+            chunks,
+            key=lambda c: (
+                c.rerank_score
+                if c.rerank_score != 0.0
+                else c.vector_score
+            )
+        )
+        kept = [best]
+
+    return kept
+def _detect_topic(text: str) -> str | None:
+    text = text.lower()
+
+    topic_keywords = {
+        "tai_nan_lao_dong": [
+            "tai nạn lao động",
+            "tai nạn trên đường",
+            "tai nạn trên tuyến đường",
+        ],
+        "huu_tri": [
+            "lương hưu",
+            "hưu trí",
+            "nghỉ hưu",
+        ],
+        "thai_san": [
+            "thai sản",
+            "sinh con",
+            "nghỉ sinh",
+        ],
+        "om_dau": [
+            "ốm đau",
+            "nghỉ ốm",
+        ],
+        "bhxh_mot_lan": [
+            "bảo hiểm xã hội một lần",
+            "bhxh một lần",
+        ],
+    }
+
+    scores = {}
+
+    for topic, keywords in topic_keywords.items():
+        score = sum(
+            1
+            for kw in keywords
+            if kw in text
+        )
+
+        if score:
+            scores[topic] = score
+
+    if not scores:
+        return None
+
+    return max(scores, key=scores.get)
+
+def topic_consistency_check(
+    query: str,
+    chunks: list[RetrievedChunk],
+    penalty: float = 3.0,
+) -> list[RetrievedChunk]:
+
+    query_topic = _detect_topic(query)
+
+    if query_topic is None:
+        return chunks
+
+    log.info(
+        f"[TOPIC] Query topic: {query_topic}"
+    )
+
+    for chunk in chunks:
+
+        chunk_topic = _detect_topic(
+            chunk.raw_text
+        )
+
+        if chunk_topic is None:
+            continue
+
+        if chunk_topic != query_topic:
+
+            old_score = chunk.rerank_score
+
+            chunk.rerank_score -= penalty
+
+            log.info(
+                f"[TOPIC] Penalty | "
+                f"{chunk.source_file} | "
+                f"{chunk_topic} != {query_topic} | "
+                f"{old_score:.3f} → "
+                f"{chunk.rerank_score:.3f}"
+            )
+
+    chunks.sort(
+        key=_chunk_score,
+        reverse=True
+    )
+
+    return chunks
+# ═══════════════════════════════════════════════════════════════════════════════
+# PR3 — MMR
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def _cosine_sim_texts(
+    text_a: str,
+    text_b: str
+) -> float:
+
+    """
+    Cosine similarity bằng bag-of-words.
+
+    Chỉ dùng để đo redundancy,
+    không dùng để đánh giá semantic relevance.
+    """
+
+    def tokenize(
+        text: str
+    ) -> dict[str, int]:
+
+        words = re.findall(
+            r"\w+",
+            text.lower()
+        )
+
+        freq = {}
+
+        for word in words:
+
+            freq[word] = (
+                freq.get(
+                    word,
+                    0
+                )
+                + 1
+            )
+
         return freq
 
-    freq_a = tokenize(text_a)
-    freq_b = tokenize(text_b)
 
-    # Intersection
-    common = set(freq_a) & set(freq_b)
+    freq_a = tokenize(
+        text_a
+    )
+
+    freq_b = tokenize(
+        text_b
+    )
+
+    common = (
+        set(freq_a)
+        & set(freq_b)
+    )
+
     if not common:
         return 0.0
 
-    dot = sum(freq_a[w] * freq_b[w] for w in common)
-    norm_a = math.sqrt(sum(v * v for v in freq_a.values()))
-    norm_b = math.sqrt(sum(v * v for v in freq_b.values()))
+    dot = sum(
+        freq_a[word]
+        * freq_b[word]
+        for word in common
+    )
 
-    if norm_a == 0 or norm_b == 0:
+    norm_a = math.sqrt(
+        sum(
+            value * value
+            for value
+            in freq_a.values()
+        )
+    )
+
+    norm_b = math.sqrt(
+        sum(
+            value * value
+            for value
+            in freq_b.values()
+        )
+    )
+
+    if (
+        norm_a == 0
+        or norm_b == 0
+    ):
         return 0.0
-    return dot / (norm_a * norm_b)
 
+    return (
+        dot
+        / (norm_a * norm_b)
+    )
+
+def _normalize_for_match(text: str) -> str:
+    text = text.lower()
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+def select_query_critical_chunks(
+    query: str,
+    chunks: list[RetrievedChunk],
+    max_pinned: int = 2,
+) -> tuple[list[RetrievedChunk], list[RetrievedChunk]]:
+    """
+    Pin các chunk chứa điều kiện đặc biệt xuất hiện trực tiếp trong query.
+
+    Không cố hiểu toàn bộ luật.
+    Chỉ bảo vệ các chunk có lexical/semantic cue rất mạnh.
+    """
+
+    if not chunks:
+        return [], []
+
+    q = _normalize_for_match(query)
+
+    # Các condition phrase có giá trị phân biệt cao.
+    condition_groups = []
+
+    # Nghỉ/chấm dứt việc trước sinh
+    if (
+        "nghỉ việc trước khi sinh" in q
+        or "thôi việc trước khi sinh" in q
+        or "chấm dứt hợp đồng" in q
+    ):
+        condition_groups.append([
+            "nghỉ việc trước",
+            "thôi việc trước",
+            "chấm dứt hợp đồng",
+            "trước thời điểm sinh con",
+        ])
+
+    # Nghỉ dưỡng thai
+    if "dưỡng thai" in q:
+        condition_groups.append([
+            "dưỡng thai",
+            "chỉ định của cơ sở khám",
+        ])
+
+    # Tai nạn trên đường
+    if (
+        "trên đường đi làm" in q
+        or "đường từ nhà đến nơi làm việc" in q
+    ):
+        condition_groups.append([
+            "tuyến đường đi",
+            "tuyến đường",
+            "nơi ở đến nơi làm việc",
+        ])
+
+    if not condition_groups:
+        return [], chunks
+
+    scored = []
+
+    for chunk in chunks:
+        text = _normalize_for_match(chunk.raw_text)
+
+        coverage = 0
+
+        for group in condition_groups:
+            if any(term in text for term in group):
+                coverage += 1
+
+        if coverage > 0:
+            scored.append(
+                (
+                    coverage,
+                    chunk.rerank_score,
+                    chunk
+                )
+            )
+
+    scored.sort(
+        key=lambda x: (
+            x[0],
+            x[1]
+        ),
+        reverse=True,
+    )
+
+    pinned = [
+        item[2]
+        for item in scored[:max_pinned]
+    ]
+
+    pinned_ids = {
+        c.chunk_id
+        for c in pinned
+    }
+
+    remaining = [
+        c
+        for c in chunks
+        if c.chunk_id not in pinned_ids
+    ]
+
+    if pinned:
+        for c in pinned:
+            log.info(
+                f"[COVERAGE] Pin | "
+                f"score={c.rerank_score:.3f} | "
+                f"source='{c.source_file}' | "
+                f"dieu='{c.dieu}'"
+            )
+
+    return pinned, remaining
 
 def mmr_select(
-    chunks      : list[RetrievedChunk],
-    top_k       : int,
-    mmr_lambda  : float = MMR_LAMBDA,
+    chunks: list[RetrievedChunk],
+    top_k: int,
+    mmr_lambda: float = MMR_LAMBDA,
 ) -> list[ProcessedChunk]:
-    """
-    [PR3] Maximal Marginal Relevance selection.
 
-    Thuật toán:
-    1. Chọn chunk có score cao nhất làm điểm xuất phát
-    2. Mỗi vòng lặp: chọn chunk maximize:
-         MMR = λ × relevance_score - (1-λ) × max_similarity_to_selected
-    3. Dừng khi đủ top_k hoặc hết candidates
-
-    Tại sao cần MMR cho BHXH?
-    - Không dùng MMR: có thể trả về 3/5 chunk đều nói về "mức đóng BHXH
-      của người lao động" — LLM nhận context trùng lặp, không có thêm thông tin
-    - Dùng MMR: mỗi chunk bổ sung thêm thông tin mới về một khía cạnh khác nhau
     """
+    Maximal Marginal Relevance.
+
+    MMR =
+        lambda * relevance
+        -
+        (1-lambda) * redundancy
+    """
+
     if not chunks:
         return []
 
     if len(chunks) <= top_k:
-        return [ProcessedChunk(original=c, final_text=c.raw_text, mmr_score=0.0)
-                for c in chunks]
 
-    # Score gốc: ưu tiên rerank_score nếu có, fallback vector_score
-    def relevance(c: RetrievedChunk) -> float:
-        if c.rerank_score != 0.0:
-            # Normalize CrossEncoder score (-10~10) về (0~1)
-            return 1 / (1 + math.exp(-c.rerank_score * 0.3))
-        return c.vector_score
+        return [
+            ProcessedChunk(
+                original=chunk,
+                final_text=chunk.raw_text,
+                mmr_score=0.0,
+            )
+            for chunk in chunks
+        ]
 
-    remaining   = list(chunks)
-    selected    : list[RetrievedChunk] = []
-    selected_pcs: list[ProcessedChunk] = []
 
-    while remaining and len(selected) < top_k:
-        best_chunk    = None
-        best_mmr      = -float("inf")
+    def relevance(
+        chunk: RetrievedChunk
+    ) -> float:
+
+        if chunk.rerank_score != 0.0:
+
+            # CrossEncoder score
+            # khoảng -10 → 10
+            #
+            # normalize sang 0 → 1
+            return (
+                1
+                /
+                (
+                    1
+                    + math.exp(
+                        -chunk.rerank_score
+                        * 0.3
+                    )
+                )
+            )
+
+        return chunk.vector_score
+
+
+    remaining = list(
+        chunks
+    )
+
+    selected = []
+
+    selected_processed = []
+
+
+    while (
+        remaining
+        and len(selected)
+        < top_k
+    ):
+
+        best_chunk = None
+        best_mmr = -float("inf")
+
 
         for candidate in remaining:
-            rel = relevance(candidate)
+
+            rel = relevance(
+                candidate
+            )
 
             if not selected:
-                # Vòng đầu: chọn chunk liên quan nhất
-                mmr_score = rel
-            else:
-                # Tính similarity với tất cả chunk đã chọn
-                max_sim = max(
-                    _cosine_sim_texts(candidate.raw_text, s.raw_text)
-                    for s in selected
-                )
-                mmr_score = mmr_lambda * rel - (1 - mmr_lambda) * max_sim
 
-            if mmr_score > best_mmr:
-                best_mmr   = mmr_score
-                best_chunk = candidate
+                mmr_score = rel
+
+            else:
+
+                max_similarity = max(
+
+                    _cosine_sim_texts(
+                        candidate.raw_text,
+                        selected_chunk.raw_text,
+                    )
+
+                    for selected_chunk
+                    in selected
+                )
+
+                mmr_score = (
+
+                    mmr_lambda
+                    * rel
+
+                    -
+
+                    (
+                        1
+                        - mmr_lambda
+                    )
+                    * max_similarity
+                )
+
+
+            if (
+                mmr_score
+                > best_mmr
+            ):
+
+                best_mmr = (
+                    mmr_score
+                )
+
+                best_chunk = (
+                    candidate
+                )
+
 
         if best_chunk is None:
             break
 
-        selected.append(best_chunk)
-        selected_pcs.append(ProcessedChunk(
-            original   = best_chunk,
-            final_text = best_chunk.raw_text,
-            mmr_score  = best_mmr,
-        ))
-        remaining.remove(best_chunk)
 
-    log.info(f"[PR3] MMR: {len(chunks)} → {len(selected_pcs)} diverse chunks "
-             f"(λ={mmr_lambda})")
-    return selected_pcs
+        selected.append(
+            best_chunk
+        )
+
+        selected_processed.append(
+
+            ProcessedChunk(
+
+                original=best_chunk,
+
+                final_text=(
+                    best_chunk.raw_text
+                ),
+
+                mmr_score=(
+                    best_mmr
+                ),
+            )
+        )
+
+        remaining.remove(
+            best_chunk
+        )
 
 
-# ─── PR2: CONTEXTUAL COMPRESSION ─────────────────────────────────────────────
+    log.info(
+        f"[PR3] MMR: "
+        f"{len(chunks)} "
+        f"→ {len(selected_processed)} "
+        f"diverse chunks "
+        f"(λ={mmr_lambda})"
+    )
+
+    return selected_processed
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# PR2 — CONTEXTUAL COMPRESSION
+# ═══════════════════════════════════════════════════════════════════════════════
 
 def compress_chunks(
-    chunks      : list[ProcessedChunk],
-    query       : str,
+    chunks: list[ProcessedChunk],
+    query: str,
     llm_client,
-    llm_model   : str = "gpt-4o-mini",
-    min_chars   : int = 80,    # chunk ngắn hơn min_chars không cần compress
+    llm_model: str = "gpt-4o-mini",
+    min_chars: int = 80,
 ) -> list[ProcessedChunk]:
+
     """
-    [PR2] Nén từng chunk — chỉ giữ câu trực tiếp trả lời query.
+    Optional contextual compression.
 
-    Khi nào NÊN dùng compression:
-    - Chunk dài (> 300 ký tự) và chỉ 1/3 nội dung liên quan đến query
-    - Muốn nhét nhiều chunk hơn vào context window LLM
-
-    Khi nào KHÔNG nên dùng:
-    - Chunk ngắn (< min_chars) — compress thêm sẽ mất thông tin
-    - Chunk dạng bảng (chunk_type="table") — cấu trúc cần giữ nguyên
-    - Cần tốc độ thấp latency (compression = N lần gọi LLM)
-
-    Strategy: chunk bị mark [KHÔNG LIÊN QUAN] → giữ nguyên raw_text
-    (không loại bỏ vì đã qua filter PR1 — có thể vẫn hữu ích)
+    Hiện project BHXH nên để OFF
+    nếu chưa benchmark kỹ vì compression
+    có nguy cơ làm mất điều kiện pháp lý.
     """
-    log.info(f"[PR2] Compressing {len(chunks)} chunks...")
+
+    log.info(
+        f"[PR2] Compressing "
+        f"{len(chunks)} chunks..."
+    )
 
     for pc in chunks:
-        # Bỏ qua chunk ngắn và chunk dạng bảng
-        if (len(pc.final_text) < min_chars
-                or pc.original.chunk_type == "table"):
+
+        # Không compress chunk ngắn
+        if (
+            len(pc.final_text)
+            < min_chars
+        ):
             continue
 
+        # Không compress bảng
+        if (
+            pc.original.chunk_type
+            == "table"
+        ):
+            continue
+
+
         try:
-            resp = llm_client.chat.completions.create(
-                model    = llm_model,
-                messages = [{
-                    "role"   : "user",
-                    "content": COMPRESSION_PROMPT.format(
-                        query      = query,
-                        chunk_text = pc.final_text,
-                    )
-                }],
-                max_tokens  = COMPRESSION_MAX_TOKENS,
-                temperature = LLM_TEMPERATURE,
+
+            response = (
+                llm_client
+                .chat
+                .completions
+                .create(
+
+                    model=llm_model,
+
+                    messages=[{
+
+                        "role": "user",
+
+                        "content":
+                        COMPRESSION_PROMPT.format(
+
+                            query=query,
+
+                            chunk_text=(
+                                pc.final_text
+                            ),
+                        )
+                    }],
+
+                    max_tokens=(
+                        COMPRESSION_MAX_TOKENS
+                    ),
+
+                    temperature=(
+                        LLM_TEMPERATURE
+                    ),
+                )
             )
-            compressed = resp.choices[0].message.content.strip()
 
-            # Nếu LLM nói không liên quan → giữ nguyên (không vứt đi)
-            if "[KHÔNG LIÊN QUAN]" not in compressed and len(compressed) > 20:
-                original_len   = len(pc.final_text)
-                compressed_len = len(compressed)
-                ratio          = compressed_len / original_len
 
-                # Chỉ dùng bản nén nếu thực sự ngắn hơn (> 15%)
-                if ratio < 0.85:
-                    pc.final_text   = compressed
-                    pc.is_compressed = True
-                    log.debug(
-                        f"  Compressed: {original_len} → {compressed_len} ký tự "
-                        f"({ratio:.0%})"
-                    )
-        except Exception as e:
-            log.warning(f"  Compression lỗi: {e} — giữ nguyên chunk")
+            compressed = (
+                response
+                .choices[0]
+                .message
+                .content
+                .strip()
+            )
 
-    n_compressed = sum(1 for pc in chunks if pc.is_compressed)
-    log.info(f"[PR2] Compressed {n_compressed}/{len(chunks)} chunks")
+
+            if (
+                "[KHÔNG LIÊN QUAN]"
+                in compressed
+            ):
+                continue
+
+
+            if (
+                len(compressed)
+                <= 20
+            ):
+                continue
+
+
+            original_len = len(
+                pc.final_text
+            )
+
+            compressed_len = len(
+                compressed
+            )
+
+            ratio = (
+                compressed_len
+                / original_len
+            )
+
+
+            # Chỉ dùng nếu thực sự giảm context
+            if ratio < 0.85:
+
+                pc.final_text = (
+                    compressed
+                )
+
+                pc.is_compressed = (
+                    True
+                )
+
+                log.debug(
+                    f"[PR2] "
+                    f"{original_len} "
+                    f"→ {compressed_len} chars "
+                    f"({ratio:.0%})"
+                )
+
+
+        except Exception as exc:
+
+            log.warning(
+                f"[PR2] Compression lỗi: "
+                f"{exc} "
+                f"→ giữ raw_text"
+            )
+
+
+    n_compressed = sum(
+        1
+        for pc in chunks
+        if pc.is_compressed
+    )
+
+    log.info(
+        f"[PR2] Compressed "
+        f"{n_compressed}/"
+        f"{len(chunks)} chunks"
+    )
+
     return chunks
 
 
-# ─── PR4: CONTEXT ASSEMBLY ───────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# PR4 — CONTEXT ASSEMBLY
+# ═══════════════════════════════════════════════════════════════════════════════
 
 def assemble_context(
-    chunks      : list[ProcessedChunk],
-    query       : str,
-    separator   : str = CHUNK_SEPARATOR,
+    chunks: list[ProcessedChunk],
+    query: str,
+    separator: str = CHUNK_SEPARATOR,
 ) -> str:
-    """
-    [PR4] Ghép chunks thành context string có cấu trúc cho LLM.
 
-    Thứ tự chunk: giữ nguyên thứ tự MMR relevance từ PR3.
-    LLM chú ý mạnh hơn các đoạn đầu context — chunk liên quan nhất đứng trước.
-
-    Format mỗi chunk:
-    ── Nguồn: [file] | [Chương] | [Điều] ──
-    [nội dung]
     """
+    Ghép context cuối cùng.
+
+    Giữ nguyên thứ tự từ MMR.
+    """
+
     if not chunks:
         return ""
 
-    # Giữ nguyên thứ tự MMR (relevance order) — không sort lại theo Điều
-    # Reranker + MMR đã xếp chunk theo độ liên quan; sort lại sẽ phá thứ tự đó
-    sorted_chunks = chunks
-
     parts = []
-    for pc in sorted_chunks:
+
+    for pc in chunks:
+
         header = (
-            f"Nguồn: {pc.original.source_file} | "
+
+            f"Nguồn: "
+            f"{pc.original.source_file} | "
+
             f"{pc.original.chuong} | "
+
             f"{pc.original.dieu}"
         )
-        tag = ""
-        if pc.original.chunk_type == "table":
-            tag = " [BẢNG SỐ LIỆU]"
+
+
+        tags = []
+
+        if (
+            pc.original.chunk_type
+            == "table"
+        ):
+
+            tags.append(
+                "BẢNG SỐ LIỆU"
+            )
+
+
         if pc.is_compressed:
-            tag += " [ĐÃ TÓM TẮT]"
 
-        block = f"── {header}{tag} ──\n{pc.final_text}"
-        parts.append(block)
-
-    return separator.join(parts)
+            tags.append(
+                "ĐÃ TÓM TẮT"
+            )
 
 
-def _estimate_tokens(text: str) -> int:
-    """Ước tính số token (tiếng Việt ≈ 1.5 ký tự/token)."""
-    return int(len(text) / 1.5)
+        tag_text = ""
+
+        if tags:
+
+            tag_text = (
+                " ["
+                + " | ".join(tags)
+                + "]"
+            )
 
 
-# ─── MAIN CLASS ──────────────────────────────────────────────────────────────
+        block = (
 
-class PostRetriever:
-    """
-    Tầng 3 — Post-retrieval pipeline hoàn chỉnh.
+            f"── {header}"
+            f"{tag_text} ──\n"
 
-    Ví dụ:
-        from retrieval import Retriever
-        from post_retrieval import PostRetriever
-
-        post = PostRetriever(
-            llm_client     = openai_client,
-            use_compression= False,   # bật nếu context window eo hẹp
+            f"{pc.final_text}"
         )
 
-        ret_result  = retriever.retrieve(pr_result, top_k=10)
-        post_result = post.process(ret_result, final_top_k=5)
 
-        # Đưa vào Tầng 4
-        context = post_result.context_string
-        sources = post_result.sources()
+        parts.append(
+            block
+        )
+
+
+    return separator.join(
+        parts
+    )
+
+
+def _estimate_tokens(
+    text: str
+) -> int:
+
+    """
+    Ước lượng token tiếng Việt.
+    """
+
+    return int(
+        len(text)
+        / 1.5
+    )
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# MAIN CLASS
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class PostRetriever:
+
+    """
+    Post-retrieval pipeline.
+
+    Flow:
+
+    PR1
+      ↓
+    Dedup
+      ↓
+    Constraint Consistency
+      ↓
+    MMR
+      ↓
+    Compression optional
+      ↓
+    Context Assembly
     """
 
     def __init__(
         self,
-        llm_client              = None,    # cần nếu use_compression=True
-        llm_model               : str   = "gpt-4o-mini",
-        use_compression         : bool  = False,
-        rerank_threshold        : float = RERANK_SCORE_THRESHOLD,
-        vector_threshold        : float = VECTOR_SCORE_THRESHOLD,
-        mmr_lambda              : float = MMR_LAMBDA,
+        llm_client=None,
+        llm_model: str = "gpt-4o-mini",
+        use_compression: bool = False,
+        rerank_threshold: float = RERANK_SCORE_THRESHOLD,
+        vector_threshold: float = VECTOR_SCORE_THRESHOLD,
+        mmr_lambda: float = MMR_LAMBDA,
     ):
-        self.llm            = llm_client
-        self.llm_model      = llm_model
-        self.use_compression= use_compression
-        self.rerank_thresh  = rerank_threshold
-        self.vector_thresh  = vector_threshold
-        self.mmr_lambda     = mmr_lambda
 
-        if use_compression and llm_client is None:
-            raise ValueError("use_compression=True cần llm_client")
+        self.llm = (
+            llm_client
+        )
+
+        self.llm_model = (
+            llm_model
+        )
+
+        self.use_compression = (
+            use_compression
+        )
+
+        self.rerank_thresh = (
+            rerank_threshold
+        )
+
+        self.vector_thresh = (
+            vector_threshold
+        )
+
+        self.mmr_lambda = (
+            mmr_lambda
+        )
+
+
+        if (
+            use_compression
+            and llm_client is None
+        ):
+
+            raise ValueError(
+                "use_compression=True "
+                "cần llm_client"
+            )
+
 
     def process(
         self,
-        ret_result  : RetrievalResult,
-        final_top_k : int = 5,
+        ret_result: RetrievalResult,
+        final_top_k: int = 5,
     ) -> PostRetrievalResult:
+
         """
-        Chạy toàn bộ Post-retrieval pipeline.
-
-        Args:
-            ret_result  : Output từ Retriever.retrieve()
-            final_top_k : Số chunk cuối cùng đưa vào LLM
-
-        Returns:
-            PostRetrievalResult với .context_string sẵn sàng cho LLM
+        Chạy toàn bộ Post-retrieval.
         """
-        timings: dict[str, int] = {}
-        query   = ret_result.query
-        chunks  = ret_result.chunks
 
-        log.info(f"\nPost-retrieval | query='{query}' | input={len(chunks)} chunks")
+        timings = {}
 
-        # ── [PR1] Relevance Filter ────────────────────────────────────────────
-        t0 = time.perf_counter()
-        kept, rejected = relevance_filter(
-            chunks           = chunks,
-            rerank_threshold = self.rerank_thresh,
-            vector_threshold = self.vector_thresh,
+        query = (
+            ret_result.query
         )
-        timings["filter_ms"] = round((time.perf_counter() - t0) * 1000)
-        n_filtered = len(rejected)
 
-        # ── Content Dedup (trước MMR) ─────────────────────────────────────────
-        kept = _deduplicate_chunks(kept)
-
-        # ── [PR3] MMR Diversity Selection ────────────────────────────────────
-        t0 = time.perf_counter()
-        processed = mmr_select(
-            chunks     = kept,
-            top_k      = final_top_k,
-            mmr_lambda = self.mmr_lambda,
+        chunks = (
+            ret_result.chunks
         )
-        timings["mmr_ms"] = round((time.perf_counter() - t0) * 1000)
 
-        # ── [PR2] Contextual Compression (optional) ───────────────────────────
-        timings["compress_ms"] = 0
-        if self.use_compression and self.llm and processed:
-            t0 = time.perf_counter()
-            processed = compress_chunks(
-                chunks     = processed,
-                query      = query,
-                llm_client = self.llm,
-                llm_model  = self.llm_model,
+
+        log.info(
+            "\n"
+            f"Post-retrieval | "
+            f"query='{query}' | "
+            f"input={len(chunks)} chunks"
+        )
+
+
+        # ─────────────────────────────────────
+        # PR1
+        # ─────────────────────────────────────
+
+        t0 = (
+            time.perf_counter()
+        )
+
+        kept, rejected = (
+            relevance_filter(
+
+                chunks=chunks,
+
+                rerank_threshold=(
+                    self.rerank_thresh
+                ),
+
+                vector_threshold=(
+                    self.vector_thresh
+                ),
             )
-            timings["compress_ms"] = round((time.perf_counter() - t0) * 1000)
+        )
 
-        # ── [PR4] Context Assembly ────────────────────────────────────────────
+        timings["filter_ms"] = round(
+            (
+                time.perf_counter()
+                - t0
+            )
+            * 1000
+        )
+
+        n_filtered = len(
+            rejected
+        )
+
+
+        # ─────────────────────────────────────
+        # Dedup
+        # ─────────────────────────────────────
+
+        t0 = (
+            time.perf_counter()
+        )
+
+        kept = (
+            _deduplicate_chunks(
+                kept
+            )
+        )
+
+        timings["dedup_ms"] = round(
+            (
+                time.perf_counter()
+                - t0
+            )
+            * 1000
+        )
+
+
+        # ─────────────────────────────────────
+        # Constraint Consistency
+        # ─────────────────────────────────────
+
+        t0 = (
+            time.perf_counter()
+        )
+
+        kept = (
+            constraint_consistency_check(
+
+                query=query,
+
+                chunks=kept,
+
+                penalty=CC_PENALTY,
+            )
+        )
+
+        timings["cc_ms"] = round(
+            (
+                time.perf_counter()
+                - t0
+            )
+            * 1000
+        )
+
+        kept = topic_consistency_check(
+            query=query,
+            chunks=kept,
+        )
+        # Relative relevance gate
+        kept = relative_relevance_filter(
+            chunks=kept,
+            max_score_gap=2.5,
+        )
+
+        # ── Query-critical coverage + [PR3] MMR ─────────────────────────
         t0 = time.perf_counter()
-        context_string = assemble_context(processed, query)
-        timings["assembly_ms"] = round((time.perf_counter() - t0) * 1000)
 
-        token_est  = _estimate_tokens(context_string)
-        total_ms   = sum(timings.values())
+        pinned, remaining = select_query_critical_chunks(
+            query=query,
+            chunks=kept,
+            max_pinned=2,
+        )
+
+        remaining_slots = max(
+            0,
+            final_top_k - len(pinned)
+        )
+
+        # MMR chỉ chọn các slot còn lại
+        if remaining_slots > 0 and remaining:
+            selected_by_mmr = mmr_select(
+                chunks=remaining,
+                top_k=remaining_slots,
+                mmr_lambda=self.mmr_lambda,
+            )
+        else:
+            selected_by_mmr = []
+
+        # pinned đang là RetrievedChunk
+        # → phải convert sang ProcessedChunk
+        pinned_processed = [
+            ProcessedChunk(
+                original=chunk,
+                final_text=chunk.raw_text,
+                mmr_score=chunk.rerank_score,
+            )
+            for chunk in pinned
+        ]
+
+        # Chunk critical đứng đầu context
+        processed = pinned_processed + selected_by_mmr
+
+        timings["mmr_ms"] = round(
+            (time.perf_counter() - t0) * 1000
+        )
+
+
+        # ─────────────────────────────────────
+        # Compression
+        # ─────────────────────────────────────
+
+        timings[
+            "compress_ms"
+        ] = 0
+
+
+        if (
+            self.use_compression
+            and self.llm
+            and processed
+        ):
+
+            t0 = (
+                time.perf_counter()
+            )
+
+            processed = (
+                compress_chunks(
+
+                    chunks=processed,
+
+                    query=query,
+
+                    llm_client=(
+                        self.llm
+                    ),
+
+                    llm_model=(
+                        self.llm_model
+                    ),
+                )
+            )
+
+            timings[
+                "compress_ms"
+            ] = round(
+
+                (
+                    time.perf_counter()
+                    - t0
+                )
+                * 1000
+            )
+
+
+        # ─────────────────────────────────────
+        # Context Assembly
+        # ─────────────────────────────────────
+
+        t0 = (
+            time.perf_counter()
+        )
+
+        context_string = (
+            assemble_context(
+
+                chunks=processed,
+
+                query=query,
+            )
+        )
+
+        timings[
+            "assembly_ms"
+        ] = round(
+
+            (
+                time.perf_counter()
+                - t0
+            )
+            * 1000
+        )
+
+
+        token_estimate = (
+            _estimate_tokens(
+                context_string
+            )
+        )
+
+
+        total_ms = sum(
+            timings.values()
+        )
+
 
         log.info(
             f"Post-retrieval done | "
-            f"{len(chunks)} → {n_filtered} filtered → {len(processed)} final | "
-            f"~{token_est} tokens | total={total_ms}ms"
+            f"{len(chunks)} input → "
+            f"{n_filtered} filtered → "
+            f"{len(processed)} final | "
+            f"~{token_estimate} tokens | "
+            f"total={total_ms}ms"
         )
+
 
         return PostRetrievalResult(
-            chunks         = processed,
-            query          = query,
-            context_string = context_string,
-            n_input        = len(chunks),
-            n_filtered     = n_filtered,
-            n_output       = len(processed),
-            token_estimate = token_est,
-            latency_ms     = timings,
+
+            chunks=processed,
+
+            query=query,
+
+            context_string=(
+                context_string
+            ),
+
+            n_input=len(
+                chunks
+            ),
+
+            n_filtered=(
+                n_filtered
+            ),
+
+            n_output=len(
+                processed
+            ),
+
+            token_estimate=(
+                token_estimate
+            ),
+
+            latency_ms=(
+                timings
+            ),
         )
 
 
-# ─── DEBUG HELPER ────────────────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════════════════
+# DEBUG HELPER
+# ═══════════════════════════════════════════════════════════════════════════════
 
-def print_post_result(result: PostRetrievalResult):
-    print(f"\n{'='*60}")
-    print(f"Query        : {result.query}")
-    print(f"Chunks       : {result.n_input} in → {result.n_filtered} filtered "
-          f"→ {result.n_output} out")
-    print(f"Token est.   : ~{result.token_estimate}")
-    print(f"Latency      : filter={result.latency_ms.get('filter_ms')}ms | "
-          f"mmr={result.latency_ms.get('mmr_ms')}ms | "
-          f"compress={result.latency_ms.get('compress_ms')}ms")
-    print(f"{'='*60}")
-    print("\n--- CONTEXT ---\n")
-    print(result.context_string[:1500], "..." if len(result.context_string) > 1500 else "")
-    print(f"\nSources: {result.sources()}")
+def print_post_result(
+    result: PostRetrievalResult
+):
 
-
-# ─── QUICK TEST (không cần LLM) ──────────────────────────────────────────────
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO,
-                        format="%(asctime)s [%(levelname)s] %(message)s")
-
-    # Test MMR và assembly với dữ liệu giả
-    from retrieval import RetrievedChunk, RetrievalResult
-
-    fake_chunks = [
-        RetrievedChunk("id1", "[Nguồn: luat_bhxh.docx | Chương II | Điều 34]\nLao động nữ sinh con được nghỉ thai sản 6 tháng.",
-                       "Lao động nữ sinh con được nghỉ thai sản 6 tháng.",
-                       "luat_bhxh.docx", "Chương II", "Điều 34", "legal", 0.85, 2.3),
-        RetrievedChunk("id2", "[Nguồn: luat_bhxh.docx | Chương II | Điều 34]\nTrường hợp sinh đôi thì thêm 30 ngày cho mỗi con.",
-                       "Trường hợp sinh đôi thì thêm 30 ngày cho mỗi con.",
-                       "luat_bhxh.docx", "Chương II", "Điều 34", "legal", 0.80, 2.1),
-        RetrievedChunk("id3", "[Nguồn: nd115.docx | Chương III | Điều 10]\nMức hưởng thai sản = 100% tiền lương bình quân 6 tháng trước khi nghỉ.",
-                       "Mức hưởng thai sản = 100% tiền lương bình quân 6 tháng trước khi nghỉ.",
-                       "nd115.docx", "Chương III", "Điều 10", "legal", 0.75, 1.8),
-        RetrievedChunk("id4", "[Nguồn: nd115.docx | Chương III | Điều 10]\nNgười lao động phải đóng BHXH từ đủ 6 tháng trở lên.",
-                       "Người lao động phải đóng BHXH từ đủ 6 tháng trở lên.",
-                       "nd115.docx", "Chương III", "Điều 10", "legal", 0.55, -1.5),
-        RetrievedChunk("id5", "[Nguồn: bang_muc_dong.docx | Chương I | Điều 5]\n[BẢNG]\nĐối tượng: Lao động nữ | Mức hưởng: 100%",
-                       "[BẢNG]\nĐối tượng: Lao động nữ | Mức hưởng: 100%",
-                       "bang_muc_dong.docx", "Chương I", "Điều 5", "table", 0.70, 1.5),
-    ]
-
-    fake_ret = RetrievalResult(
-        chunks       = fake_chunks,
-        query        = "nghỉ sinh được mấy tháng?",
-        n_candidates = len(fake_chunks),
-        n_returned   = len(fake_chunks),
+    print(
+        "\n"
+        + "=" * 70
     )
 
-    post = PostRetriever(use_compression=False)
-    result = post.process(fake_ret, final_top_k=3)
-    print_post_result(result)
+    print(
+        f"Query        : "
+        f"{result.query}"
+    )
+
+    print(
+        f"Chunks       : "
+        f"{result.n_input} in "
+        f"→ {result.n_filtered} filtered "
+        f"→ {result.n_output} out"
+    )
+
+    print(
+        f"Token est.   : "
+        f"~{result.token_estimate}"
+    )
+
+    print(
+        "Latency      : "
+        f"filter="
+        f"{result.latency_ms.get('filter_ms')}ms | "
+        f"dedup="
+        f"{result.latency_ms.get('dedup_ms')}ms | "
+        f"cc="
+        f"{result.latency_ms.get('cc_ms')}ms | "
+        f"mmr="
+        f"{result.latency_ms.get('mmr_ms')}ms | "
+        f"compress="
+        f"{result.latency_ms.get('compress_ms')}ms"
+    )
+
+    print(
+        "=" * 70
+    )
+
+    print(
+        "\n--- CONTEXT ---\n"
+    )
+
+    print(
+        result.context_string
+    )
+
+    print(
+        "\nSources:"
+    )
+
+    print(
+        result.sources()
+    )
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# QUICK TEST
+# ═══════════════════════════════════════════════════════════════════════════════
+
+if __name__ == "__main__":
+
+    logging.basicConfig(
+
+        level=logging.INFO,
+
+        format=(
+            "%(asctime)s "
+            "[%(levelname)s] "
+            "%(message)s"
+        ),
+    )
+
+
+    print(
+        "=" * 70
+    )
+
+    print(
+        "TEST CONSTRAINT EXTRACTION"
+    )
+
+    print(
+        "=" * 70
+    )
+
+
+    test_queries = [
+
+        (
+            "Người lao động đã đóng bảo hiểm xã hội "
+            "đủ hai mươi năm nhưng chưa đủ tuổi nghỉ hưu "
+            "thì có được hưởng lương hưu ngay không?"
+        ),
+
+        (
+            "Người lao động đã đủ tuổi nghỉ hưu "
+            "nhưng thời gian đóng bảo hiểm xã hội "
+            "chưa đủ 20 năm."
+        ),
+
+        (
+            "Người lao động đang đóng bảo hiểm xã hội "
+            "và bị suy giảm khả năng lao động từ 5% trở lên."
+        ),
+    ]
+
+
+    for query in test_queries:
+
+        constraints = (
+            _extract_constraints(
+                query
+            )
+        )
+
+        print(
+            "\nQUERY:"
+        )
+
+        print(
+            query
+        )
+
+        print(
+            "CONSTRAINTS:"
+        )
+
+        print(
+            constraints
+        )
+
+
+    print(
+        "\n"
+        + "=" * 70
+    )
+
+    print(
+        "EXPECTED TEST QUAN TRỌNG"
+    )
+
+    print(
+        "=" * 70
+    )
+
+    q = (
+        "Người lao động đã đóng bảo hiểm xã hội "
+        "đủ hai mươi năm nhưng chưa đủ tuổi nghỉ hưu "
+        "thì có được hưởng lương hưu ngay không?"
+    )
+
+    print(
+        _extract_constraints(q)
+    )
+
+    print(
+        "\nExpected gần giống:"
+    )
+
+    print({
+        "age": "negative",
+        "contribution_time": "positive"
+    })
