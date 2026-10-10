@@ -3,6 +3,7 @@
 3. Câu hỏi BHXH hợp lệ nhưng đôi khi Retrieval không tìm được 
 4. Sua doi Model Embedding du lieu =====> Da fix
 5. Sua lai cau truc, tang generation dang khong duoc su dung
+6. Them constraint consistency check sau rerank, truoc MMR
 
 
 
@@ -16,7 +17,11 @@
 
 
 
-
+pre_retrieval.py   = Tang 1
+retrieval.py       = Tang 2
+post_retrieval.py  = Tang 3
+generation.py      = Tang 4
+rag.py             = Ghep 4 tang + HTTP + TTS
 
 
 /////////////////// Push Git ////////////////////

@@ -52,8 +52,8 @@ COMPRESSION_MAX_TOKENS  = 180    # số token tối đa cho mỗi chunk sau nén
 LLM_TEMPERATURE         = 0.1    # rất thấp — compression cần deterministic
 
 # [PR3] MMR
-MMR_LAMBDA              = 0.65   # 0 = diversity thuần, 1 = relevance thuần
-                                  # 0.65 = ưu tiên relevance nhưng vẫn đa dạng
+MMR_LAMBDA              = 0.80   # 0 = diversity thuần, 1 = relevance thuần
+                                  # 0.80 = ưu tiên relevance mạnh hơn (legal QA)
 
 # [PR4] Assembly
 CHUNK_SEPARATOR         = "\n\n" + "─" * 50 + "\n\n"
@@ -164,6 +164,47 @@ def relevance_filter(
 
     log.info(f"[PR1] Filter: {len(chunks)} → {len(kept)} kept, {len(rejected)} rejected")
     return kept, rejected
+
+
+# ─── CONTENT DEDUP ───────────────────────────────────────────────────────────
+
+def _deduplicate_chunks(
+    chunks: list[RetrievedChunk]
+) -> list[RetrievedChunk]:
+
+    def score(c: RetrievedChunk) -> float:
+        if c.rerank_score != 0.0:
+            return c.rerank_score
+        return c.vector_score
+
+    best_by_text: dict[str, RetrievedChunk] = {}
+
+    for chunk in chunks:
+        normalized = re.sub(
+            r"\s+",
+            " ",
+            chunk.raw_text.lower()
+        ).strip()
+
+        current = best_by_text.get(normalized)
+
+        if current is None or score(chunk) > score(current):
+            best_by_text[normalized] = chunk
+
+    unique = list(best_by_text.values())
+
+    # Giữ lại thứ tự relevance cao → thấp
+    unique.sort(key=score, reverse=True)
+
+    n_removed = len(chunks) - len(unique)
+
+    if n_removed:
+        log.info(
+            f"[Dedup] Loại {n_removed} chunk trùng nội dung "
+            f"({len(chunks)} → {len(unique)})"
+        )
+
+    return unique
 
 
 # ─── PR3: MMR DIVERSITY SELECTION ────────────────────────────────────────────
@@ -352,9 +393,8 @@ def assemble_context(
     """
     [PR4] Ghép chunks thành context string có cấu trúc cho LLM.
 
-    Sắp xếp theo thứ tự:
-    1. Chunk dạng bảng (table) lên đầu — thường chứa số liệu quan trọng
-    2. Sắp xếp theo Điều (điều nhỏ → điều lớn) để LLM đọc có thứ tự logic
+    Thứ tự chunk: giữ nguyên thứ tự MMR relevance từ PR3.
+    LLM chú ý mạnh hơn các đoạn đầu context — chunk liên quan nhất đứng trước.
 
     Format mỗi chunk:
     ── Nguồn: [file] | [Chương] | [Điều] ──
@@ -363,16 +403,9 @@ def assemble_context(
     if not chunks:
         return ""
 
-    # Sắp xếp: table trước, sau đó theo số Điều tăng dần
-    def sort_key(pc: ProcessedChunk) -> tuple:
-        is_table = 0 if pc.original.chunk_type == "table" else 1
-
-        # Trích số từ tên Điều: "Điều 34" → 34
-        dieu_match = re.search(r"\d+", pc.original.dieu)
-        dieu_num   = int(dieu_match.group()) if dieu_match else 9999
-        return (is_table, dieu_num)
-
-    sorted_chunks = sorted(chunks, key=sort_key)
+    # Giữ nguyên thứ tự MMR (relevance order) — không sort lại theo Điều
+    # Reranker + MMR đã xếp chunk theo độ liên quan; sort lại sẽ phá thứ tự đó
+    sorted_chunks = chunks
 
     parts = []
     for pc in sorted_chunks:
@@ -470,6 +503,9 @@ class PostRetriever:
         )
         timings["filter_ms"] = round((time.perf_counter() - t0) * 1000)
         n_filtered = len(rejected)
+
+        # ── Content Dedup (trước MMR) ─────────────────────────────────────────
+        kept = _deduplicate_chunks(kept)
 
         # ── [PR3] MMR Diversity Selection ────────────────────────────────────
         t0 = time.perf_counter()

@@ -422,22 +422,3 @@ if __name__ == "__main__":
         print(f"IN : {q}")
         print(f"OUT: {normalized}{changed}")
         print()
-
-    # Để test KT2 + KT3 cần có LLM client và embedder thật:
-    # from openai import OpenAI
-    # from sentence_transformers import SentenceTransformer
-    #
-    # llm = OpenAI(api_key="YOUR_KEY")
-    # emb = SentenceTransformer("all-MiniLM-L6-v2")
-    # pr  = PreRetrieval(llm_client=llm, embedder=emb)
-    #
-    # result = pr.run(
-    #     query      = "điều kiện và mức hưởng thai sản khi sinh con thứ 3",
-    #     use_hyde   = True,
-    #     use_expand = True,
-    # )
-    # print(f"normalized     : {result.normalized}")
-    # print(f"hypothetical   : {result.hypothetical_doc}")
-    # print(f"sub_queries    : {result.sub_queries}")
-    # print(f"n_dense_vectors: {len(result.dense_vectors)}")
-    # print(f"latency        : {result.latency_ms}")
