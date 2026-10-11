@@ -88,7 +88,7 @@ USE_ARTICLE_EXPANSION = True
 ARTICLE_EXPANSION_SEEDS = 3
 
 # Số chunk tối đa lấy trong mỗi Điều
-MAX_SIBLINGS_PER_ARTICLE = 10
+MAX_SIBLINGS_PER_ARTICLE = 15
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -143,6 +143,7 @@ class RetrievedChunk:
     source_file: str
     chuong: str
     dieu: str
+    khoan: str
 
     chunk_type: str
 
@@ -201,6 +202,7 @@ class RetrievalResult:
                 "file": chunk.source_file,
                 "chuong": chunk.chuong,
                 "dieu": chunk.dieu,
+                "khoan": chunk.khoan,
             })
 
         return result
@@ -216,52 +218,42 @@ def _point_to_chunk(
     """
     Convert Qdrant point → RetrievedChunk.
     """
-
     payload = point.payload or {}
-
     return RetrievedChunk(
-
         chunk_id=str(
             point.id
         ),
-
         text=payload.get(
             "text",
             ""
         ),
-
         raw_text=payload.get(
             "raw_text",
             ""
         ),
-
         source_file=payload.get(
             "source_file",
             ""
         ),
-
         chuong=payload.get(
             "chuong",
             ""
         ),
-
         dieu=payload.get(
             "dieu",
             ""
         ),
-
+        khoan=payload.get(
+            "khoan",
+            ""
+        ),
         chunk_type=payload.get(
             "chunk_type",
             "legal"
         ),
-
-        # sibling lấy bằng scroll,
-        # không có search score.
         vector_score=0.0,
-
         rerank_score=0.0,
     )
-
 
 def _normalize_content(
     text: str
@@ -535,7 +527,10 @@ def _hybrid_search_single(
                     "dieu",
                     ""
                 ),
-
+                khoan=payload.get(
+                    "khoan",
+                    ""
+                ),
                 chunk_type=payload.get(
                     "chunk_type",
                     "legal"
@@ -798,6 +793,7 @@ def build_filter(
     source_file: Optional[str] = None,
     chuong: Optional[str] = None,
     dieu: Optional[str] = None,
+    khoan: Optional[str] = None,
     chunk_type: Optional[str] = None,
 ) -> Optional[Filter]:
     """
@@ -851,7 +847,19 @@ def build_filter(
             )
         )
 
+    if khoan:
 
+        conditions.append(
+
+            FieldCondition(
+
+                key="khoan",
+
+                match=MatchValue(
+                    value=khoan
+                )
+            )
+        )
     if chunk_type:
 
         conditions.append(
@@ -1133,6 +1141,7 @@ class Retriever:
         source_filter: Optional[str] = None,
         chuong_filter: Optional[str] = None,
         dieu_filter: Optional[str] = None,
+        khoan_filter: Optional[str] = None,
         type_filter: Optional[str] = None,
     ) -> RetrievalResult:
         """
@@ -1179,7 +1188,9 @@ class Retriever:
             dieu=(
                 dieu_filter
             ),
-
+            khoan=(
+                khoan_filter
+            ),
             chunk_type=(
                 type_filter
             ),
@@ -1193,6 +1204,7 @@ class Retriever:
                 f"source={source_filter} | "
                 f"chuong={chuong_filter} | "
                 f"dieu={dieu_filter} | "
+                f"khoan={khoan_filter} | "
                 f"type={type_filter}"
             )
 

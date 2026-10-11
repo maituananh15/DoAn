@@ -78,6 +78,8 @@ CHUNK_SEPARATOR = "\n\n" + "─" * 50 + "\n\n"
 
 CC_PENALTY = 2.0
 
+# Scope consistency
+SCOPE_PENALTY = 3.5 
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # PROMPT — CONTEXTUAL COMPRESSION
@@ -492,6 +494,44 @@ def _extract_constraints(text: str) -> dict[str, str]:
 
     return constraints
 
+def _extract_scope_state(text: str) -> dict:
+    text = (text or "").lower()
+
+    scopes = {}
+
+    # Nghề nặng nhọc / độc hại
+    if re.search(
+        r"(không|không\s+thuộc|không\s+làm).*"
+        r"(nặng\s+nhọc|độc\s+hại|nguy\s+hiểm)",
+        text,
+    ):
+        scopes["hazardous_work"] = "negative"
+
+    elif re.search(
+        r"(nặng\s+nhọc|độc\s+hại|nguy\s+hiểm|"
+        r"khai\s+thác\s+than\s+trong\s+hầm\s+lò)",
+        text,
+    ):
+        scopes["hazardous_work"] = "positive"
+
+    # Quân đội / công an
+    if re.search(
+        r"(quân\s+nhân|công\s+an\s+nhân\s+dân|"
+        r"lực\s+lượng\s+vũ\s+trang)",
+        text,
+    ):
+        scopes["armed_forces"] = "positive"
+
+    # Phụ cấp khu vực
+    if re.search(
+        r"(phụ\s+cấp\s+khu\s+vực|hệ\s+số\s+0[,.]7)",
+        text,
+    ):
+        scopes["regional_allowance"] = "positive"
+
+    return scopes
+
+
 def constraint_consistency_check(
     query: str,
     chunks: list[RetrievedChunk],
@@ -578,6 +618,250 @@ def constraint_consistency_check(
     )
 
     return kept_chunks
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SCOPE CONSISTENCY CHECK
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# Mỗi scope gồm:
+# - chunk_patterns: dấu hiệu cho thấy chunk chỉ áp dụng cho trường hợp đặc thù
+# - query_patterns: dấu hiệu người dùng thực sự đang hỏi trường hợp đó
+SCOPE_RULES = {
+    # Quy định chuyển tiếp / lịch sử trước năm 2003
+    "historical_pre_2003": {
+        "chunk_patterns": [
+            r"trước\s+ngày\s+0?1\s+tháng\s+0?1\s+năm\s+2003",
+            r"trước\s+0?1[/-]0?1[/-]2003",
+            r"trước\s+năm\s+2003",
+        ],
+        "query_patterns": [
+            r"trước\s+ngày\s+0?1\s+tháng\s+0?1\s+năm\s+2003",
+            r"trước\s+0?1[/-]0?1[/-]2003",
+            r"trước\s+năm\s+2003",
+            r"\bnăm\s+200[0-3]\b",
+        ],
+    },
+
+    # Người đã nghỉ việc rồi chờ đủ tuổi
+    "waiting_retirement_age": {
+        "chunk_patterns": [
+            r"nghỉ\s+việc\s+chờ\s+đủ",
+            r"chờ\s+đủ\s+điều\s+kiện\s+(?:về\s+)?tuổi",
+            r"quyết\s+định\s+nghỉ\s+việc\s+chờ",
+        ],
+        "query_patterns": [
+            r"nghỉ\s+việc\s+chờ\s+đủ",
+            r"chờ\s+đủ\s+tuổi",
+            r"đã\s+nghỉ\s+việc.*chờ",
+        ],
+    },
+
+    # Nghề/công việc nặng nhọc, độc hại, nguy hiểm
+    "hazardous_work": {
+        "chunk_patterns": [
+            r"nặng\s+nhọc",
+            r"độc\s+hại",
+            r"đặc\s+biệt\s+nặng\s+nhọc",
+            r"nguy\s+hiểm",
+        ],
+        "query_patterns": [
+            r"nặng\s+nhọc",
+            r"độc\s+hại",
+            r"nguy\s+hiểm",
+            r"nghề\s+đặc\s+biệt",
+            r"công\s+việc\s+đặc\s+biệt",
+        ],
+    },
+
+    # Khu vực đặc biệt / phụ cấp khu vực
+    "regional_allowance": {
+        "chunk_patterns": [
+            r"phụ\s+cấp\s+khu\s+vực",
+            r"hệ\s+số\s+0[,.]7",
+            r"khu\s+vực\s+hệ\s+số\s+0[,.]7",
+        ],
+        "query_patterns": [
+            r"phụ\s+cấp\s+khu\s+vực",
+            r"hệ\s+số\s+0[,.]7",
+            r"khu\s+vực\s+0[,.]7",
+            r"vùng\s+đặc\s+biệt",
+        ],
+    },
+
+    # Quân đội / công an / lực lượng vũ trang
+    "armed_forces": {
+        "chunk_patterns": [
+            r"\bquân\s+nhân\b",
+            r"\bcông\s+an\s+nhân\s+dân\b",
+            r"\blực\s+lượng\s+vũ\s+trang\b",
+            r"\bngười\s+làm\s+công\s+tác\s+cơ\s+yếu\b",
+        ],
+        "query_patterns": [
+            r"\bquân\s+nhân\b",
+            r"\bcông\s+an\b",
+            r"\blực\s+lượng\s+vũ\s+trang\b",
+            r"\bcơ\s+yếu\b",
+            r"\bquân\s+đội\b",
+        ],
+    },
+
+    # Nghỉ hưu trước tuổi / suy giảm KNLĐ
+    "early_retirement": {
+        "chunk_patterns": [
+            r"nghỉ\s+hưu\s+trước\s+tuổi",
+            r"nghỉ\s+hưu\s+ở\s+tuổi\s+thấp\s+hơn",
+            r"suy\s+giảm\s+khả\s+năng\s+lao\s+động",
+        ],
+        "query_patterns": [
+            r"nghỉ\s+hưu\s+trước\s+tuổi",
+            r"về\s+hưu\s+trước\s+tuổi",
+            r"suy\s+giảm\s+khả\s+năng\s+lao\s+động",
+            r"mất\s+khả\s+năng\s+lao\s+động",
+        ],
+    },
+}
+
+
+def _matches_any_scope_pattern(
+    text: str,
+    patterns: list[str],
+) -> bool:
+    """True nếu text match ít nhất một regex scope."""
+    text = (text or "").lower()
+
+    return any(
+        re.search(
+            pattern,
+            text,
+            flags=re.IGNORECASE | re.UNICODE,
+        )
+        for pattern in patterns
+    )
+
+
+def scope_consistency_check(
+    query: str,
+    chunks: list[RetrievedChunk],
+    penalty: float = SCOPE_PENALTY,
+) -> list[RetrievedChunk]:
+
+    if not chunks:
+        return []
+
+    query_scopes = _extract_scope_state(query)
+
+    kept_chunks = []
+    n_penalized = 0
+
+    for chunk in chunks:
+
+        # ==================================================
+        # 1. XỬ LÝ NEGATIVE SCOPE TRƯỚC
+        # ==================================================
+
+        chunk_scopes = _extract_scope_state(
+            chunk.raw_text
+        )
+
+        negative_mismatch = []
+
+        for scope_name, chunk_state in chunk_scopes.items():
+
+            query_state = query_scopes.get(
+                scope_name
+            )
+
+            if (
+                query_state == "negative"
+                and chunk_state == "positive"
+            ):
+                negative_mismatch.append(
+                    scope_name
+                )
+
+        if negative_mismatch:
+
+            old_score = chunk.rerank_score
+
+            chunk.rerank_score -= (
+                penalty
+                * len(negative_mismatch)
+            )
+
+            n_penalized += 1
+
+            log.info(
+                f"[SCOPE] Negative penalty | "
+                f"source='{chunk.source_file}' | "
+                f"dieu='{chunk.dieu}' | "
+                f"scope={negative_mismatch} | "
+                f"{old_score:.3f} → "
+                f"{chunk.rerank_score:.3f}"
+            )
+
+
+        # ==================================================
+        # 2. LOGIC SCOPE_RULES CŨ CỦA BẠN
+        # ==================================================
+
+        mismatched_scopes = []
+
+        for scope_name, rule in SCOPE_RULES.items():
+
+            chunk_has_scope = _matches_any_scope_pattern(
+                chunk.raw_text,
+                rule["chunk_patterns"],
+            )
+
+            if not chunk_has_scope:
+                continue
+
+            query_has_scope = _matches_any_scope_pattern(
+                query,
+                rule["query_patterns"],
+            )
+
+            if not query_has_scope:
+                mismatched_scopes.append(
+                    scope_name
+                )
+
+        if mismatched_scopes:
+
+            old_score = chunk.rerank_score
+
+            chunk.rerank_score -= (
+                penalty
+                * len(mismatched_scopes)
+            )
+
+            n_penalized += 1
+
+            log.info(
+                f"[SCOPE] Penalty | "
+                f"source='{chunk.source_file}' | "
+                f"dieu='{chunk.dieu}' | "
+                f"scope={mismatched_scopes} | "
+                f"{old_score:.3f} → "
+                f"{chunk.rerank_score:.3f}"
+            )
+
+        kept_chunks.append(chunk)
+
+    kept_chunks.sort(
+        key=_chunk_score,
+        reverse=True,
+    )
+
+    log.info(
+        f"[SCOPE] Result: "
+        f"{len(chunks)} → "
+        f"{len(kept_chunks)} kept | "
+        f"{n_penalized} penalized"
+    )
+
+    return kept_chunks
+
 
 def relative_relevance_filter(
     chunks: list[RetrievedChunk],
@@ -1546,6 +1830,24 @@ class PostRetriever:
             query=query,
             chunks=kept,
         )
+
+        # ─────────────────────────────────────
+        # Scope Consistency
+        # ─────────────────────────────────────
+
+        t0 = time.perf_counter()
+
+        kept = scope_consistency_check(
+            query=query,
+            chunks=kept,
+            penalty=SCOPE_PENALTY,
+        )
+
+        timings["scope_ms"] = round(
+            (time.perf_counter() - t0)
+            * 1000
+        )
+
         # Relative relevance gate
         kept = relative_relevance_filter(
             chunks=kept,
