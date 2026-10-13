@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Astrobot - BHXH RAG Demo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-mark">A</div>
+            <div>
+                <h1>Astrobot</h1>
+                <p>BHXH RAG Demo</p>
+            </div>
+        </div>
+
+        <nav class="nav">
+            <button class="nav-btn active" data-view="chat-view">
+                <span>💬</span>
+                <span>Trò chuyện</span>
+            </button>
+            <button class="nav-btn" data-view="users-view">
+                <span>👤</span>
+                <span>Quản lý user</span>
+            </button>
+            <button class="nav-btn" data-view="history-view">
+                <span>🕘</span>
+                <span>Lịch sử hỏi đáp</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="status-dot"></span>
+            <span>Demo local</span>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <section id="chat-view" class="view active">
+            <header class="page-header">
+                <div>
+                    <p class="eyebrow">TRÒ CHUYỆN</p>
+                    <h2>Tư vấn Bảo hiểm xã hội</h2>
+                    <p>Đặt câu hỏi và nhận câu trả lời từ hệ thống RAG.</p>
+                </div>
+                <select id="chat-user-select" class="select"></select>
+            </header>
+
+            <div id="chat-messages" class="chat-panel">
+                <div class="message bot-message">
+                    <div class="avatar bot-avatar">A</div>
+                    <div class="bubble">
+                        Xin chào! Tôi là Astrobot. Bạn cần hỏi gì về Bảo hiểm xã hội?
+                    </div>
+                </div>
+            </div>
+
+            <form id="chat-form" class="composer">
+                <textarea id="chat-input" rows="2" placeholder="Nhập câu hỏi về BHXH..."></textarea>
+                <button id="send-btn" type="submit">Gửi</button>
+            </form>
+        </section>
+
+        <section id="users-view" class="view">
+            <header class="page-header">
+                <div>
+                    <p class="eyebrow">NGƯỜI DÙNG</p>
+                    <h2>Quản lý user</h2>
+                    <p>Quản lý người dùng hoặc thiết bị ESP32 dùng để demo.</p>
+                </div>
+                <button id="open-user-modal" class="primary-btn">+ Thêm user</button>
+            </header>
+
+            <div class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tên</th>
+                                <th>User ID</th>
+                                <th>Device ID / MAC</th>
+                                <th>Hoạt động gần nhất</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="history-view" class="view">
+            <header class="page-header">
+                <div>
+                    <p class="eyebrow">LỊCH SỬ</p>
+                    <h2>Lịch sử câu hỏi & câu trả lời</h2>
+                    <p>Theo dõi các lượt tư vấn đã thực hiện.</p>
+                </div>
+                <div class="header-actions">
+                    <select id="history-user-select" class="select"></select>
+                    <button id="clear-history-btn" class="danger-outline">Xóa lịch sử</button>
+                </div>
+            </header>
+
+            <div id="history-list" class="history-list"></div>
+        </section>
+    </main>
+</div>
+
+<div id="user-modal" class="modal hidden">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div>
+                <h3>Thêm người dùng</h3>
+                <p>Có thể dùng MAC ESP32 làm Device ID.</p>
+            </div>
+            <button id="close-user-modal" class="icon-btn">×</button>
+        </div>
+        <form id="user-form">
+            <label>
+                Tên người dùng
+                <input id="user-name" required placeholder="Ví dụ: Tuấn Anh">
+            </label>
+            <label>
+                Device ID / MAC ESP32
+                <input id="device-id" placeholder="Ví dụ: A4:CF:12:34:56:78">
+            </label>
+            <button class="primary-btn full" type="submit">Lưu người dùng</button>
+        </form>
+    </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

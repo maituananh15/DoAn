@@ -367,10 +367,110 @@ def _find_cut_pos(buffer: str) -> int:
 
     return -1
 
+def process_web_query(query_raw: str) -> str:
+    query_raw = query_raw.strip()
+
+    if is_greeting(query_raw):
+        return GREETING_RESPONSE
+
+    log.info(f"[WEB] Query: '{query_raw}'")
+
+    # T1
+    pr_result = pre_retriever.run(
+        query=query_raw,
+        use_hyde=USE_HYDE,
+        use_expand=USE_EXPAND,
+    )
+
+    # T2
+    ret_result = retriever.retrieve(
+        pr_result=pr_result,
+        top_k=RETRIEVAL_TOP_K,
+    )
+
+    if ret_result.n_returned == 0:
+        return "Xin lỗi, tôi không tìm thấy thông tin liên quan."
+
+    # T3
+    post_result = post_retriever.process(
+        ret_result=ret_result,
+        final_top_k=FINAL_TOP_K,
+    )
+
+    print("\n========== WEB CONTEXT ==========")
+    print(post_result.context_string)
+    print("=================================\n")
+
+    # T4 - GIỮ STREAM NHƯ RAG GỐC
+    log.info("[WEB-T4] Generation...")
+
+    full_answer = ""
+
+    for token in generator.stream(post_result):
+        if not token:
+            continue
+
+        full_answer += token
+
+        # để nhìn thấy RAG đang sinh thật
+        print(token, end="", flush=True)
+
+    print()
+
+    full_answer = full_answer.strip()
+
+    log.info(
+        f"[WEB-T4] Hoàn tất | {len(full_answer)} chars"
+    )
+    log.info(
+        f"[WEB-T4] Answer: {full_answer}"
+    )
+
+    return full_answer
 # ─── HTTP HANDLER ─────────────────────────────────────────────────────────────
 
 class RAGHandler(BaseHTTPRequestHandler):
     def do_POST(self):
+        # ==================================================
+        # WEB API - trả JSON text
+        # ==================================================
+        if self.path == "/api/chat":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                body = json.loads(
+                    self.rfile.read(length).decode("utf-8")
+                )
+
+                query_raw = body.get("text", "").strip()
+                user_id = body.get("user_id", "")
+
+                if not query_raw:
+                    self._send_json(
+                        {"success": False, "error": "Thiếu text"},
+                        status=400
+                    )
+                    return
+
+                answer = process_web_query(query_raw)
+
+                self._send_json({
+                    "success": True,
+                    "answer": answer,
+                    "sources": [],
+                    "user_id": user_id,
+                })
+
+                return
+
+            except Exception as e:
+                log.exception("Lỗi /api/chat")
+
+                self._send_json({
+                    "success": False,
+                    "error": str(e)
+                }, status=500)
+
+                return
         query_raw = ""
         try:
             length    = int(self.headers['Content-Length'])
@@ -510,6 +610,37 @@ class RAGHandler(BaseHTTPRequestHandler):
             log.warning(f"Client ngắt kết nối: '{query_raw}'")
         except Exception as e:
             log.error(f"❌ Lỗi RAG handler: {e}", exc_info=True)
+
+    def _send_json(
+        self,
+        data: dict,
+        status: int = 200
+    ):
+        body = json.dumps(
+            data,
+            ensure_ascii=False
+        ).encode("utf-8")
+
+        self.send_response(status)
+
+        self.send_header(
+            "Content-Type",
+            "application/json; charset=utf-8"
+        )
+
+        self.send_header(
+            "Content-Length",
+            str(len(body))
+        )
+
+        self.send_header(
+            "Access-Control-Allow-Origin",
+            "*"
+        )
+
+        self.end_headers()
+
+        self.wfile.write(body)
 
     def _forward_to_tts(self, text: str):
         """Gửi text sang TTS server và pipe audio về client."""
