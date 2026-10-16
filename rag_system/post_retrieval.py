@@ -80,7 +80,7 @@ CC_PENALTY = 2.0
 
 # Scope consistency
 SCOPE_PENALTY = 3.5 
-
+HISTORICAL_PENALTY = 3.0
 # ═══════════════════════════════════════════════════════════════════════════════
 # PROMPT — CONTEXTUAL COMPRESSION
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -695,13 +695,29 @@ SCOPE_RULES = {
             r"\bcông\s+an\s+nhân\s+dân\b",
             r"\blực\s+lượng\s+vũ\s+trang\b",
             r"\bngười\s+làm\s+công\s+tác\s+cơ\s+yếu\b",
+
+            r"\bBQP\b",
+            r"\bBCA\b",
+            r"33/2016/NĐ-CP",
+            r"Nghị\s+định\s+(?:số\s+)?33/2016",
+            r"Bộ\s+Quốc\s+phòng",
+            r"Bộ\s+Công\s+an",
+
+            # filename thực tế
+            r"\bCA\b",
+            r"QĐ[oôộ]i",
+            r"Quân\s*đội",
+            r"Công\s*an",
         ],
+
         "query_patterns": [
             r"\bquân\s+nhân\b",
             r"\bcông\s+an\b",
             r"\blực\s+lượng\s+vũ\s+trang\b",
             r"\bcơ\s+yếu\b",
             r"\bquân\s+đội\b",
+            r"Bộ\s+Quốc\s+phòng",
+            r"Bộ\s+Công\s+an",
         ],
     },
 
@@ -751,6 +767,9 @@ def scope_consistency_check(
     query_scopes = _extract_scope_state(query)
 
     kept_chunks = []
+    generic_chunks = []
+    special_chunks = []
+
     n_penalized = 0
 
     for chunk in chunks:
@@ -783,10 +802,7 @@ def scope_consistency_check(
 
             old_score = chunk.rerank_score
 
-            chunk.rerank_score -= (
-                penalty
-                * len(negative_mismatch)
-            )
+            chunk.rerank_score -= penalty
 
             n_penalized += 1
 
@@ -808,8 +824,16 @@ def scope_consistency_check(
 
         for scope_name, rule in SCOPE_RULES.items():
 
+            chunk_scope_text = " ".join([
+                chunk.source_file or "",
+                chunk.chuong or "",
+                chunk.dieu or "",
+                chunk.khoan or "",
+                chunk.raw_text or "",
+            ])
+
             chunk_has_scope = _matches_any_scope_pattern(
-                chunk.raw_text,
+                chunk_scope_text,
                 rule["chunk_patterns"],
             )
 
@@ -830,12 +854,11 @@ def scope_consistency_check(
 
             old_score = chunk.rerank_score
 
-            chunk.rerank_score -= (
-                penalty
-                * len(mismatched_scopes)
-            )
+            chunk.rerank_score -= penalty
 
             n_penalized += 1
+
+            special_chunks.append(chunk)
 
             log.info(
                 f"[SCOPE] Penalty | "
@@ -846,8 +869,30 @@ def scope_consistency_check(
                 f"{chunk.rerank_score:.3f}"
             )
 
-        kept_chunks.append(chunk)
+        else:
+            generic_chunks.append(chunk)
 
+    MIN_GENERIC_CHUNKS = 3
+
+    if len(generic_chunks) >= MIN_GENERIC_CHUNKS:
+
+        kept_chunks = generic_chunks
+
+        if special_chunks:
+            log.info(
+                f"[SCOPE] Drop "
+                f"{len(special_chunks)} special-scope chunks | "
+                f"{len(generic_chunks)} generic chunks available"
+            )
+
+    else:
+
+        # Không đủ tài liệu chung
+        # → giữ special làm fallback
+        kept_chunks = (
+            generic_chunks
+            + special_chunks
+        )
     kept_chunks.sort(
         key=_chunk_score,
         reverse=True,
@@ -915,16 +960,41 @@ def relative_relevance_filter(
 
     # fallback: không để rỗng
     if not kept:
-        best = max(
-            chunks,
-            key=lambda c: (
-                c.rerank_score
-                if c.rerank_score != 0.0
-                else c.vector_score
-            )
-        )
-        kept = [best]
+        min_keep = min(3, len(chunks))
 
+        if len(kept) < min_keep:
+
+            ranked = sorted(
+                chunks,
+                key=_chunk_score,
+                reverse=True
+            )
+
+            kept_ids = {
+                chunk.chunk_id
+                for chunk in kept
+            }
+
+            for chunk in ranked:
+
+                if chunk.chunk_id in kept_ids:
+                    continue
+
+                kept.append(chunk)
+                kept_ids.add(chunk.chunk_id)
+
+                if len(kept) >= min_keep:
+                    break
+
+            kept.sort(
+                key=_chunk_score,
+                reverse=True
+            )
+
+            log.info(
+                f"[REL-GATE] ensure min_keep="
+                f"{min_keep}"
+            )
     return kept
 def _detect_topic(text: str) -> str | None:
     text = text.lower()
@@ -1013,6 +1083,78 @@ def topic_consistency_check(
     chunks.sort(
         key=_chunk_score,
         reverse=True
+    )
+
+    return chunks
+
+HISTORICAL_QUERY_PATTERN = re.compile(
+    r"\b(19|20)\d{2}\b|"
+    r"trước năm|"
+    r"trước ngày|"
+    r"thời điểm đó|"
+    r"trước đây|"
+    r"năm đó|"
+    r"giai đoạn",
+    re.IGNORECASE
+)
+HISTORICAL_CHUNK_PATTERNS = [
+    r"trước ngày\s+\d",
+    r"trước thời điểm",
+    r"đến trước ngày",
+    r"từ ngày .* đến ngày",
+    r"đã nghỉ việc trước",
+    r"trước năm\s+\d{4}",
+    r"giai đoạn từ",
+    r"quy định chuyển tiếp",
+]
+def historical_scope_check(
+    query: str,
+    chunks: list[RetrievedChunk],
+    penalty: float = HISTORICAL_PENALTY,
+) -> list[RetrievedChunk]:
+
+    if not chunks:
+        return chunks
+
+    # Người dùng đang hỏi rõ một thời điểm lịch sử
+    if HISTORICAL_QUERY_PATTERN.search(query):
+        return chunks
+
+    penalized = 0
+
+    for chunk in chunks:
+
+        chunk_text = " ".join([
+            chunk.source_file or "",
+            chunk.dieu or "",
+            chunk.khoan or "",
+            chunk.raw_text or "",
+        ])
+
+        is_historical = _matches_any_scope_pattern(
+            chunk_text,
+            HISTORICAL_CHUNK_PATTERNS
+        )
+
+        if not is_historical:
+            continue
+
+        chunk.rerank_score -= penalty
+        penalized += 1
+
+        log.info(
+            f"[HIST] penalty | "
+            f"score={chunk.rerank_score:.3f} | "
+            f"{chunk.source_file}"
+        )
+
+    chunks.sort(
+        key=lambda c: c.rerank_score,
+        reverse=True
+    )
+
+    log.info(
+        f"[HIST] {penalized} historical chunks penalized"
     )
 
     return chunks
@@ -1106,117 +1248,341 @@ def _cosine_sim_texts(
     )
 
 def _normalize_for_match(text: str) -> str:
-    text = text.lower()
+    text = (text or "").lower()
     text = re.sub(r"\s+", " ", text)
     return text.strip()
+
+
+QUERY_DIMENSIONS = {
+
+    # ─────────────────────────────────────────
+    # Điều kiện cá nhân / lao động
+    # ─────────────────────────────────────────
+    "age": [
+        "tuổi",
+        "độ tuổi",
+        "tuổi đời",
+        "tuổi nghỉ hưu",
+    ],
+    "duration": [
+        "thời gian",
+        "bao lâu",
+        "bao nhiêu năm",
+        "bao nhiêu tháng",
+    ],
+    "contribution_time": [
+        "thời gian đóng",
+        "năm đóng",
+        "tháng đóng",
+        "đóng bảo hiểm xã hội",
+        "đóng bhxh",
+    ],
+
+    "participation": [
+        "tham gia bảo hiểm xã hội",
+        "tham gia bhxh",
+        "đối tượng tham gia",
+        "thuộc đối tượng",
+    ],
+
+    "salary": [
+        "tiền lương",
+        "mức lương",
+        "lương tháng",
+        "tiền lương tháng",
+    ],
+
+    "contribution_rate": [
+        "mức đóng",
+        "tỷ lệ đóng",
+        "phần trăm đóng",
+        "% mức lương",
+    ],
+
+    # ─────────────────────────────────────────
+    # Chế độ BHXH
+    # ─────────────────────────────────────────
+    "retirement": [
+        "lương hưu",
+        "hưu trí",
+        "nghỉ hưu",
+    ],
+
+    "maternity": [
+        "thai sản",
+        "sinh con",
+        "nghỉ sinh",
+        "dưỡng thai",
+    ],
+
+    "sickness": [
+        "ốm đau",
+        "nghỉ ốm",
+    ],
+
+    "work_accident": [
+        "tai nạn lao động",
+        "tai nạn trên đường",
+        "tai nạn",
+    ],
+
+    "occupational_disease": [
+        "bệnh nghề nghiệp",
+    ],
+
+    "one_time_bhxh": [
+        "bảo hiểm xã hội một lần",
+        "bhxh một lần",
+        "rút bảo hiểm xã hội",
+        "rút bhxh",
+    ],
+
+    "survivor": [
+        "tử tuất",
+        "trợ cấp tuất",
+        "mai táng",
+    ],
+
+    # ─────────────────────────────────────────
+    # Quan hệ lao động
+    # ─────────────────────────────────────────
+    "employment_contract": [
+        "hợp đồng lao động",
+        "hđlđ",
+        "hợp đồng thử việc",
+        "thử việc",
+    ],
+
+    "termination": [
+        "nghỉ việc",
+        "thôi việc",
+        "chấm dứt hợp đồng",
+    ],
+
+    # ─────────────────────────────────────────
+    # Điều kiện đặc biệt
+    # ─────────────────────────────────────────
+    "work_capacity_reduction": [
+        "suy giảm khả năng lao động",
+        "mất khả năng lao động",
+    ],
+
+    "hazardous_work": [
+        "nặng nhọc",
+        "độc hại",
+        "nguy hiểm",
+        "hầm lò",
+    ],
+
+    "regional_allowance": [
+        "phụ cấp khu vực",
+        "hệ số khu vực",
+    ],
+
+    "armed_forces": [
+        "quân nhân",
+        "quân đội",
+        "công an",
+        "lực lượng vũ trang",
+        "cơ yếu",
+    ],
+}
+
+
+def detect_query_dimensions(
+    query: str
+) -> list[str]:
+    """
+    Xác định query đang đề cập tới những khía cạnh nào.
+
+    Không hiểu luật, chỉ nhận diện các dimension ngữ nghĩa
+    có tín hiệu trực tiếp trong câu hỏi.
+    """
+
+    q = _normalize_for_match(query)
+
+    dimensions = []
+
+    for dimension, keywords in QUERY_DIMENSIONS.items():
+
+        if any(
+            keyword in q
+            for keyword in keywords
+        ):
+            dimensions.append(dimension)
+
+    if dimensions:
+        log.info(
+            f"[COVERAGE] Query dimensions: "
+            f"{dimensions}"
+        )
+
+    return dimensions
+
+
+def _chunk_dimension_coverage(
+    chunk: RetrievedChunk,
+    query_dimensions: list[str],
+) -> tuple[int, list[str]]:
+    """
+    Đếm số dimension của query xuất hiện trong chunk.
+
+    Trả:
+        coverage_count
+        matched_dimensions
+    """
+
+    text = _normalize_for_match(
+        " ".join([
+            chunk.source_file or "",
+            chunk.chuong or "",
+            chunk.dieu or "",
+            chunk.khoan or "",
+            chunk.raw_text or "",
+        ])
+    )
+
+    matched = []
+
+    for dimension in query_dimensions:
+
+        keywords = QUERY_DIMENSIONS.get(
+            dimension,
+            []
+        )
+
+        if any(
+            keyword in text
+            for keyword in keywords
+        ):
+            matched.append(dimension)
+
+    return len(matched), matched
 
 
 def select_query_critical_chunks(
     query: str,
     chunks: list[RetrievedChunk],
     max_pinned: int = 2,
-) -> tuple[list[RetrievedChunk], list[RetrievedChunk]]:
+) -> tuple[
+    list[RetrievedChunk],
+    list[RetrievedChunk]
+]:
     """
-    Pin các chunk chứa điều kiện đặc biệt xuất hiện trực tiếp trong query.
+    Coverage selection tổng quát.
 
-    Không cố hiểu toàn bộ luật.
-    Chỉ bảo vệ các chunk có lexical/semantic cue rất mạnh.
+    Mục tiêu:
+    - Query có nhiều khía cạnh thì ưu tiên chunk cover nhiều khía cạnh.
+    - Không hard-code theo từng câu hỏi.
+    - Rerank score vẫn là tiêu chí phụ quan trọng.
+    - Không thay thế MMR, chỉ pin các chunk có coverage tốt.
     """
 
     if not chunks:
         return [], []
 
-    q = _normalize_for_match(query)
+    query_dimensions = (
+        detect_query_dimensions(query)
+    )
 
-    # Các condition phrase có giá trị phân biệt cao.
-    condition_groups = []
-
-    # Nghỉ/chấm dứt việc trước sinh
-    if (
-        "nghỉ việc trước khi sinh" in q
-        or "thôi việc trước khi sinh" in q
-        or "chấm dứt hợp đồng" in q
-    ):
-        condition_groups.append([
-            "nghỉ việc trước",
-            "thôi việc trước",
-            "chấm dứt hợp đồng",
-            "trước thời điểm sinh con",
-        ])
-
-    # Nghỉ dưỡng thai
-    if "dưỡng thai" in q:
-        condition_groups.append([
-            "dưỡng thai",
-            "chỉ định của cơ sở khám",
-        ])
-
-    # Tai nạn trên đường
-    if (
-        "trên đường đi làm" in q
-        or "đường từ nhà đến nơi làm việc" in q
-    ):
-        condition_groups.append([
-            "tuyến đường đi",
-            "tuyến đường",
-            "nơi ở đến nơi làm việc",
-        ])
-
-    if not condition_groups:
+    # Không detect được dimension
+    # → để MMR xử lý bình thường
+    if not query_dimensions:
         return [], chunks
 
     scored = []
 
     for chunk in chunks:
-        text = _normalize_for_match(chunk.raw_text)
 
-        coverage = 0
-
-        for group in condition_groups:
-            if any(term in text for term in group):
-                coverage += 1
-
-        if coverage > 0:
-            scored.append(
-                (
-                    coverage,
-                    chunk.rerank_score,
-                    chunk
-                )
+        coverage, matched = (
+            _chunk_dimension_coverage(
+                chunk,
+                query_dimensions
             )
+        )
 
+        if coverage <= 0:
+            continue
+
+        coverage_ratio = (
+            coverage
+            / len(query_dimensions)
+        )
+
+        scored.append(
+            (
+                coverage_ratio,
+                coverage,
+                _chunk_score(chunk),
+                matched,
+                chunk,
+            )
+        )
+
+    if not scored:
+        return [], chunks
+
+    # Ưu tiên:
+    # 1. cover tỷ lệ query lớn nhất
+    # 2. cover nhiều dimension nhất
+    # 3. rerank score cao nhất
     scored.sort(
         key=lambda x: (
             x[0],
-            x[1]
+            x[1],
+            x[2],
         ),
         reverse=True,
     )
 
-    pinned = [
-        item[2]
-        for item in scored[:max_pinned]
-    ]
+    pinned = []
+
+    seen_signatures = set()
+
+    for (
+        coverage_ratio,
+        coverage,
+        score,
+        matched,
+        chunk,
+    ) in scored:
+
+        if len(pinned) >= max_pinned:
+            break
+
+        # Tránh pin nhiều chunk có coverage y hệt nhau
+        # nếu đã có chunk tương đương.
+        signature = tuple(
+            sorted(matched)
+        )
+
+        if signature in seen_signatures:
+            continue
+
+        seen_signatures.add(signature)
+        pinned.append(chunk)
+
+        log.info(
+            f"[COVERAGE] Pin | "
+            f"coverage={coverage}/"
+            f"{len(query_dimensions)} "
+            f"({coverage_ratio:.0%}) | "
+            f"dims={matched} | "
+            f"score={score:.3f} | "
+            f"source='{chunk.source_file}' | "
+            f"dieu='{chunk.dieu}'"
+        )
 
     pinned_ids = {
-        c.chunk_id
-        for c in pinned
+        chunk.chunk_id
+        for chunk in pinned
     }
 
     remaining = [
-        c
-        for c in chunks
-        if c.chunk_id not in pinned_ids
+        chunk
+        for chunk in chunks
+        if chunk.chunk_id not in pinned_ids
     ]
-
-    if pinned:
-        for c in pinned:
-            log.info(
-                f"[COVERAGE] Pin | "
-                f"score={c.rerank_score:.3f} | "
-                f"source='{c.source_file}' | "
-                f"dieu='{c.dieu}'"
-            )
 
     return pinned, remaining
 
@@ -1848,10 +2214,23 @@ class PostRetriever:
             * 1000
         )
 
+        # Historical scope
+        t0 = time.perf_counter()
+
+        kept = historical_scope_check(
+            query=query,
+            chunks=kept,
+            penalty=HISTORICAL_PENALTY,
+        )
+
+        timings["historical_ms"] = round(
+            (time.perf_counter() - t0) * 1000
+        )
+
         # Relative relevance gate
         kept = relative_relevance_filter(
             chunks=kept,
-            max_score_gap=2.5,
+            max_score_gap=4.0,
         )
 
         # ── Query-critical coverage + [PR3] MMR ─────────────────────────
