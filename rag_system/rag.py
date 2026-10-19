@@ -2,8 +2,12 @@ import json
 import re
 import logging
 import requests
-from http.server import BaseHTTPRequestHandler, HTTPServer
-
+import time
+from http.server import (
+    BaseHTTPRequestHandler,
+    ThreadingHTTPServer,
+)
+import threading
 from google import genai
 from google.genai import types
 
@@ -142,21 +146,186 @@ generator = Generator(
 )
 
 log.info("✅ Pipeline RAG sẵn sàng!")
-
+LOCAL_RAG_SEMAPHORE = threading.Semaphore(2)
 
 GREETING_PATTERNS = re.compile(
-    r'^\s*(xin\s+chào|chào|hello|hi|hey|alo|xin chao|chao|Astrobot)\b',
-    re.IGNORECASE | re.UNICODE,
+    r"""
+    ^\s*
+    (?:
+        xin\s+chào
+        | xin\s+chao
+        | chào
+        | chao
+        | hello
+        | hi
+        | hey
+        | alo
+    )
+    (?:\s+(?:bạn|ban|astrobot))?
+    \s*[.!?]*\s*
+    $
+    """,
+    re.IGNORECASE | re.UNICODE | re.VERBOSE,
 )
+
+
 GREETING_RESPONSE = (
     "Xin chào! Tôi là Astrobot, trợ lý tư vấn Bảo hiểm xã hội. "
     "Bạn cần hỏi gì về bảo hiểm xã hội, tôi sẵn sàng hỗ trợ."
 )
 
-def is_greeting(text: str) -> bool:
-    """Kiểm tra xem câu hỏi có phải lời chào không."""
-    return bool(GREETING_PATTERNS.match(text))
 
+def is_greeting(text: str) -> bool:
+    """
+    Chỉ True khi TOÀN BỘ câu là lời chào.
+
+    Ví dụ:
+        "Xin chào"                     -> True
+        "Chào bạn!"                    -> True
+        "Hello Astrobot"               -> True
+
+        "Xin chào, cho tôi hỏi BHXH"    -> False
+        "Chào, điều kiện hưởng hưu?"    -> False
+    """
+
+    if not text:
+        return False
+
+    return bool(
+        GREETING_PATTERNS.fullmatch(
+            text.strip()
+        )
+    )
+GEMINI_MAX_RETRIES = 3
+GEMINI_RETRY_BASE_DELAY = 2.0
+
+
+def _is_retryable_gemini_error(exc: Exception) -> bool:
+    """
+    Chỉ retry các lỗi tạm thời.
+
+    Không retry lỗi authentication/configuration như 400/401/403.
+    """
+
+    message = str(exc).lower()
+
+    retryable_signals = (
+        "429",
+        "500",
+        "502",
+        "503",
+        "504",
+        "unavailable",
+        "timeout",
+        "timed out",
+        "connection reset",
+        "connection aborted",
+        "connection error",
+        "response ended prematurely",
+        "server disconnected",
+    )
+
+    return any(
+        signal in message
+        for signal in retryable_signals
+    )
+
+
+def generate_with_retry(
+    post_result,
+    max_retries: int = GEMINI_MAX_RETRIES,
+) -> str:
+    """
+    Đọc TOÀN BỘ Gemini stream trước khi gửi TTS.
+
+    Nếu lỗi giữa stream:
+        - bỏ partial response của attempt hiện tại
+        - tạo stream mới
+        - retry từ đầu
+
+    Vì chưa gửi partial response sang TTS nên không bị đọc lặp.
+    """
+
+    last_error = None
+
+    for attempt in range(
+        1,
+        max_retries + 1,
+    ):
+
+        try:
+
+            if attempt > 1:
+                log.info(
+                    f"[GEMINI] Retry "
+                    f"{attempt}/{max_retries}"
+                )
+
+            stream = generator.stream(
+                post_result
+            )
+
+            parts = []
+
+            for token in stream:
+
+                if not token:
+                    continue
+
+                parts.append(token)
+
+            answer = "".join(parts).strip()
+
+            if not answer:
+                raise RuntimeError(
+                    "Gemini stream trả về nội dung rỗng"
+                )
+
+            if attempt > 1:
+                log.info(
+                    f"[GEMINI] Retry thành công "
+                    f"ở attempt {attempt}"
+                )
+
+            return answer
+
+        except Exception as exc:
+
+            last_error = exc
+
+            retryable = (
+                _is_retryable_gemini_error(exc)
+            )
+
+            if (
+                not retryable
+                or attempt >= max_retries
+            ):
+                raise
+
+            delay = (
+                GEMINI_RETRY_BASE_DELAY
+                * (2 ** (attempt - 1))
+            )
+
+            log.warning(
+                f"[GEMINI] Stream lỗi "
+                f"attempt={attempt}/{max_retries} | "
+                f"{type(exc).__name__}: {exc} | "
+                f"retry sau {delay:.1f}s"
+            )
+
+            time.sleep(delay)
+
+    raise RuntimeError(
+        f"Gemini thất bại sau "
+        f"{max_retries} lần: {last_error}"
+    )
+
+GREETING_RESPONSE = (
+    "Xin chào! Tôi là Astrobot, trợ lý tư vấn Bảo hiểm xã hội. "
+    "Bạn cần hỏi gì về bảo hiểm xã hội, tôi sẵn sàng hỗ trợ."
+)
 
 TTS_ABBREVIATIONS = {
     # Bảo hiểm
@@ -490,33 +659,58 @@ class RAGHandler(BaseHTTPRequestHandler):
                 self._send_fallback(GREETING_RESPONSE)
                 return
 
-            # ── Tầng 1: Pre-retrieval ─────────────────────────────────────────
-            log.info("[T1] Pre-retrieval...")
-            pr_result = pre_retriever.run(
-                query      = query_raw,
-                use_hyde   = USE_HYDE,
-                use_expand = USE_EXPAND,
-            )
+            # Chỉ giới hạn phần inference local.
+            # Không khóa Gemini/TTS phía sau.
+            with LOCAL_RAG_SEMAPHORE:
 
-            # ── Tầng 2: Retrieval ─────────────────────────────────────────────
-            log.info("[T2] Retrieval...")
-            ret_result = retriever.retrieve(
-                pr_result = pr_result,
-                top_k     = RETRIEVAL_TOP_K,
-            )
-            log.info(f"     {ret_result.n_candidates} candidates → {ret_result.n_returned} chunks")
+                # ── T1 ──────────────────────────────────────────────
+                log.info(
+                    "[T1] Pre-retrieval..."
+                )
 
-            # ── Fallback khi không tìm được gì ───────────────────────────────
-            if ret_result.n_returned == 0:
-                self._send_fallback("Xin lỗi, tôi không tìm thấy thông tin liên quan.")
-                return
+                pr_result = pre_retriever.run(
+                    query=query_raw,
+                    use_hyde=USE_HYDE,
+                    use_expand=USE_EXPAND,
+                )
 
-            # ── Tầng 3: Post-retrieval ────────────────────────────────────────
-            log.info("[T3] Post-retrieval...")
-            post_result = post_retriever.process(
-                ret_result  = ret_result,
-                final_top_k = FINAL_TOP_K,
-            )
+
+                # ── T2 ──────────────────────────────────────────────
+                log.info(
+                    "[T2] Retrieval..."
+                )
+
+                ret_result = retriever.retrieve(
+                    pr_result=pr_result,
+                    top_k=RETRIEVAL_TOP_K,
+                )
+
+                log.info(
+                    f"     "
+                    f"{ret_result.n_candidates} candidates "
+                    f"→ {ret_result.n_returned} chunks"
+                )
+
+
+                if ret_result.n_returned == 0:
+
+                    self._send_fallback(
+                        "Xin lỗi, tôi không tìm thấy "
+                        "thông tin liên quan."
+                    )
+
+                    return
+
+
+                # ── T3 ──────────────────────────────────────────────
+                log.info(
+                    "[T3] Post-retrieval..."
+                )
+
+                post_result = post_retriever.process(
+                    ret_result=ret_result,
+                    final_top_k=FINAL_TOP_K,
+                )
             print("\n========== CONTEXT SAU RERANK ==========")
             print(post_result.context_string)
             print("========================================\n")
@@ -693,7 +887,12 @@ if __name__ == "__main__":
     log.info(f"📐 Pipeline      : hyde={USE_HYDE} | rerank={USE_RERANKER} | "
              f"top_k={RETRIEVAL_TOP_K}→{FINAL_TOP_K}")
     log.info("=" * 50)
-    httpd = HTTPServer(('', RAG_PORT), RAGHandler)
+    httpd = ThreadingHTTPServer(
+        ('', RAG_PORT),
+        RAGHandler,
+    )
+
+    httpd.daemon_threads = True
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

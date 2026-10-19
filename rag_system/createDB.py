@@ -27,6 +27,13 @@ try:
 except ImportError:
     SPARSE_AVAILABLE = False
 
+try:
+    from pdfminer.high_level import extract_text as pdfminer_extract
+    from pdfminer.layout import LAParams
+    PDF_AVAILABLE = True
+except ImportError:
+    PDF_AVAILABLE = False
+
 # =============================================================================
 # CONFIG
 # =============================================================================
@@ -48,7 +55,7 @@ CHUNK_MAX_CHARS = 1200
 BATCH_SIZE = 256
 MAX_RETRIES = 3
 
-SUPPORTED_EXT = {".doc", ".docx"}
+SUPPORTED_EXT = {".doc", ".docx", ".pdf"}
 FILTER_NON_OFFICIAL_DOCS = True
 
 NON_OFFICIAL_PATTERNS = [
@@ -331,6 +338,68 @@ def read_docx(path: str) -> str:
         return ""
 
 
+def read_pdf(path: str) -> str:
+    """
+    Đọc PDF có text layer bằng pdfminer.six.
+
+    Lưu ý:
+    - PDF scan (ảnh) sẽ trả về chuỗi rỗng → bị bỏ qua như file lỗi
+    - Encoding tiếng Việt: pdfminer xử lý tốt UTF-8 và Windows-1258
+    - Toàn bộ trang được đọc (không giới hạn trang)
+    """
+    if not PDF_AVAILABLE:
+        log.error(
+            "pdfminer.six chưa cài. "
+            "Cài bằng: pip install pdfminer.six"
+        )
+        return ""
+
+    try:
+        # LAParams tối ưu cho văn bản pháp luật VN:
+        # - line_margin nhỏ hơn mặc định → không gộp dòng bị ngắt giữa chừng
+        # - char_margin lớn hơn mặc định → gộp ký tự trong cùng từ
+        laparams = LAParams(
+            line_margin=0.3,
+            char_margin=2.0,
+            word_margin=0.1,
+            boxes_flow=0.5,
+        )
+        text = pdfminer_extract(
+            path,
+            laparams=laparams,
+            codec="utf-8",
+        )
+
+        if not text or not text.strip():
+            log.warning(
+                f"   PDF không có text layer "
+                f"(có thể là scan): {os.path.basename(path)}"
+            )
+            return ""
+
+        # Dọn dẹp các ký tự lạ thường gặp trong PDF export
+        # - Form feed \x0c (page break) → newline
+        # - Soft hyphen \xad → bỏ
+        # - Zero-width space → bỏ
+        text = text.replace("\x0c", "\n")
+        text = text.replace("\xad", "")
+        text = text.replace("​", "")
+
+        # Chuẩn hóa nhiều dòng trắng liên tiếp
+        text = re.sub(r"\n{3,}", "\n\n", text)
+
+        log.info(
+            f"   PDF đọc OK → {len(text)} ký tự"
+        )
+        return text
+
+    except Exception as e:
+        log.error(
+            f"Lỗi đọc PDF {path}: {e}"
+        )
+        return ""
+
+
 def read_doc(path: str) -> str:
     """
     .doc Word 97-2003:
@@ -437,6 +506,9 @@ def read_file(path: str) -> str:
 
     if ext == ".doc":
         return read_doc(path)
+
+    if ext == ".pdf":
+        return read_pdf(path)
 
     return ""
 
@@ -1501,6 +1573,16 @@ def main():
         log.warning(
             "LibreOffice chưa cài "
             "→ file .doc sẽ bị bỏ qua."
+        )
+
+    # -------------------------------------------------------------------------
+    # Validate pdfminer
+    # -------------------------------------------------------------------------
+    if not PDF_AVAILABLE:
+        log.warning(
+            "pdfminer.six chưa cài "
+            "→ file .pdf sẽ bị bỏ qua. "
+            "Cài bằng: pip install pdfminer.six"
         )
 
     # -------------------------------------------------------------------------
