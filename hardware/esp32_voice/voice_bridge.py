@@ -49,8 +49,7 @@ def tts_text(text):
     # XTTS đọc phần nội dung, không đọc ký hiệu Markdown.
     text = re.sub(r'https?://\S+', '', text)
     text = re.sub(r'[*#`_]+', '', text)
-    for short, full in [('BHXH', 'bảo hiểm xã hội'), ('BHYT', 'bảo hiểm y tế'), ('BHTN', 'bảo hiểm thất nghiệp')]:
-        text = re.sub(r'\b' + short + r'\b', full, text, flags=re.IGNORECASE)
+    # Viết tắt đọc đầy đủ sau khi đọc số hiệu văn bản ("3668/QĐ-BHXH" là một mã).
     return normalize_speech(text.strip())
 
 

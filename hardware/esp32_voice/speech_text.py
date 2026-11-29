@@ -60,6 +60,45 @@ def _read_fraction(digits):
 
 
 MONTHS = {4: 'tư'}
+# Tên chữ cái khi đánh vần mã biểu mẫu (TK3-TS, C18-TS...).
+LETTERS = {'A': 'a', 'B': 'bê', 'C': 'xê', 'D': 'đê', 'Đ': 'đê', 'E': 'e', 'F': 'ép', 'G': 'giê',
+           'H': 'hát', 'I': 'i', 'J': 'gi', 'K': 'ca', 'L': 'e lờ', 'M': 'em mờ', 'N': 'en nờ',
+           'O': 'o', 'P': 'pê', 'Q': 'quy', 'R': 'e rờ', 'S': 'ét', 'T': 'tê', 'U': 'u', 'V': 'vê',
+           'W': 'vê kép', 'X': 'ích', 'Y': 'i dài', 'Z': 'dét'}
+# Tên riêng đọc theo cách người Việt hay nói, không đánh vần.
+SPOKEN_NAMES = (('HIV/AIDS', 'hát i vê, ết'), ('VssID', 'vê ét ét ai đi'), ('VNeID', 'vê nê ai đi'),
+                ('AIDS', 'ết'), ('HIV', 'hát i vê'))
+# Viết tắt đọc đầy đủ. Chat vẫn giữ chữ viết tắt.
+ABBREVIATIONS = (('NSDLĐ', 'người sử dụng lao động'), ('NLĐ', 'người lao động'),
+                 ('HĐLĐ', 'hợp đồng lao động'), ('UBND', 'ủy ban nhân dân'),
+                 ('CCCD', 'căn cước công dân'), ('CMND', 'chứng minh nhân dân'),
+                 ('KCB', 'khám chữa bệnh'), ('TNLĐ', 'tai nạn lao động'), ('BNN', 'bệnh nghề nghiệp'),
+                 ('VBHN', 'văn bản hợp nhất'), ('NĐ-CP', 'nghị định của Chính phủ'), ('QĐ', 'quyết định'))
+_CODE = re.compile(r'(?<![\w/-])(?=[A-ZĐ0-9-]*(?:[A-ZĐ]{2}|[A-ZĐ]\d|\d[A-ZĐ]))'
+                   r'[A-ZĐ0-9]+(?:-[A-ZĐ0-9]+)*(?![\w/-])')
+
+
+def _spell(match):
+    words = []
+    for run in re.findall(r'[A-ZĐ]+|\d+', match.group()):
+        if run[0].isdigit():
+            words.append(' '.join(DIGITS[int(d)] for d in run) if run.startswith('0') and len(run) > 1
+                         else read_number(int(run)))
+        else:
+            words.extend(LETTERS[letter] for letter in run)
+    return ' '.join(words)
+
+
+def speak_letters(text):
+    """Tên ứng dụng, bệnh, viết tắt và mã biểu mẫu: đổi sang lời đọc được."""
+    for written, spoken in SPOKEN_NAMES:
+        text = re.sub(r'(?<![\w/])' + re.escape(written) + r'(?![\w/])', spoken, text)
+    for short, full in (('BHXH', 'bảo hiểm xã hội'), ('BHYT', 'bảo hiểm y tế'),
+                        ('BHTN', 'bảo hiểm thất nghiệp')):
+        text = re.sub(r'\b' + short + r'\b', full, text, flags=re.IGNORECASE)
+    for short, full in ABBREVIATIONS:
+        text = re.sub(r'(?<![\w/-])' + re.escape(short) + r'(?![\w/-])', full, text)
+    return _CODE.sub(_spell, text)
 _START = r'(?<![\w.,/:-])'
 _YEAR = r'((?:19|20)\d{2})'
 _AGENCY = r'[A-ZĐ][A-ZĐa-z0-9]*(?:-[A-ZĐ][A-ZĐa-z0-9]*)*'
@@ -76,6 +115,13 @@ def _speak_date(match):
     spoken = f'{read_number(day)} tháng {_month(month)} năm {read_number(year)}'
     before = match.string[:match.start()]
     return spoken if re.search(r'ngày\s*$', before, re.IGNORECASE) else f'ngày {spoken}'
+
+
+def _speak_day_month(match):
+    day, month = int(match.group(2)), int(match.group(3))
+    if not (1 <= day <= 31 and 1 <= month <= 12):
+        return match.group()
+    return f'{match.group(1)} {read_number(day)} tháng {_month(month)}'
 
 
 def _speak_month_year(match):
@@ -126,18 +172,36 @@ def split_citation_lead(text):
     return _CITATION_LEAD.sub(lambda m: f'{m.group(1)}{m.group(2)}. {m.group(3).upper()}', text)
 
 
+# Nhãn khối dữ liệu nội bộ ("[DỮ KIỆN TÍNH SẴN THEO LUẬT]", "[BẢNG]") không phải lời để đọc.
+_LABEL = r'\[[A-ZĐ\u00C0-\u1EF9 ]{3,}\]'
+
+
+def _drop_labels(text):
+    text = re.sub(r'(^|[.?!]\s+)(?:Theo|Căn cứ)\s+' + _LABEL + r'\s*,\s*(\w)',
+                  lambda m: m.group(1) + m.group(2).upper(), text)
+    return re.sub(r'\s*' + _LABEL, '', text)
+
+
 def normalize_speech(text):
+    text = _drop_labels(text)
     text = split_citation_lead(text)
     # Nghỉ ngắn giữa số khoản/điều và nhãn dẫn chiếu kế tiếp.
-    text = re.sub(r'\b((?:khoản|điều|mục|chương)\s+\d+)\s+(?=(?:khoản|điều|luật)\b)',
+    text = re.sub(r'\b((?:khoản|điều|mục|chương)\s+\d+(?:\.\d+)*)\s+(?=(?:khoản|điều|luật)\b)',
                   r'\1, ', text, flags=re.IGNORECASE)
+    # Số mục con "khoản 5.2" đọc "khoản năm chấm hai".
+    text = re.sub(r'\b(khoản|mục|điểm|tiết|phần)\s+(\d+(?:\.\d+)+)(?![\w.]|\.\d)',
+                  lambda m: f"{m.group(1)} {' chấm '.join(read_number(int(p)) for p in m.group(2).split('.'))}",
+                  text, flags=re.IGNORECASE)
+    # Số hiệu viết bằng gạch ngang "188-2025-NĐ-CP" đọc như "188/2025/NĐ-CP".
+    text = re.sub(_START + r'(\d{1,4})-' + _YEAR + r'-(' + _AGENCY + r')(?![\w/])', r'\1/\2/\3', text)
     # Đọc cho người nghe (29/11/2026): ngày, số hiệu văn bản, ngoặc, số tiền "khoảng".
     text = re.sub(_START + r'(\d{1,2})/(\d{1,2})/' + _YEAR + r'(?![\w/])', _speak_date, text)
+    text = re.sub(r'\b(ngày)\s+(\d{1,2})/(\d{1,2})(?![\w/]|[.,]\d)', _speak_day_month, text, flags=re.IGNORECASE)
     text = re.sub(r'\b(tháng)\s+(\d{1,2})/' + _YEAR + r'(?![\w/])', _speak_month_year, text, flags=re.IGNORECASE)
     text = re.sub(_START + r'(\d{1,4})/' + _YEAR + r'(?:/' + _AGENCY + r')?(?![\w/])',
                   lambda m: f'{_doc_prefix(m)}{read_number(int(m.group(1)))} năm {read_number(int(m.group(2)))}', text)
-    text = re.sub(_START + r'(\d{1,4})/(?=[A-ZĐ]{2,})' + _AGENCY + r'(?![\w/])',
-                  lambda m: read_number(int(m.group(1))), text)
+    text = re.sub(_START + r'(\d{1,4})[/-](?=[A-ZĐ]{2,})' + _AGENCY + r'(?![\w/])',
+                  lambda m: f'{_doc_prefix(m)}{read_number(int(m.group(1)))}', text)
     text = re.sub(r'\s*,?\s*\(([^()]+)\)', _without_brackets, text)
     text = re.sub(r'(?<=[^\W\d]|%)/(tháng|năm|ngày|người|lần)\b', r' mỗi \1', text, flags=re.IGNORECASE)
     # Tổng đài 1900/1800 đọc từng chữ số, không đọc như số đếm (R1 29/11).
@@ -151,8 +215,14 @@ def normalize_speech(text):
     text = re.sub(start + r'(\d+)%', lambda m: f'{read_number(int(m.group(1)))} phần trăm', text)
     text = re.sub(start + r'\d{1,3}(?:\.\d{3})+(?![\w/:-]|[.,]\d)',
                   _grouped_number, text)
-    text = re.sub(start + r'0\d{1,2}(?=\s+(?:tháng|năm|tuổi|ngày|người|lần|giờ|con)\b)',
-                  lambda m: read_number(int(m.group())), text, flags=re.IGNORECASE)
+    # Khoảng số "15-20 năm" đọc "mười lăm đến hai mươi"; số 4 chữ số trở lên (điện thoại) giữ nguyên.
+    text = re.sub(start + r'(\d{1,3})\s?[-–]\s?(\d{1,3})(?![\w/:-]|[.,]\d)',
+                  lambda m: f'{read_number(int(m.group(1)))} đến {read_number(int(m.group(2)))}', text)
+    text = re.sub(start + r'(\d+),(\d{1,3})(?![\w/:-]|[.,]\d)',
+                  lambda m: f'{read_number(int(m.group(1)))} phẩy {_read_fraction(m.group(2))}', text)
+    # Số đếm viết kèm số 0 ("05 ngày", "từ 05 đến 14"); số điện thoại dài hơn không khớp.
+    text = re.sub(start + r'0\d{1,2}(?![\w/:-]|[.,]\d)', lambda m: read_number(int(m.group())), text)
+    text = re.sub(r'/1\s+(tháng|năm|ngày|người|lần)\b', r' mỗi \1', text, flags=re.IGNORECASE)
     # Chỉ số nguyên độc lập; giữ nguyên ngày, số thập phân, khoảng và mã văn bản.
     pattern = r'(?<![\w.,/:-])\d+(?![\w/:-]|\.\d|,\d)'
     def expand(match):
@@ -160,4 +230,4 @@ def normalize_speech(text):
         if len(value) > 12 or (len(value) > 1 and value.startswith('0')):
             return value
         return read_number(int(value))
-    return re.sub(pattern, expand, text)
+    return speak_letters(re.sub(pattern, expand, text))

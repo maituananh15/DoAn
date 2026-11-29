@@ -24,10 +24,11 @@ class SpeechTextTests(unittest.TestCase):
         for number, words in cases.items():
             self.assertEqual(read_number(number), words, number)
 
-    def test_ambiguous_decimals_and_ranges_are_not_partially_rewritten(self):
+    def test_decimals_and_ranges_are_read_whole(self):
+        # Người nghe không thấy chữ số: số thập phân và khoảng số đọc trọn, không đọc dở.
         from speech_text import normalize_speech
-        text='1,5 triệu; 15-20 năm.'
-        self.assertEqual(normalize_speech(text),text)
+        self.assertEqual(normalize_speech('1,5 triệu; 15-20 năm.'), 'một phẩy năm triệu; mười lăm đến hai mươi năm.')
+        self.assertEqual(normalize_speech('gọi 1900-9068'), 'gọi 1900-9068')
 
     def test_dates_and_document_numbers_are_spoken_for_listeners(self):
         # Người dùng 29/11: Emily chủ yếu nói cho người nghe; ngày và số hiệu văn bản phải đọc trọn, bỏ đuôi cơ quan.
@@ -119,3 +120,82 @@ class SpeechTextTests(unittest.TestCase):
         spoken=' '.join(speech_chunks('Quy định tại Khoản 3 Điều 3 Luật Bảo hiểm xã hội 2014.'))
         self.assertIn('Khoản ba, Điều ba, Luật',spoken)
         self.assertNotRegex(spoken,r'\d')
+
+
+class SpokenFormTests(unittest.TestCase):
+    """Chat giữ chữ viết; giọng nói phải đọc được mọi chữ (đo 29/11 trên 3.982 câu trả lời đã lưu)."""
+
+    def say(self, text):
+        from voice_bridge import tts_text
+        return tts_text(text)
+
+    def test_document_code_with_agency_abbreviation_reads_cleanly(self):
+        self.assertEqual(self.say('Theo Quyết định số 3668/QĐ-BHXH, khiếu nại'),
+                         'Theo Quyết định số ba nghìn sáu trăm sáu mươi tám. Khiếu nại')
+        self.assertEqual(self.say('Công văn số 144/BHXH-QLT-PTNTG.'), 'Công văn số một trăm bốn mươi tư.')
+
+    def test_document_number_with_hyphen_and_no_year_reads_cleanly(self):
+        self.assertEqual(self.say('Điều 1 Quyết định 3668-QĐ-BHXH.'),
+                         'Điều một Quyết định số ba nghìn sáu trăm sáu mươi tám.')
+
+    def test_internal_block_labels_are_not_read(self):
+        self.assertEqual(self.say('Theo [DỮ KIỆN TÍNH SẴN THEO LUẬT], người lao động đóng 8%.'),
+                         'Người lao động đóng tám phần trăm.')
+        self.assertEqual(self.say('Theo điểm g Mục [BẢNG SỐ LIỆU] Quyết định 595'),
+                         'Theo điểm g Mục Quyết định năm trăm chín mươi lăm')
+
+    def test_document_number_written_with_hyphens_reads_like_slashes(self):
+        self.assertEqual(self.say('Nghị định 188-2025-NĐ-CP.'),
+                         'Nghị định số một trăm tám mươi tám năm hai nghìn không trăm hai mươi lăm.')
+
+    def test_decimal_comma_is_read(self):
+        self.assertEqual(self.say('bằng 1,5 tháng, không quá 0,15 lần'),
+                         'bằng một phẩy năm tháng, không quá không phẩy mười lăm lần')
+
+    def test_sub_clause_number_is_read_with_cham(self):
+        self.assertEqual(self.say('Theo khoản 5.2 Điều 23'), 'Theo khoản năm chấm hai, Điều hai mươi ba')
+
+    def test_date_without_year_is_read(self):
+        self.assertEqual(self.say('nghỉ việc ngày 30/4 thì nộp đến hết ngày 30/7.'),
+                         'nghỉ việc ngày ba mươi tháng tư thì nộp đến hết ngày ba mươi tháng bảy.')
+
+    def test_zero_padded_count_is_read(self):
+        self.assertEqual(self.say('được nghỉ từ 05 đến 14 ngày'), 'được nghỉ từ năm đến mười bốn ngày')
+
+    def test_per_one_unit_is_read(self):
+        self.assertEqual(self.say('720 đồng/1 năm'), 'bảy trăm hai mươi đồng mỗi năm')
+
+    def test_app_and_disease_names_are_read_in_vietnamese(self):
+        self.assertEqual(self.say('ứng dụng VssID hoặc VNeID'), 'ứng dụng vê ét ét ai đi hoặc vê nê ai đi')
+        self.assertEqual(self.say('lao nặng, AIDS và HIV/AIDS'), 'lao nặng, ết và hát i vê, ết')
+
+    def test_form_codes_are_spelled(self):
+        self.assertEqual(self.say('kê khai Mẫu TK3-TS và mẫu C18-TS, 01D-HSB'),
+                         'kê khai Mẫu tê ca ba tê ét và mẫu xê mười tám tê ét, không một đê hát ét bê')
+
+    def test_common_abbreviations_are_expanded(self):
+        self.assertEqual(self.say('NLĐ và NSDLĐ ký HĐLĐ tại UBND, mang CCCD'),
+                         'người lao động và người sử dụng lao động ký hợp đồng lao động tại ủy ban nhân dân, mang căn cước công dân')
+
+    def test_stored_answers_leave_nothing_unreadable(self):
+        # Mọi câu trả lời trong bộ đo: không còn chữ số, chữ Latin viết hoa liền nhau hay ký hiệu.
+        import json, re
+        root = Path(__file__).resolve().parents[1]
+        answers = []
+        for path in sorted((root / 'kho').glob('*.json')):
+            data = json.loads(path.read_text(encoding='utf-8'))
+            stack = [data]
+            while stack:
+                item = stack.pop()
+                if isinstance(item, dict):
+                    for key, value in item.items():
+                        if key in ('answer', 'tra_loi') and isinstance(value, str):
+                            answers.append(value)
+                        else:
+                            stack.append(value)
+                elif isinstance(item, list):
+                    stack.extend(item)
+        self.assertGreaterEqual(len(answers), 5)
+        for answer in answers:
+            spoken = self.say(answer)
+            self.assertNotRegex(spoken, r'\d|[A-ZĐ][A-ZĐ]|[%/&=<>≥≤]|\w-\w', answer[:80])
