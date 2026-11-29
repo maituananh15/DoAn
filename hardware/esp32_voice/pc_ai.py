@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import logging
+import re
 import secrets
 import socket
 import threading
@@ -13,11 +14,13 @@ import time
 import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import numpy as np
 import requests
 from asr import recognize
+from asr_fix import fix_terms, spoken_numbers
 from backend_guard import DATABASE_DOWN_MESSAGE
 from voice_assets import select_assets
-from voice_bridge import speech_chunks
+from voice_bridge import speech_chunks, tts_text
 from persona import NAME, introduction, is_wake_phrase
 
 ROOT = Path(__file__).resolve().parent
@@ -25,6 +28,15 @@ MAX_BODY = 1_000_000
 AUDIO_CACHE_SIZE = 300
 # Câu đệm chỉ phát khi AI chậm; tạo sẵn một lần để phát ngay.
 FILLERS = ('Để mình tra cứu nhé.', 'Bạn chờ mình một chút nhé.', 'Mình đang tìm trong văn bản luật.')
+# XTTS hay đọc thêm một đuôi vô nghĩa sau câu ngắn (đo 29/11: 20/30 lần với câu 4-11 từ,
+# 0/15 lần với đoạn 24-27 từ). Câu hỏi lại cuối câu trả lời thường ngắn, nên đoạn ngắn
+# được ASR nghe lại; nghe thừa từ 2 từ trở lên thì cắt ở khoảng lặng trước đuôi.
+# Không cắt theo mốc thời gian từng từ của Whisper: mốc chữ cuối hay sớm, từng cắt mất chữ.
+LISTEN_BACK_MAX_WORDS = 16
+TAIL_WORDS = 2
+TTS_ATTEMPTS = 3
+SPEECH_RATE_S = (.6, .2)       # thời lượng câu sạch ≈ 0,6 giây + 0,2 giây mỗi tiếng
+TAIL_PAUSE_S = .07             # khoảng lặng ngắn nhất ngăn câu với đuôi thừa
 
 
 class BackendError(RuntimeError):
@@ -103,7 +115,7 @@ class PCAI:
 
     def transcribe(self, data):
         result = recognize(self.model, decode_wav(data))
-        return {'text': result.text, 'needs_repeat': result.needs_repeat,
+        return {'text': spoken_numbers(fix_terms(result.text)), 'needs_repeat': result.needs_repeat,
                 'avg_logprob': result.avg_logprob, 'no_speech_prob': result.no_speech_prob}
 
     def chat(self, text):
@@ -141,17 +153,85 @@ class PCAI:
             self._audio_cache.move_to_end(text)
             return cached
         self.check_voice()
+        pcm = clean = None
+        for attempt in range(TTS_ATTEMPTS):
+            try:
+                pcm = self._synthesize(text)
+            except requests.HTTPError:
+                # TTS trả 502 khi bộ lọc của nó bỏ cả hai bản tạo; tạo lại thường được.
+                if attempt == TTS_ATTEMPTS - 1 and pcm is None:
+                    raise
+                continue
+            pcm, clean = self._without_tail(text, pcm)
+            if clean:
+                break
+            logging.warning('TTS đọc thừa đuôi không cắt được, tạo lại')
+        audio = pcm_wav(pcm)
+        if clean:
+            # Không giữ bản còn đuôi thừa: lần sau tạo lại có thể sạch.
+            with self._cache_lock:
+                self._audio_cache[text] = audio
+                while len(self._audio_cache) > AUDIO_CACHE_SIZE:
+                    self._audio_cache.popitem(last=False)
+        return audio
+
+    def _synthesize(self, text):
         response = requests.post(self.tts_url, json={'text': text}, timeout=(5, 60))
         response.raise_for_status()
         if response.headers.get('Content-Type', '').split(';')[0] != 'application/octet-stream':
             raise ValueError('TTS trả sai định dạng âm thanh.')
-        audio = pcm_wav(response.content)
-        with self._cache_lock:
-            self._audio_cache[text] = audio
-            while len(self._audio_cache) > AUDIO_CACHE_SIZE:
-                self._audio_cache.popitem(last=False)
-        return audio
+        return response.content
 
+    def _heard(self, samples):
+        pcm16 = np.interp(np.arange(0, len(samples), 1.5), np.arange(len(samples)),
+                          samples).astype('<i2').tobytes()
+        return re.findall(r'\w+', recognize(self.model, pcm16).text.lower())
+
+    def _without_tail(self, text, pcm24):
+        """Trả (âm thanh, sạch). Đoạn dài không nghe lại; lỗi ASR thì giữ nguyên âm."""
+        expected = re.findall(r'\w+', tts_text(text).lower())
+        if len(expected) > LISTEN_BACK_MAX_WORDS:
+            return pcm24, True
+        try:
+            samples = np.frombuffer(pcm24, dtype='<i2').astype(np.float32)
+            if len(self._heard(samples)) - len(expected) < TAIL_WORDS:
+                return pcm24, True
+            # Đuôi thừa bắt đầu sau một khoảng lặng ở cuối câu thật.
+            earliest = .7 * (SPEECH_RATE_S[0] + SPEECH_RATE_S[1] * len(expected))
+            cut = next((start for start, end in _pauses(samples)
+                        if start >= earliest and end < len(samples) / 24000 - .05), None)
+            if cut is None:
+                return pcm24, False
+            trimmed = samples[:int((cut + .08) * 24000)].copy()
+            fade = min(len(trimmed), 480)
+            trimmed[-fade:] *= np.linspace(1, 0, fade)
+            heard = self._heard(trimmed)
+            if len(heard) - len(expected) >= TAIL_WORDS or heard[-1:] != expected[-1:]:
+                return pcm24, False
+            gap = np.zeros(int(.12 * 24000), dtype=np.float32)
+            return np.concatenate([trimmed, gap]).astype('<i2').tobytes(), True
+        except Exception as exc:
+            # Nghe lại chỉ để lọc đuôi thừa; lỗi ASR không được chặn câu trả lời.
+            logging.warning('Không nghe lại được TTS: %s', type(exc).__name__)
+            return pcm24, True
+
+
+def _pauses(samples, rate=24000, frame=240):
+    """Các khoảng (bắt đầu, kết thúc) giây có mức âm dưới 4% mức lớn nhất."""
+    count = len(samples) // frame
+    if not count:
+        return []
+    level = np.sqrt(np.mean(samples[:count * frame].reshape(count, frame) ** 2, axis=1))
+    quiet = level < level.max() * .04
+    found, start = [], None
+    for index, is_quiet in enumerate(list(quiet) + [False]):
+        if is_quiet and start is None:
+            start = index
+        elif not is_quiet and start is not None:
+            if (index - start) * frame / rate >= TAIL_PAUSE_S:
+                found.append((start * frame / rate, index * frame / rate))
+            start = None
+    return found
 
 def make_server(service, port=8877):
     class Handler(BaseHTTPRequestHandler):

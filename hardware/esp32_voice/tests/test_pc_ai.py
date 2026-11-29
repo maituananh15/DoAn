@@ -124,6 +124,94 @@ class PCValidationTests(unittest.TestCase):
         self.assertEqual(first,second)
         self.assertEqual(post.call_count,2)
 
+    # Âm giả 24 kHz: "tiếng" là sóng sin, "lặng" là 0. ASR giả nghe theo độ dài âm.
+    @staticmethod
+    def _audio(*parts):
+        import numpy as np
+        out=[]
+        for kind,seconds in parts:
+            n=int(24000*seconds)
+            out.append(np.sin(np.arange(n)*.2)*8000 if kind=='tiếng' else np.zeros(n))
+        return np.concatenate(out).astype('<i2').tobytes()
+
+    def _speak(self,text,audios,hear,service=None,calls=1):
+        """Gọi speak với TTS giả trả lần lượt `audios`; `hear(giây)` là chữ ASR nghe được."""
+        from unittest.mock import patch
+        from pc_ai import PCAI
+        from asr import Transcript
+        import requests
+        service=service or PCAI(object(),'correct-hash')
+        health=SimpleNamespace(raise_for_status=lambda:None,json=lambda:{'voice_sha256':'correct-hash'})
+        audios=list(audios); made=[]
+        def post(*a,**kw):
+            item=audios.pop(0); made.append(item)
+            if item is None:
+                def fail(): raise requests.HTTPError('502')
+                return SimpleNamespace(raise_for_status=fail,headers={},content=b'')
+            return SimpleNamespace(raise_for_status=lambda:None,headers={'Content-Type':'application/octet-stream'},content=item)
+        def recognize(model,pcm):
+            text=hear(len(pcm)/32000)
+            if isinstance(text,Exception): raise text
+            return Transcript(text,-.2,.01,False)
+        with patch('pc_ai.requests.get',return_value=health), patch('pc_ai.requests.post',side_effect=post), \
+             patch('pc_ai.recognize',side_effect=recognize) as asr:
+            results=[service.speak(text) for _ in range(calls)]
+        return results[-1],made,asr
+
+    @staticmethod
+    def _seconds(wav):
+        with wave.open(io.BytesIO(wav),'rb') as f: return f.getnframes()/24000
+
+    def test_babbling_tail_after_a_pause_is_cut_off(self):
+        # XTTS hay đọc thêm đuôi vô nghĩa sau câu ngắn; người nghe robot nghe thấy cả đuôi đó.
+        tail=self._audio(('tiếng',1.2),('lặng',.25),('tiếng',1.0))
+        hear=lambda s: 'bạn bao nhiêu tuổi nghỉ sức' if s>1.6 else 'bạn bao nhiêu tuổi'
+        audio,made,asr=self._speak('Bạn bao nhiêu tuổi?',[tail],hear)
+        self.assertEqual(len(made),1)
+        self.assertTrue(1.2<self._seconds(audio)<1.6,self._seconds(audio))
+
+    def test_tail_without_a_pause_is_regenerated(self):
+        stuck=self._audio(('tiếng',2.4)); clean=self._audio(('tiếng',1.2))
+        hear=lambda s: 'bạn bao nhiêu tuổi nghỉ sức' if s>1.6 else 'bạn bao nhiêu tuổi'
+        audio,made,asr=self._speak('Bạn bao nhiêu tuổi?',[stuck,clean],hear)
+        self.assertEqual(len(made),2)
+        self.assertAlmostEqual(self._seconds(audio),1.2,places=2)
+
+    def test_cut_that_loses_the_last_word_is_not_used(self):
+        cut_early=self._audio(('tiếng',1.2),('lặng',.25),('tiếng',1.0)); clean=self._audio(('tiếng',1.3))
+        hear=lambda s: {True:'bạn bao nhiêu tuổi nghỉ sức'}.get(s>1.6) or ('bạn bao nhiêu tuổi' if abs(s-1.3)<.01 else 'bạn bao nhiêu')
+        audio,made,asr=self._speak('Bạn bao nhiêu tuổi?',[cut_early,clean],hear)
+        self.assertEqual(len(made),2)
+        self.assertAlmostEqual(self._seconds(audio),1.3,places=2)
+
+    def test_one_extra_heard_word_is_not_a_tail(self):
+        audio,made,asr=self._speak('Bạn bao nhiêu tuổi?',[self._audio(('tiếng',1.5))],lambda s:'bạn bao nhiêu tuổi à')
+        self.assertEqual(len(made),1)
+        self.assertAlmostEqual(self._seconds(audio),1.5,places=2)
+
+    def test_long_speech_is_not_listened_back(self):
+        text=' '.join(['bảo hiểm xã hội']*5)+'.'
+        audio,made,asr=self._speak(text,[self._audio(('tiếng',4))],lambda s:'')
+        self.assertEqual(len(made),1)
+        asr.assert_not_called()
+
+    def test_audio_still_tailed_after_three_tries_is_spoken_but_not_cached(self):
+        stuck=self._audio(('tiếng',2.4))
+        hear=lambda s:'bạn bao nhiêu tuổi nghỉ sức'
+        audio,made,asr=self._speak('Bạn bao nhiêu tuổi?',[stuck]*6,hear,calls=2)
+        self.assertEqual(len(made),6)
+        self.assertAlmostEqual(self._seconds(audio),2.4,places=2)
+
+    def test_listen_back_failure_keeps_the_audio(self):
+        audio,made,asr=self._speak('Bạn bao nhiêu tuổi?',[self._audio(('tiếng',1.5))],lambda s:RuntimeError('ASR bận'))
+        self.assertEqual(len(made),1)
+        self.assertAlmostEqual(self._seconds(audio),1.5,places=2)
+
+    def test_tts_server_error_is_tried_again(self):
+        audio,made,asr=self._speak('Bạn bao nhiêu tuổi?',[None,self._audio(('tiếng',1.3))],lambda s:'bạn bao nhiêu tuổi')
+        self.assertEqual(len(made),2)
+        self.assertAlmostEqual(self._seconds(audio),1.3,places=2)
+
     def test_only_valid_bounded_mono_16k_audio_is_accepted(self):
         from pc_ai import decode_wav
         self.assertEqual(len(decode_wav(wav_bytes())),3200)
