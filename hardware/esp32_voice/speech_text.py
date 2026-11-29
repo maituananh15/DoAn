@@ -93,6 +93,8 @@ def speak_letters(text):
     """Tên ứng dụng, bệnh, viết tắt và mã biểu mẫu: đổi sang lời đọc được."""
     for written, spoken in SPOKEN_NAMES:
         text = re.sub(r'(?<![\w/])' + re.escape(written) + r'(?![\w/])', spoken, text)
+    # "CMND/CCCD", "BHXH/BHYT": đọc "hoặc" giữa hai chữ viết tắt.
+    text = re.sub(r'(?<![\w/-])([A-ZĐ]{2,})/(?=[A-ZĐ]{2,}(?![\w/-]))', r'\1 hoặc ', text)
     for short, full in (('BHXH', 'bảo hiểm xã hội'), ('BHYT', 'bảo hiểm y tế'),
                         ('BHTN', 'bảo hiểm thất nghiệp')):
         text = re.sub(r'\b' + short + r'\b', full, text, flags=re.IGNORECASE)
@@ -102,6 +104,25 @@ def speak_letters(text):
 _START = r'(?<![\w.,/:-])'
 _YEAR = r'((?:19|20)\d{2})'
 _AGENCY = r'[A-ZĐ][A-ZĐa-z0-9]*(?:-[A-ZĐ][A-ZĐa-z0-9]*)*'
+
+
+_ROMAN = {'I': 1, 'V': 5, 'X': 10, 'L': 50}
+
+
+def _roman(numeral):
+    values = [_ROMAN[c] for c in numeral]
+    return sum(-v if i + 1 < len(values) and v < values[i + 1] else v for i, v in enumerate(values))
+
+
+def _speak_roman(match):
+    return f'{match.group(1)} {read_number(_roman(match.group(2)))}'
+
+
+def _speak_range_day(match):
+    day, month = int(match.group(2)), int(match.group(3))
+    if not (1 <= day <= 31 and 1 <= month <= 12):
+        return match.group()
+    return f'{match.group(1)}ngày {read_number(day)} tháng {_month(month)}'
 
 
 def _month(n):
@@ -188,15 +209,25 @@ def normalize_speech(text):
     # Nghỉ ngắn giữa số khoản/điều và nhãn dẫn chiếu kế tiếp.
     text = re.sub(r'\b((?:khoản|điều|mục|chương)\s+\d+(?:\.\d+)*)\s+(?=(?:khoản|điều|luật)\b)',
                   r'\1, ', text, flags=re.IGNORECASE)
+    # "Chương II", "vùng IV": số La Mã đọc thành số, không đánh vần chữ cái.
+    text = re.sub(r'\b(chương|mục|phần|phụ lục|vùng|khu vực)\s+([IVXL]+)(?![\w/-])', _speak_roman, text,
+                  flags=re.IGNORECASE)
     # Số mục con "khoản 5.2" đọc "khoản năm chấm hai".
     text = re.sub(r'\b(khoản|mục|điểm|tiết|phần)\s+(\d+(?:\.\d+)+)(?![\w.]|\.\d)',
                   lambda m: f"{m.group(1)} {' chấm '.join(read_number(int(p)) for p in m.group(2).split('.'))}",
                   text, flags=re.IGNORECASE)
     # Số hiệu viết bằng gạch ngang "188-2025-NĐ-CP" đọc như "188/2025/NĐ-CP".
     text = re.sub(_START + r'(\d{1,4})-' + _YEAR + r'-(' + _AGENCY + r')(?![\w/])', r'\1/\2/\3', text)
+    text = re.sub(r'\b((?:nghị định|thông tư|quyết định|nghị quyết|luật)\s+(?:số\s+)?)(\d{1,4})-' + _YEAR
+                  + r'(?![\w/-]|[.,]\d)', r'\1\2/\3', text, flags=re.IGNORECASE)
     # Đọc cho người nghe (29/11/2026): ngày, số hiệu văn bản, ngoặc, số tiền "khoảng".
     text = re.sub(_START + r'(\d{1,2})/(\d{1,2})/' + _YEAR + r'(?![\w/])', _speak_date, text)
     text = re.sub(r'\b(ngày)\s+(\d{1,2})/(\d{1,2})(?![\w/]|[.,]\d)', _speak_day_month, text, flags=re.IGNORECASE)
+    # "Từ 1/7 đến 31/12", "ngày 30/4 và 1/5": ngày tháng trong khoảng; phân số "từ 1/2 mức" giữ nguyên.
+    text = re.sub(r'\b(từ\s+)(\d{1,2})/(\d{1,2})(?=\s+(?:đến|tới)\s+(?:ngày\b|\d{1,2}/\d{1,2}(?![\d/]|[.,]\d)))',
+                  _speak_range_day, text, flags=re.IGNORECASE)
+    text = re.sub(r'(\btháng\s+[^\W\d]+(?:\s+[^\W\d]+)?\s+(?:đến|tới|và|hoặc)\s+)(\d{1,2})/(\d{1,2})(?![\w/]|[.,]\d)',
+                  _speak_range_day, text, flags=re.IGNORECASE)
     text = re.sub(r'\b(tháng)\s+(\d{1,2})/' + _YEAR + r'(?![\w/])', _speak_month_year, text, flags=re.IGNORECASE)
     text = re.sub(_START + r'(\d{1,4})/' + _YEAR + r'(?:/' + _AGENCY + r')?(?![\w/])',
                   lambda m: f'{_doc_prefix(m)}{read_number(int(m.group(1)))} năm {read_number(int(m.group(2)))}', text)
@@ -215,6 +246,8 @@ def normalize_speech(text):
     text = re.sub(start + r'(\d+)%', lambda m: f'{read_number(int(m.group(1)))} phần trăm', text)
     text = re.sub(start + r'\d{1,3}(?:\.\d{3})+(?![\w/:-]|[.,]\d)',
                   _grouped_number, text)
+    text = re.sub(start + _YEAR + r'\s?[-–]\s?' + _YEAR + r'(?![\w/:-]|[.,]\d)',
+                  lambda m: f'{read_number(int(m.group(1)))} đến {read_number(int(m.group(2)))}', text)
     # Khoảng số "15-20 năm" đọc "mười lăm đến hai mươi"; số 4 chữ số trở lên (điện thoại) giữ nguyên.
     text = re.sub(start + r'(\d{1,3})\s?[-–]\s?(\d{1,3})(?![\w/:-]|[.,]\d)',
                   lambda m: f'{read_number(int(m.group(1)))} đến {read_number(int(m.group(2)))}', text)

@@ -101,6 +101,34 @@ class SpokenNumberTests(unittest.TestCase):
             with self.subTest(spoken=spoken):
                 self.assertEqual(self.digits(spoken), written)
 
+    def test_unit_after_number_is_not_read_as_five(self):
+        # "năm" ngay sau một số là đơn vị năm, không phải chữ số 5 (rà soát 29/11).
+        cases = {
+            'tôi đóng hai năm năm tháng': 'tôi đóng 2 năm 5 tháng',
+            'mười năm năm tháng': '10 năm 5 tháng',
+            'đóng hai mươi năm năm tháng thì được bao nhiêu': 'đóng 20 năm 5 tháng thì được bao nhiêu',
+        }
+        for spoken, written in cases.items():
+            with self.subTest(spoken=spoken):
+                self.assertEqual(self.digits(spoken), written)
+
+    def test_colloquial_tail_after_million(self):
+        cases = {
+            'lương tám triệu tư': 'lương 8,4 triệu',
+            'lương năm triệu mốt thì được bao nhiêu': 'lương 5,1 triệu thì được bao nhiêu',
+            'lương bảy triệu năm': 'lương 7,5 triệu',
+            'lương bảy triệu năm thì đóng bao nhiêu': 'lương 7,5 triệu thì đóng bao nhiêu',
+            # "năm nay" không phải phần lẻ của lương.
+            'lương mười triệu năm nay': 'lương 10 triệu năm nay',
+        }
+        for spoken, written in cases.items():
+            with self.subTest(spoken=spoken):
+                self.assertEqual(self.digits(spoken), written)
+
+    def test_years_with_zero_hundreds(self):
+        self.assertEqual(self.digits('từ năm hai nghìn không trăm linh tám'), 'từ năm 2008')
+        self.assertEqual(self.digits('đóng từ hai nghìn lẻ năm'), 'đóng từ 2005')
+
     def test_words_that_are_not_numbers_stay(self):
         for text in ('bảo hiểm xã hội một lần', 'năm nay tôi nghỉ việc', 'tháng tư năm nay', 'có không',
                      'con thứ hai', 'một mình tôi nuôi con', 'hai vợ chồng', 'năm ngoái', 'mấy năm',

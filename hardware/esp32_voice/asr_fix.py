@@ -47,6 +47,8 @@ _STRUCTURE = {'mười', 'mươi', 'trăm', *_SCALES}
 # Một chữ số đứng riêng chỉ là số khi đi trước đơn vị: "bốn năm", "năm tuổi"; "một lần", "con thứ hai" giữ chữ.
 _UNITS = {'năm', 'tháng', 'tuổi', 'ngày', 'tuần', 'giờ', 'đồng', 'phần', *_SCALES}
 _AFTER_TENS = {'lăm', 'mốt', 'tư'}
+# "bảy triệu năm" chỉ là 7,5 triệu khi hết câu hoặc nói tiếp ngay; "mười triệu năm nay" thì không.
+_TAIL_END = {'', 'thì', 'là', 'mà', 'được', 'đóng'}
 
 
 def _parse_number(words, start):
@@ -62,7 +64,11 @@ def _parse_number(words, start):
         word = words[end]
         following = words[end + 1] if end + 1 < len(words) else ''
         previous = words[end - 1] if end > start else ''
-        if word in _AFTER_TENS and after_tens and last is None:
+        if (previous in _SCALES and last is None and not group and following not in _STRUCTURE
+                and (word in _AFTER_TENS or word == 'lăm' or (word == 'năm' and following in _TAIL_END))):
+            # "tám triệu tư", "năm triệu mốt", "bảy triệu năm": phần lẻ sau triệu, bỏ đơn vị cuối.
+            last = _DIGITS[word]
+        elif word in _AFTER_TENS and after_tens and last is None:
             group += _DIGITS[word]
             after_tens = False
         elif word in _DIGITS and word not in ('lăm', 'mốt') and last is None:
@@ -94,7 +100,7 @@ def _parse_number(words, start):
             last = None
             after_tens = False
             structure = True
-        elif word in ('lẻ', 'linh') and group and following in _DIGITS:
+        elif word in ('lẻ', 'linh') and (group or total) and following in _DIGITS:
             pass
         elif word in _SCALES and (group or last is not None):
             total += (group + (last or 0)) * _SCALES[word]
@@ -162,4 +168,8 @@ def spoken_numbers(text):
         tail = tokens[end - 1][len(cores[end - 1]):]
         out.append(_format(value, as_million) + tail)
         index = end
+        # "hai năm năm tháng": đơn vị ngay sau số giữ nguyên chữ, không đọc lại thành số 5.
+        if not tail and end < stop and cores[end] in _UNITS:
+            out.append(tokens[end])
+            index = end + 1
     return re.sub(r'(\d) phần trăm\b', r'\1%', ' '.join(out))

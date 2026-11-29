@@ -122,6 +122,39 @@ class SpeechTextTests(unittest.TestCase):
         self.assertNotRegex(spoken,r'\d')
 
 
+    def test_roman_numerals_after_section_names_are_numbers(self):
+        # Rà soát 29/11: "Chương II" bị đánh vần "i i"; vùng lương tối thiểu I-IV hay gặp ở trợ cấp thất nghiệp.
+        from speech_text import normalize_speech
+        self.assertEqual(normalize_speech('Theo Chương II của luật'), 'Theo Chương hai của luật')
+        self.assertEqual(normalize_speech('Chương V Luật'), 'Chương năm Luật')
+        self.assertEqual(normalize_speech('lương tối thiểu vùng I và vùng IV'),
+                         'lương tối thiểu vùng một và vùng bốn')
+        self.assertEqual(normalize_speech('Phụ lục III'), 'Phụ lục ba')
+
+    def test_hyphenated_document_number_without_agency(self):
+        # Gặp trong câu trả lời đã lưu: "Nghị định 176-2025." bị đọc lẫn chữ số.
+        from speech_text import normalize_speech
+        self.assertEqual(normalize_speech('nêu tại Nghị định 176-2025.'),
+                         'nêu tại Nghị định số một trăm bảy mươi sáu năm hai nghìn không trăm hai mươi lăm.')
+        # Khoảng năm đọc "đến", không phải số hiệu văn bản.
+        self.assertEqual(normalize_speech('giai đoạn 2021-2025'),
+                         'giai đoạn hai nghìn không trăm hai mươi mốt đến hai nghìn không trăm hai mươi lăm')
+
+    def test_slash_between_abbreviations_is_spoken(self):
+        from speech_text import normalize_speech
+        self.assertEqual(normalize_speech('mang CMND/CCCD'), 'mang chứng minh nhân dân hoặc căn cước công dân')
+        self.assertEqual(normalize_speech('đóng BHXH/BHYT'), 'đóng bảo hiểm xã hội hoặc bảo hiểm y tế')
+
+    def test_day_month_in_date_ranges(self):
+        from speech_text import normalize_speech
+        self.assertEqual(normalize_speech('Ngày 30/4 và 1/5 nghỉ'), 'Ngày ba mươi tháng tư và ngày một tháng năm nghỉ')
+        self.assertEqual(normalize_speech('Từ 1/7 đến 31/12/2025'),
+                         'Từ ngày một tháng bảy đến ngày ba mươi mốt tháng mười hai năm hai nghìn không trăm hai mươi lăm')
+        self.assertEqual(normalize_speech('từ 1/7 đến 31/12'), 'từ ngày một tháng bảy đến ngày ba mươi mốt tháng mười hai')
+        # Phân số giữ nguyên nghĩa phân số.
+        self.assertNotIn('tháng', normalize_speech('từ 1/2 mức lương cơ sở'))
+
+
 class SpokenFormTests(unittest.TestCase):
     """Chat giữ chữ viết; giọng nói phải đọc được mọi chữ (đo 29/11 trên 3.982 câu trả lời đã lưu)."""
 

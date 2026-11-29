@@ -84,6 +84,10 @@ Nếu tạo lại lần nữa, giữ `-p 127.0.0.1:6333:6333`.
   - Thử một lượt hỏi qua dịch vụ thật ("nữ 52 tuổi, đóng 20 năm, khi nào nghỉ hưu"): câu đệm ở giây 5,1,
     đoạn trả lời đầu ở giây 8,4, bảy đoạn nối nhau hở 0–0,2 giây, lịch sử ghi một bản, xong thì mở mic.
   - Robot cắm USB, không loa: gateway nhận lại kết nối robot qua tunnel sau khi khởi động lại.
+  - 23:51, sau rà soát: khởi động lại `emily-tts`, `emily-ai` với bản sửa đổi số khi nghe ("hai năm năm tháng",
+    "tám triệu tư", "hai nghìn linh tám") và cách đọc "Chương II", "CMND/CCCD", "từ 1/7 đến 31/12",
+    "Nghị định 176-2025", "2021-2025". Thử nói rồi nghe lại qua dịch vụ thật: ra "2 năm 5 tháng", "8,4 triệu".
+    Test giọng nói 943 + 88 OK, web 72 OK, triển khai 11 OK.
   - Commit trên máy, chưa push.
 
 ## Kết quả thử khởi động lại máy
