@@ -1,6 +1,7 @@
 """Conversation state machine; the thread calling tick owns all transitions."""
 import struct
 import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from queue import Empty, Queue
@@ -50,7 +51,10 @@ class Conversation:
         self._prompt_job = None
         self._ai_job = None
         self._ai_future = None
-        self._ready = None
+        # Các đoạn câu trả lời đã đọc xong, chờ phát: (sau khi phát, âm thanh, bản ghi lịch sử).
+        self._parts = deque()
+        # Đã phát đoạn đầu: hết hạn 40 giây và không phát câu đệm nữa.
+        self._streaming = False
         self._wake_audio = bytearray()
         self._frames = bytearray()
         self._utterance = bytearray()
@@ -197,10 +201,17 @@ class Conversation:
         if after == 'goodbye':
             self._go_idle()
         elif after == 'filler':
-            if self._ready is not None:
+            if self._parts:
                 self._deliver_answer()
             else:
                 self._state_changed('thinking')
+        elif after == 'more':
+            if self._parts:
+                self._deliver_answer()
+            elif self._ai_job is None:
+                # Đoạn sau lỗi: dừng sau đoạn vừa đọc, nghe câu hỏi tiếp.
+                self._listen(10)
+            # Còn lại: đoạn sau đang tạo; giữ mic tắt, phát ngay khi có.
         else:
             self._listen(20 if after in ('greeting', 'repeat') else 10)
 
@@ -217,32 +228,32 @@ class Conversation:
         self._state_changed('thinking')
         self._thinking_since = self.clock()
         self._filler_requested = False
-        self._ready = None
-        self._ai_job = self._new_job()
-        self._ai_future = self._submit(self._executor, 'answer', self._ai_job,
-                                      self._answer, pcm)
+        self._parts.clear()
+        self._streaming = False
+        self._ai_job = job = self._new_job()
+        self._ai_future = self._submit(self._executor, 'answer', job, self._answer, pcm, job)
 
-    def _answer(self, pcm):
+    def _answer(self, pcm, job):
         transcript = self.ai.transcribe(pcm)
         text = transcript.get('text', '').strip()
         if transcript.get('needs_repeat') or not text:
             return ('repeat', self.ai.tts(REPEAT), None)
         reply = self.ai.chat(text)
         chunks = reply.get('chunks') or [reply['answer']]
-        # R3 (29/11): firmware ngắt kết nối khi âm thanh quá 60 giây; giữ trọn các đoạn đầu còn vừa.
-        audio = b''
-        for chunk in chunks:
-            piece = self.ai.tts(chunk)
-            if audio and len(audio) + len(piece) > MAX_SAY_BYTES:
-                break
-            audio += piece[:MAX_SAY_BYTES]
         record = {'question': reply.get('question', text),
                   'answer': reply['answer'], 'sources': reply.get('sources', [])}
-        return ('answer', audio, record)
+        # Phát dần: đọc xong đoạn nào gửi đoạn đó, đoạn sau tạo trong lúc robot đang nói.
+        # Mỗi đoạn là một lần phát; firmware giới hạn 60 giây cho mỗi lần.
+        for chunk in chunks[:-1]:
+            if job != self._ai_job:
+                return None
+            self._results.put(('part', job, ('more', self.ai.tts(chunk)[:MAX_SAY_BYTES], record),
+                               None, self.clock()))
+            record = None
+        return ('answer', self.ai.tts(chunks[-1])[:MAX_SAY_BYTES], record)
 
     def _deliver_answer(self):
-        after, pcm, record = self._ready
-        self._ready = None
+        after, pcm, record = self._parts.popleft()
         if record is not None:
             self.history.append({**record, 'device_id': self.device_id,
                                  'time': datetime.now().astimezone().isoformat(),
@@ -256,13 +267,14 @@ class Conversation:
         if self._ai_future is not None:
             self._ai_future.cancel()
             self._ai_future = None
-        self._ready = None
+        self._parts.clear()
+        self._streaming = False
         if self._playing is not None:
             self._emit(('cancel', self._playing[0]))
             self._playing = None
 
     def _check_time(self, now):
-        if self._ai_job is not None:
+        if self._ai_job is not None and not self._streaming:
             elapsed = now - self._thinking_since
             if elapsed >= AI_TIMEOUT_S - 1e-9:
                 self._cancel_ai()
@@ -301,20 +313,27 @@ class Conversation:
         elif kind == 'filler' and error is not None and job == self._ai_job:
             # Câu đệm chỉ là phụ: lỗi thì bỏ qua, câu trả lời vẫn chạy tiếp.
             pass
-        elif kind in ('answer', 'filler') and job == self._ai_job:
+        elif kind in ('answer', 'part', 'filler') and job == self._ai_job:
             # Judge the worker's finish time, even if tick itself was delayed.
-            if completed_at - self._thinking_since >= AI_TIMEOUT_S - 1e-9:
+            if not self._streaming and completed_at - self._thinking_since >= AI_TIMEOUT_S - 1e-9:
                 self._cancel_ai()
                 self._prompt(TIMEOUT, 'timeout')
+            elif error is not None and self._streaming:
+                # Robot đang đọc câu trả lời: không chen câu báo lỗi, dừng sau đoạn đang đọc.
+                self._ai_job = self._ai_future = None
+                if self._playing is None:
+                    self._listen(10)
             elif error is not None:
                 self._cancel_ai()
                 self._prompt(ERROR, 'error')
             elif kind == 'filler':
-                if result is not None:
+                if result is not None and not self._streaming:
                     self._say(result, 'filler')
-            else:
-                self._ai_job = None
-                self._ai_future = None
-                self._ready = result
+            elif result is not None:
+                if kind == 'answer':
+                    self._ai_job = None
+                    self._ai_future = None
+                self._streaming = True
+                self._parts.append(result)
                 if self._playing is None:
                     self._deliver_answer()

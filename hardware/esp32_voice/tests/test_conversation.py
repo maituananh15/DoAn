@@ -189,7 +189,9 @@ class ConversationTests(unittest.TestCase):
     def answer(self):
         actions = self.question()
         self.assertEqual(actions[:2], [('mic', False), ('state', 'thinking')])
-        return self.say(actions, spoken('Phan mot.') + spoken('Phan hai.'))
+        # Câu trả lời phát từng đoạn: đoạn đầu ngay, đoạn sau khi robot báo đọc xong đoạn trước.
+        first = self.say(actions, spoken('Phan mot.'))
+        return self.say(self.done(first), spoken('Phan hai.'))
 
     def test_wake_then_greet_then_listen(self):
         turn = self.listen()
@@ -203,7 +205,7 @@ class ConversationTests(unittest.TestCase):
         before = datetime.now().astimezone()
         turn = self.answer()
         after = datetime.now().astimezone()
-        self.assertEqual(turn, 2)
+        self.assertEqual(turn, 3)  # lời chào, đoạn một, đoạn hai
         self.assertEqual(self.ai.chats, ['Hoi BHXH'])
         self.assertEqual(self.ai.transcribed, [pcm(1000, 100) + pcm(0, 50)])
         record = dict(self.history[0])
@@ -246,7 +248,7 @@ class ConversationTests(unittest.TestCase):
         self.executor.finish()
         self.assertEqual(self.tick(1), [])
         self.assertEqual(self.history, [])
-        answer = self.say(self.done(filler), spoken('Phan mot.') + spoken('Phan hai.'))
+        answer = self.say(self.done(filler), spoken('Phan mot.'))
         self.assertGreater(answer, filler)
         self.assertEqual(self.ai.filler_calls, 1)
         self.assertEqual(len(self.history), 1)
@@ -259,7 +261,7 @@ class ConversationTests(unittest.TestCase):
         self.assertFalse(any(a[0] == 'say' for a in actions), actions)
         self.assertEqual(self.ai.filler_calls, 1)
         self.executor.finish()
-        self.say(self.tick(1), spoken('Phan mot.') + spoken('Phan hai.'))
+        self.say(self.tick(1), spoken('Phan mot.'))
         self.assertEqual(len(self.history), 1)
 
     def test_goodbye_tts_failure_goes_idle(self):
@@ -278,7 +280,7 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(self.done(filler), [('state', 'thinking')])
         self.assertEqual(self.tick(1), [])
         self.executor.finish()
-        self.say(self.tick(), spoken('Phan mot.') + spoken('Phan hai.'))
+        self.say(self.tick(), spoken('Phan mot.'))
         self.assertEqual(self.ai.filler_calls, 1)
 
     def test_missing_filler_is_not_retried(self):
@@ -297,18 +299,20 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(self.tick(20), [])
         self.executor.finish()
         self.assertEqual(self.tick(), [])
-        self.say(self.done(filler), spoken('Phan mot.') + spoken('Phan hai.'))
+        self.say(self.done(filler), spoken('Phan mot.'))
         self.assertEqual(len(self.history), 1)
         self.assertNotIn(TIMEOUT, self.ai.tts_texts)
 
     def test_answer_audio_kept_within_robot_limit(self):
-        # R3 (29/11): firmware từ chối và ngắt kết nối khi âm thanh quá 60 giây (24000 Hz, 16 bit); giữ trọn các đoạn
-        # đầu còn vừa, bỏ đoạn sau thay vì làm robot mất kết nối.
+        # Firmware từ chối và ngắt kết nối khi một lần phát quá 60 giây (24000 Hz, 16 bit). Câu trả lời phát từng
+        # đoạn nên mỗi lần phát được cắt theo giới hạn, các đoạn sau vẫn được đọc.
         import conversation
         self.assertEqual(conversation.MAX_SAY_BYTES, 24000 * 2 * 60)
-        with unittest.mock.patch.object(conversation, 'MAX_SAY_BYTES', len(spoken('Phan mot.')) + 2):
+        limit = len(spoken('Phan mot.')) - 2
+        with unittest.mock.patch.object(conversation, 'MAX_SAY_BYTES', limit):
             self.listen()
-            self.say(self.question(), spoken('Phan mot.'))
+            first = self.say(self.question(), spoken('Phan mot.')[:limit])
+            self.say(self.done(first), spoken('Phan hai.')[:limit])
         self.assertEqual(self.history[-1]['answer'], 'Phan mot. Phan hai.')
 
     def test_late_answer_dropped(self):
@@ -337,7 +341,7 @@ class ConversationTests(unittest.TestCase):
         self.slow_question()
         self.clock.advance(AI_TIMEOUT_S - 1)
         self.executor.finish()
-        self.say(self.tick(2), spoken('Phan mot.') + spoken('Phan hai.'))
+        self.say(self.tick(2), spoken('Phan mot.'))
         self.assertEqual(len(self.history), 1)
         self.assertNotIn(TIMEOUT, self.ai.tts_texts)
 
@@ -354,7 +358,7 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(self.tick(5), [])
         self.executor.hold = False
         self.executor.finish(0)
-        self.say(self.tick(), spoken('Phan mot.') + spoken('Phan hai.'))
+        self.say(self.tick(), spoken('Phan mot.'))
         self.executor.finish(0)
         self.assertEqual(self.tick(), [])
 
@@ -464,14 +468,14 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(self.tick(1), [])
         self.assertEqual(self.ai.transcribed, [])
         self.feed(pcm(501))
-        self.say(self.tick(1), spoken('Phan mot.') + spoken('Phan hai.'))
+        self.say(self.tick(1), spoken('Phan mot.'))
 
     def test_split_pcm_frames_preserve_samples(self):
         self.listen()
         voice = pcm(-1000)
         for fragment in (voice[:1], voice[1:317], voice[317:]):
             self.feed(fragment, 0)
-        self.say(self.feed(pcm(0, 50), 1), spoken('Phan mot.') + spoken('Phan hai.'))
+        self.say(self.feed(pcm(0, 50), 1), spoken('Phan mot.'))
         self.assertEqual(self.ai.transcribed, [voice + pcm(0, 50)])
 
     def test_short_silence_does_not_end_question(self):
@@ -480,12 +484,12 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(self.feed(pcm(0, 49), 0.98), [])
         self.feed(pcm(1000))
         self.assertEqual(self.tick(0.99), [])
-        self.say(self.tick(0.01), spoken('Phan mot.') + spoken('Phan hai.'))
+        self.say(self.tick(0.01), spoken('Phan mot.'))
 
     def test_long_speech_is_cut_at_fifteen_seconds(self):
         self.listen()
         self.assertEqual(self.feed(pcm(1000, 749), 14.98), [])
-        self.say(self.feed(pcm(1000)), spoken('Phan mot.') + spoken('Phan hai.'))
+        self.say(self.feed(pcm(1000)), spoken('Phan mot.'))
         self.assertEqual(len(self.ai.transcribed[0]), 16000 * 2 * 15)
 
     def test_default_workers_do_not_block_filler_or_timeout(self):
@@ -528,6 +532,86 @@ class ConversationTests(unittest.TestCase):
         self.done(timeout)
         release.set()
         self.assertEqual(self.history, [])
+
+    # Robot phát đoạn đầu ngay, các đoạn sau tạo trong lúc đang nói (29/11: chờ 8–10 giây mới nói).
+
+    def test_answer_is_spoken_chunk_by_chunk(self):
+        self.listen()
+        first = self.say(self.question(), spoken('Phan mot.'))
+        self.assertEqual(len(self.history), 1)
+        second = self.say(self.done(first), spoken('Phan hai.'))
+        self.assertEqual(self.done(second), [('mic', True), ('state', 'listening')])
+        self.assertEqual(len(self.history), 1)
+
+    def test_mic_stays_off_between_chunks(self):
+        self.listen()
+        first = self.say(self.question(), spoken('Phan mot.'))
+        actions = self.done(first)
+        self.assertNotIn(('mic', True), actions)
+        self.assertNotIn(('state', 'listening'), actions)
+
+    def test_later_chunk_failure_ends_answer_without_error_message(self):
+        self.ai.errors['Phan hai.'] = AIUnavailable('TTS lỗi')
+        self.listen()
+        first = self.say(self.question(), spoken('Phan mot.'))
+        self.assertEqual(self.done(first), [('mic', True), ('state', 'listening')])
+        self.assertNotIn(ERROR, self.ai.tts_texts)
+
+    def test_long_answer_is_not_cut_by_the_ai_deadline(self):
+        # Hạn 40 giây là cho tới khi robot bắt đầu nói; đoạn sau xong muộn vẫn được đọc.
+        original = self.ai.tts
+        def slow_tts(text):
+            if text == 'Phan hai.':
+                self.clock.advance(AI_TIMEOUT_S + 5)
+            return original(text)
+        self.ai.tts = slow_tts
+        self.listen()
+        first = self.say(self.question(), spoken('Phan mot.'))
+        self.say(self.done(first), spoken('Phan hai.'))
+        self.assertNotIn(TIMEOUT, self.ai.tts_texts)
+
+    def test_no_filler_once_answer_started(self):
+        self.listen()
+        self.say(self.question(), spoken('Phan mot.'))
+        self.assertEqual(self.tick(6), [])
+        self.assertEqual(self.ai.filler_calls, 0)
+
+    def test_finished_chunk_waits_silently_for_the_next(self):
+        # Robot đọc xong đoạn đầu khi đoạn sau chưa tạo xong: im, mic vẫn tắt, có đoạn sau là phát.
+        from conversation import Conversation
+        gate = threading.Event()
+        original = self.ai.tts
+
+        def gated_tts(text):
+            if text == 'Phan hai.' and not gate.wait(3):
+                raise AIUnavailable('test wait expired')
+            return original(text)
+
+        self.ai.tts = gated_tts
+        self.conversation = Conversation(self.ai, self.wake, self.history, clock=self.clock)
+        self.conversation.actions()
+        self.addCleanup(gate.set)
+
+        def wait_say(expected):
+            for _ in range(200):
+                self.conversation.tick()
+                actions = self.conversation.actions()
+                if any(a[0] == 'say' for a in actions):
+                    return self.say(actions, expected)
+                threading.Event().wait(0.005)
+            self.fail('worker did not produce speech')
+
+        self.wake.detected = True
+        self.conversation.feed(pcm(1000))
+        self.done(wait_say(spoken(GREETING)))
+        self.question()
+        first = wait_say(spoken('Phan mot.'))
+        actions = self.done(first)
+        self.assertNotIn(('mic', True), actions)
+        self.assertFalse(any(a[0] == 'say' for a in actions))
+        gate.set()
+        self.done(wait_say(spoken('Phan hai.')))
+        self.assertEqual(len(self.history), 1)
 
 
 if __name__ == '__main__':
