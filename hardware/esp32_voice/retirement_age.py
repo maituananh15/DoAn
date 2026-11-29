@@ -23,6 +23,8 @@ _SEX = {'nam': re.compile(r'(?<!việt )(?<!miền )\bnam\b', re.I), 'nu': re.co
 _PERSON_AGE = re.compile(r'(?<!\d)(?<!trước )(?<!dưới )(?<!trên )(?<!từ )(\d{2})\s*tuổi(?:\s+(\d{1,2})\s*tháng)?', re.I)
 _SEX_WORD = {'nam': 'nam', 'nu': 'nữ'}
 # "sinh tháng 8/1972", "sinh tháng 4 năm 1970", "sinh 3/1966", "sinh ngày 12/3/1966" (tầng A khung huu_nam_sinh).
+# "nam sinh năm 1970", "sinh 1975": chỉ có năm sinh.
+_BIRTH_YEAR = re.compile(r'sinh\s+(?:vào\s+)?(?:năm\s+)?((?:19|20)\d{2})\b', re.I)
 _BIRTH = re.compile(r'sinh\s+(?:ngày\s+\d{1,2}\s*/\s*|tháng\s+)?(\d{1,2})\s*(?:/|năm\s+)\s*((?:19|20)\d{2})\b', re.I)
 
 
@@ -37,24 +39,56 @@ def _say(age: tuple[int, int]) -> str:
     return f'đủ {years} tuổi' + (f' {months} tháng' if months else '')
 
 
-def _birth_verdict(text: str) -> tuple[int, str] | None:
-    """Tháng năm đủ tuổi nghỉ hưu của người hỏi theo tháng năm sinh; None nếu không rõ giới tính hoặc ngày sinh."""
-    sexes = [sex for sex, pattern in _SEX.items() if pattern.search(text)]
-    births = {(int(m.group(1)), int(m.group(2))) for m in _BIRTH.finditer(text)}
-    if len(sexes) != 1 or len(births) != 1:
-        return None
-    (month, born), sex = births.pop(), sexes[0]
-    if not 1 <= month <= 12:
-        return None
+def _reach(sex: str, month: int, born: int) -> tuple[int, int, tuple[int, int]] | None:
+    """(năm, tháng, tuổi cần đạt) khi người sinh tháng/năm đó đủ tuổi nghỉ hưu."""
     # Năm đủ tuổi Y phải khớp với tuổi nghỉ hưu của chính năm Y (lộ trình tăng theo năm).
     for year in range(born + 55, born + 64):
         need = retirement_age(sex, year)
         index = born * 12 + month - 1 + need[0] * 12 + need[1]
         if index // 12 == year:
-            return year, (f'Như vậy, lao động {_SEX_WORD[sex]} sinh tháng {month}/{born} làm việc trong điều kiện lao '
-                          f'động bình thường sẽ đủ tuổi nghỉ hưu vào tháng {index % 12 + 1}/{year}. Tuổi cần đạt là {_say(need)[3:]}. '
-                          'Theo Điều 64 Luật Bảo hiểm xã hội này, để hưởng lương hưu còn cần đóng bảo hiểm xã hội đủ 15 năm trở lên.')
+            return year, index % 12 + 1, need
     return None
+
+
+_LAW_64 = 'Theo Điều 64 Luật Bảo hiểm xã hội này, để hưởng lương hưu còn cần đóng bảo hiểm xã hội đủ 15 năm trở lên.'
+
+
+def _birth_verdict(text: str) -> tuple[int, str] | None:
+    """Thời điểm đủ tuổi nghỉ hưu theo tháng năm sinh (hoặc chỉ năm sinh); None nếu không rõ giới tính hoặc ngày sinh."""
+    sexes = [sex for sex, pattern in _SEX.items() if pattern.search(text)]
+    births = {(int(m.group(1)), int(m.group(2))) for m in _BIRTH.finditer(text)}
+    if len(sexes) != 1:
+        return None
+    sex = sexes[0]
+    who = f'Như vậy, lao động {_SEX_WORD[sex]}'
+    normal = 'làm việc trong điều kiện lao động bình thường'
+    if not births:
+        # "sinh năm 1970": không biết tháng sinh, tính cả 12 tháng.
+        years = {int(m.group(1)) for m in _BIRTH_YEAR.finditer(text)}
+        if len(years) != 1:
+            return None
+        born = years.pop()
+        reached = [r for r in (_reach(sex, month, born) for month in range(1, 13)) if r]
+        if len(reached) != 12:
+            return None
+        first, last = reached[0], reached[-1]
+        needs = sorted({r[2] for r in reached})
+        need = _say(needs[0])[3:] + ('' if len(needs) == 1 else f' đến {_say(needs[-1])[3:]}')
+        when = (f'vào năm {first[0]}' if first[0] == last[0]
+                else f'vào năm {first[0]} hoặc năm {last[0]}, tùy tháng sinh')
+        return first[0], (f'{who} sinh năm {born} {normal} sẽ đủ tuổi nghỉ hưu {when}. '
+                          f'Tuổi cần đạt là {need}. {_LAW_64}')
+    if len(births) != 1:
+        return None
+    month, born = births.pop()
+    if not 1 <= month <= 12:
+        return None
+    reached = _reach(sex, month, born)
+    if reached is None:
+        return None
+    year, at, need = reached
+    return year, (f'{who} sinh tháng {month}/{born} {normal} sẽ đủ tuổi nghỉ hưu vào tháng {at}/{year}. '
+                  f'Tuổi cần đạt là {_say(need)[3:]}. {_LAW_64}')
 
 
 def _verdict(text: str, year: int) -> str | None:

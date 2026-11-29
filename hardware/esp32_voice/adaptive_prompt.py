@@ -1,6 +1,18 @@
 """Prompt for grounded, spoken Vietnamese answers without backend imports."""
+import re
 
 from refusal import REFUSAL_TEXT
+
+
+# Gemini đôi khi viết "ngữ cảnh chưa nêu..." theo chữ của lời nhắc; người nghe robot không biết "ngữ cảnh" là gì.
+_CONTEXT_WORD = re.compile(r'\b(?:phần |các )?ngữ cảnh\b', re.I)
+
+
+def reader_wording(text: str) -> str:
+    def plain(match):
+        before = text[:match.start()].rstrip()
+        return 'Tài liệu mình có' if not before or before[-1] in '.!?:' else 'tài liệu mình có'
+    return _CONTEXT_WORD.sub(plain, text)
 
 
 SYSTEM_PROMPT = f"""

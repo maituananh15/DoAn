@@ -92,6 +92,21 @@ class ContributionAmountTests(unittest.TestCase):
         self.assertIn('0,5%', fact)
         self.assertIn('8.950.000', fact)
 
+    def test_worker_pays_wording_without_deduct(self):
+        # Thử giọng 30/11: "người lao động đóng bảo hiểm bao nhiêu mỗi tháng" không có chữ "trừ" → không tính sẵn,
+        # câu trả lời thiếu phần bảo hiểm y tế 1,5%.
+        for text in ('lương tôi 12 triệu thì người lao động đóng bảo hiểm bao nhiêu mỗi tháng.',
+                     'lương 12 triệu thì tôi phải đóng bảo hiểm bao nhiêu tiền'):
+            fact = contribution_fact(text)
+            self.assertIsNotNone(fact, text)
+            self.assertIn('1.260.000 đồng', fact)
+            self.assertIn('180.000', fact)
+
+    def test_years_question_is_not_contribution_amount(self):
+        for text in ('lương 12 triệu thì tôi phải đóng bảo hiểm bao nhiêu năm để có lương hưu',
+                     'công ty đóng bảo hiểm cho tôi lương 12 triệu thì công ty đóng bao nhiêu'):
+            self.assertNotIn('1.260.000 đồng', contribution_fact(text) or '', text)
+
     def test_salary_forms(self):
         self.assertIn('787.500', contribution_fact('lương 7,5 triệu bị trừ bảo hiểm bao nhiêu'))
         self.assertIn('525.000', contribution_fact('lương đóng bh 5tr thì bị trừ bao nhiêu'))

@@ -141,5 +141,19 @@ class BirthMonthTests(unittest.TestCase):
         self.assertIn('tháng 12/2027', fact)
 
 
+    def test_birth_year_without_month(self):
+        # Thử giọng 30/11: "nam sinh năm 1970" không có tháng → không tính sẵn, Gemini đáp "56 tuổi 6 tháng năm 2026".
+        from datetime import date
+        from retirement_age import retirement_fact
+        fact = retirement_fact('nam sinh năm 1970 thì khi nào nghỉ hưu.', date(2026, 11, 30))
+        self.assertIn('vào năm 2032', fact)
+        self.assertIn('62 tuổi', fact)
+        self.assertNotIn('56 tuổi', fact)
+        # Nữ sinh 1974: tùy tháng sinh, đủ tuổi năm 2033 hoặc 2034.
+        fact = retirement_fact('nữ sinh năm 1974 khi nào được nghỉ hưu', date(2026, 11, 30))
+        self.assertIn('2033', fact)
+        self.assertIn('2034', fact)
+        self.assertIn('tùy tháng sinh', fact)
+
 if __name__ == '__main__':
     unittest.main()

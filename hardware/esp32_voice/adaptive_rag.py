@@ -20,6 +20,7 @@ from participant_facts import (business_owner_with_contract_fact, commune_part_t
 from query_rewriter import rewrite
 from query_router import classify, expand_terms, glossary_suffix, names_topic
 from question_text import asks_quantity, states_quantity
+from adaptive_prompt import reader_wording
 from refusal import REFUSAL_TEXT, is_refusal
 from rephrase import is_rephrase_request, rephrase
 from retirement_age import retirement_fact
@@ -212,7 +213,14 @@ class AdaptiveRAG:
         bao nhiêu" nên Gemini bỏ tỷ lệ lúc nghỉ hưu dù dữ kiện có. Câu hỏi tiếp vẫn dùng câu viết lại vì Gemini không
         thấy lịch sử.
         """
-        if post_result is None or history:
+        if post_result is None:
+            return post_result
+        if history:
+            # Câu viết lại có thể hẹp hơn lời người hỏi (thử giọng 30/11: "đóng bảo hiểm" thành "đóng bảo hiểm xã hội",
+            # mất bảo hiểm y tế và thất nghiệp). Lời người hỏi đứng trước; câu viết lại chỉ để hiểu ngữ cảnh.
+            # Câu cụt ("còn nữ thì sao") chỉ đi bằng câu viết lại; câu tự nêu chủ đề thì kèm nguyên văn.
+            if names_topic(question) and question.strip() != post_result.query.strip():
+                return replace(post_result, query=f'{question.strip()}\n(Hiểu theo hội thoại trước: {post_result.query})')
             return post_result
         return replace(post_result, query=question)
 
@@ -250,7 +258,7 @@ class AdaptiveRAG:
             # Nói lại câu trước cho dễ hiểu: không tìm kiếm lại; giữ câu hỏi cũ làm chủ đề hội thoại.
             topic, last_answer = history[-1]
             self.last_plan = Plan('rephrase', [topic], 0, 'minimal')
-            answer = rephrase(question, last_answer, self.llm, self.thinking_ctx)
+            answer = reader_wording(rephrase(question, last_answer, self.llm, self.thinking_ctx))
             self.memory.add(session, topic, answer)
             return answer
         plan = self.plan(question, session)
@@ -290,6 +298,7 @@ class AdaptiveRAG:
                 # Lần thử lại từ chối thì giữ câu đầu (còn có căn cứ) thay vì đổi sang từ chối.
                 if not (vague and is_refusal(retry_answer)):
                     answer = retry_answer
+        answer = reader_wording(answer)
         if not is_refusal(answer) and not answer.startswith(SYSTEM_ERROR_PREFIX):
             answer = add_missing_results(answer, pension_projection_results(question, self.today()))
             self.memory.add(session, plan.queries[0], answer)

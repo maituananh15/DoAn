@@ -128,6 +128,15 @@ class AdaptiveRAGTests(unittest.TestCase):
         self.assertEqual(self.engine.last_plan.queries, [question])
         self.assertIsNone(self.state['level'])
 
+    def test_internal_word_context_does_not_reach_the_listener(self):
+        # Thử giọng 30/11: robot đọc "Ngữ cảnh chưa nêu mức đóng bảo hiểm y tế" — người nghe không biết "ngữ cảnh" là gì.
+        self.generator.tokens = ['Bạn đóng 8%. Ngữ cảnh chưa nêu mức đóng bảo hiểm y tế. ',
+                                 'Phần này trong ngữ cảnh không có. Theo NGỮ CẢNH, mức này áp dụng chung.']
+        answer = self.engine.answer('Lương 12 triệu đóng bảo hiểm thế nào?')
+        self.assertNotIn('ngữ cảnh', answer.lower())
+        self.assertIn('Tài liệu mình có chưa nêu mức đóng bảo hiểm y tế.', answer)
+        self.assertIn('trong tài liệu mình có không có', answer)
+
     def test_reasoning_uses_k8_and_low(self):
         question = 'Tôi là nữ 56 tuổi, đã đóng 16 năm, có được lương hưu không?'
         self.engine.answer(question, session='test')
@@ -431,6 +440,18 @@ class AdaptiveRAGTests(unittest.TestCase):
         self.engine.answer('câu người hỏi', session='moi')
         self.assertEqual(self.generator.calls[0][0].query, 'câu người hỏi')
         self.assertEqual(self.pre.call[0], 'q2')
+
+    def test_follow_up_keeps_askers_own_words_beside_rewrite(self):
+        # Thử giọng 30/11: câu thứ hai trong phiên "người lao động đóng bảo hiểm bao nhiêu" bị viết lại thành
+        # "mức đóng bảo hiểm xã hội..."; Gemini chỉ trả lời 8%, bỏ bảo hiểm y tế và thất nghiệp có trong dữ kiện.
+        from adaptive_rag import Plan
+        self.engine.memory.add('phien', 'câu trước', 'đáp trước')
+        self.engine.plan = Mock(return_value=Plan('follow_up', ['câu viết lại'], 8, 'low'))
+        asked = 'lương 12 triệu thì người lao động đóng bảo hiểm bao nhiêu mỗi tháng'
+        self.engine.answer(asked, session='phien')
+        query = self.generator.calls[0][0].query
+        self.assertTrue(query.startswith(asked), query)
+        self.assertIn('câu viết lại', query)
 
     MOC01 = 'chào em, anh năm nay 58 tuổi, đóng bhxh được 22 năm thì sau này lương hưu được bao nhiêu phần trăm'
 

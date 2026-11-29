@@ -90,6 +90,15 @@ Nếu tạo lại lần nữa, giữ `-p 127.0.0.1:6333:6333`.
     Test giọng nói 943 + 88 OK, web 72 OK, triển khai 11 OK.
   - Commit trên máy, chưa push.
 
+**30/11/2026**
+- 00:44: robot chạy nguồn riêng, nối qua Wi-Fi; thử thật một câu (bảo hiểm y tế hộ gia đình): nghe đúng khi nói tắt
+  "bê hát y tê", đọc đủ lời, 8 đoạn phát liền. Sau đó phần cứng bị chập, hoãn thử giọng.
+- 00:58–01:24: thử 20 câu bằng giọng tổng hợp qua dịch vụ thật; sửa các lỗi tìm thấy (nghe nhầm, cắt đoạn, tuổi nghỉ hưu
+  theo năm sinh, mức đóng của người lao động, câu hỏi nối tiếp đổi chủ đề, chữ "ngữ cảnh"); khởi động lại `emily-rag`,
+  `emily-tts`, `emily-ai`, `emily-gateway`. Test giọng nói 956 + 88 OK, web 72 OK, triển khai 11 OK.
+- 01:25–02:05: đo hồi quy 6 bộ đề so với lần trước: không câu nào mới sai; RT003, DG060 từ sai thành đúng.
+- Commit trên máy, chưa push.
+
 ## Kết quả thử khởi động lại máy
 
 **29/11/2026, khởi động lúc 23:13:23.** Linger bật (`loginctl show-user` → `Linger=yes`), nên trình quản lý

@@ -18,6 +18,9 @@ _CONTRIB_RATE = re.compile(r'10[,.]5\s*%')
 _DEDUCT = re.compile(r'\btrừ\b', re.I)
 _INSURANCE = re.compile(r'bảo hiểm|\bbh(?:xh|yt|tn)?\b', re.I)
 _PERCENT = re.compile(r'%|phần trăm|bao nhiêu', re.I)
+# "người lao động / tôi (phải) đóng bảo hiểm bao nhiêu (tiền/mỗi tháng)": như hỏi bị trừ bao nhiêu (thử giọng 30/11).
+_WORKER_PAYS = re.compile(r'(?:người lao động|tôi|mình|em)\s+(?:phải\s+|sẽ\s+|cần\s+)?đóng\b'
+                          r'(?:(?!bao nhiêu).)*bao nhiêu(?!\s+(?:năm|tháng)\b)', re.I)
 _PENSION = re.compile(r'lương hưu|nghỉ hưu', re.I)
 _PAY = re.compile(r'\bđóng\b', re.I)
 # "suy giảm 61%" là nói tắt suy giảm khả năng lao động (M6 lỗi 6).
@@ -189,10 +192,11 @@ def contribution_fact(text: str) -> str | None:
     if (_EMPLOYER_PAYS.search(text) and _PERCENT.search(text) and _INSURANCE.search(text)
             and not _DEDUCT.search(text) and not _CONTRIB_RATE.search(text) and not _WORKER_SHARE.search(text)):
         return _employer_contribution(text)
-    if not (_CONTRIB_RATE.search(text) or (_DEDUCT.search(text) and _INSURANCE.search(text)
-                                           and _PERCENT.search(text))):
-        return None
     salary = salary_vnd(text)
+    worker_pays = bool(salary and _INSURANCE.search(text) and _WORKER_PAYS.search(text))
+    if not (_CONTRIB_RATE.search(text) or worker_pays or (_DEDUCT.search(text) and _INSURANCE.search(text)
+                                                          and _PERCENT.search(text))):
+        return None
     total = ('đóng theo căn cứ của từng loại sau khi áp trần riêng' if salary and salary > 20 * REFERENCE_LEVEL else
              'bị trừ tổng cộng 10,5% tiền lương tháng làm căn cứ đóng')
     return ('Theo điểm a khoản 1 Điều 33 Luật Bảo hiểm xã hội số 41/2024/QH15, người lao động đóng 8% tiền lương tháng làm căn cứ đóng bảo hiểm xã hội. '
