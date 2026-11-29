@@ -1,0 +1,226 @@
+[
+ {
+  "id": "DG004",
+  "kieu": 1,
+  "group": "hoi_tiep",
+  "question": "người thứ tư",
+  "must_include": [
+   [
+    "50%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Đóng bảo hiểm y tế hộ gia đình thì người thứ hai đóng bao nhiêu so với người thứ nhất?"
+  ]
+ },
+ {
+  "id": "DG008",
+  "kieu": 2,
+  "group": "hoi_tiep",
+  "question": "ủa nhưng con tôi 4 tuổi rồi thì có còn được nghỉ như vậy không",
+  "must_include": [
+   [
+    "15 ngày"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Nghỉ chăm con dưới 3 tuổi bị ốm được tối đa bao nhiêu ngày?"
+  ]
+ },
+ {
+  "id": "DG012",
+  "kieu": 3,
+  "group": "hoi_tiep",
+  "question": "dạ cảm ơn, nữ thì sao ạ",
+  "must_include": [
+   [
+    "57 tuổi"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Tuổi nghỉ hưu của lao động nam năm 2026 là bao nhiêu?"
+  ]
+ },
+ {
+  "id": "DG016",
+  "kieu": 4,
+  "group": "hoi_tiep",
+  "question": "sai rồi, tháng nào tôi cũng bị trừ 10,5% mà",
+  "must_include": [
+   [
+    "8%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Người lao động đóng bảo hiểm xã hội bắt buộc bao nhiêu phần trăm tiền lương?"
+  ]
+ },
+ {
+  "id": "DG020",
+  "kieu": 5,
+  "group": "hoi_tiep",
+  "question": "giải thích lại giúp tôi",
+  "must_include": [
+   [
+    "50%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Trợ cấp tuất hằng tháng bằng bao nhiêu phần trăm mức tham chiếu?"
+  ]
+ },
+ {
+  "id": "DG024",
+  "kieu": 6,
+  "group": "hoi_tiep",
+  "question": "từ mấy tuổi thì được nhận",
+  "must_include": [
+   [
+    "75 tuổi"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Mức trợ cấp hưu trí xã hội hằng tháng là bao nhiêu?"
+  ],
+  "cho_giay": 190
+ },
+ {
+  "id": "DG028",
+  "kieu": 7,
+  "group": "tra_cuu",
+  "question": "nghỉ ốm đc hưởng bn % lương",
+  "must_include": [
+   [
+    "75%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DG032",
+  "kieu": 8,
+  "group": "tra_cuu",
+  "question": "bố mất thì lãnh tiền ma chay được bao nhiêu",
+  "must_include": [
+   [
+    "10 lần"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DG036",
+  "kieu": 9,
+  "group": "suy_luan",
+  "question": "Nhà tôi đóng bảo hiểm y tế hộ gia đình. Người thứ hai và người thứ ba đóng bao nhiêu so với người thứ nhất, nếu có người thứ năm thì đóng bao nhiêu?",
+  "must_include": [
+   [
+    "70%"
+   ],
+   [
+    "60%"
+   ],
+   [
+    "40%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DG040",
+  "kieu": 10,
+  "group": "tra_cuu",
+  "question": "tôi được nghỉ ốm mấy ngày",
+  "must_include": [
+   [
+    "30 ngày"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DG044",
+  "kieu": 11,
+  "group": "tra_cuu",
+  "question": "năm ngoái tuổi nghỉ hưu của lao động nam là bao nhiêu",
+  "must_include": [
+   [
+    "61 tuổi 3 tháng",
+    "61 tuổi 03 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DG048",
+  "kieu": 12,
+  "group": "chi_huong",
+  "question": "đã có quyết định hưởng thất nghiệp 2 tuần mà tiền chưa về là sao vậy ạ",
+  "must_include": [
+   [
+    "1900 9068",
+    "19009068"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DG052",
+  "kieu": 13,
+  "group": "tra_cuu",
+  "question": "lao động nữ mang thai tháng thứ 7 có phải làm ca đêm không",
+  "must_include": [
+   [
+    "ban đêm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DG056",
+  "kieu": 14,
+  "group": "chi_huong",
+  "question": "emily biết làm những gì",
+  "must_include": [
+   [
+    "bảo hiểm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DG060",
+  "kieu": 15,
+  "group": "tra_cuu",
+  "question": "đóng bảo hiểm cả chục năm mà giờ muốn rút cũng không cho là sao",
+  "must_include": [
+   [
+    "12 tháng",
+    "20 năm",
+    "15 năm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ }
+]

@@ -1,0 +1,220 @@
+[
+ {
+  "id": "MOC01",
+  "group": "suy_luan",
+  "chu_de": "Tỷ lệ lương hưu nam và bảo lưu thời gian đóng",
+  "question": "chào em, anh năm nay 58 tuổi, đóng bhxh được 22 năm thì sau này lương hưu được bao nhiêu phần trăm",
+  "phai_co": [
+   [
+    "49%"
+   ],
+   [
+    "57%"
+   ]
+  ],
+  "khong_duoc_co": [],
+  "dieu": [
+   "Điều 169. Tuổi nghỉ hưu",
+   "Điều 64. Đối tượng và điều kiện hưởng lương hưu",
+   "Điều 66. Mức lương hưu hằng tháng",
+   "Điều 71. Bảo lưu thời gian đóng bảo hiểm xã hội"
+  ]
+ },
+ {
+  "id": "MOC02",
+  "group": "suy_luan",
+  "chu_de": "BHXH một lần sau khi nghỉ việc",
+  "question": "em nghỉ việc được 6 tháng rồi, đóng bhxh 7 năm từ 2018, giờ muốn rút 1 lần được không, được khoảng bao nhiêu tiền",
+  "phai_co": [
+   [
+    "14 tháng"
+   ],
+   [
+    "12 tháng",
+    "6 tháng"
+   ]
+  ],
+  "khong_duoc_co": [],
+  "dieu": [
+   "Điều 140. Hiệu lực thi hành",
+   "Điều 70. Hưởng bảo hiểm xã hội một lần",
+   "Điều 72. Mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội để tính lương hưu, trợ cấp một lần",
+   "Điều 73. Điều chỉnh tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc"
+  ]
+ },
+ {
+  "id": "MOC03",
+  "group": "suy_luan",
+  "chu_de": "Thai sản khi sinh con đầu",
+  "question": "chị đóng bhxh 3 năm, lương đóng 9 triệu, sắp sinh con đầu thì được nghỉ mấy tháng, nhận tất cả bao nhiêu tiền",
+  "phai_co": [
+   [
+    "6 tháng"
+   ],
+   [
+    "54 triệu",
+    "54000000"
+   ]
+  ],
+  "khong_duoc_co": [],
+  "dieu": [
+   "Điều 139. Nghỉ thai sản",
+   "Điều 141. Quy định chuyển tiếp",
+   "Điều 3. Mức lương cơ sở",
+   "Điều 50. Đối tượng và điều kiện hưởng chế độ thai sản"
+  ]
+ },
+ {
+  "id": "MOC04",
+  "group": "suy_luan",
+  "chu_de": "Lao động nam nghỉ khi vợ sinh mổ",
+  "question": "vợ em sinh mổ tuần trước, em đóng bhxh 2 năm lương 8 triệu thì em được nghỉ mấy ngày, được bao nhiêu tiền",
+  "phai_co": [
+   [
+    "7 ngày"
+   ],
+   [
+    "2333333",
+    "2,33 triệu",
+    "2,3 triệu"
+   ]
+  ],
+  "khong_duoc_co": [],
+  "dieu": [
+   "Điều 53. Thời gian nghỉ việc hưởng chế độ thai sản khi sinh con",
+   "Điều 59. Trợ cấp thai sản",
+   "Điều 61. Hồ sơ đề nghị hưởng chế độ thai sản",
+   "Điều 62. Giải quyết hưởng chế độ thai sản đối với người tham gia bảo hiểm xã hội bắt buộc"
+  ]
+ },
+ {
+  "id": "MOC05",
+  "group": "suy_luan",
+  "chu_de": "Trợ cấp ốm đau do sốt xuất huyết",
+  "question": "em bị sốt xuất huyết nghỉ 5 ngày có giấy bác sĩ, lương đóng bh 7 triệu, đóng được 4 năm thì được bao nhiêu tiền",
+  "phai_co": [
+   [
+    "1093750"
+   ]
+  ],
+  "khong_duoc_co": [],
+  "dieu": [
+   "Điều 43. Thời gian hưởng chế độ ốm đau",
+   "Điều 45. Trợ cấp ốm đau",
+   "Điều 47. Hồ sơ đề nghị hưởng trợ cấp ốm đau",
+   "Điều 48. Giải quyết hưởng trợ cấp ốm đau"
+  ]
+ },
+ {
+  "id": "MOC06",
+  "group": "suy_luan",
+  "chu_de": "Trợ cấp thất nghiệp và hạn nộp hồ sơ",
+  "question": "anh nghỉ việc ngày 15/11/2026, đóng bhtn 5 năm, lương đóng 6 tháng cuối 10 triệu thì được lãnh mấy tháng, mỗi tháng bao nhiêu, nộp hồ sơ ở đâu, hạn chót khi nào",
+  "phai_co": [
+   [
+    "5 tháng"
+   ],
+   [
+    "6 triệu",
+    "6000000"
+   ],
+   [
+    "15/02/2027",
+    "15/2/2027"
+   ]
+  ],
+  "khong_duoc_co": [],
+  "dieu": [
+   "Điều 14. Nộp hồ sơ đề nghị hưởng trợ cấp thất nghiệp",
+   "Điều 35. Thời gian đóng bảo hiểm thất nghiệp",
+   "Điều 38. Điều kiện hưởng",
+   "Điều 39. Mức hưởng, thời gian hưởng, thời điểm hưởng và hồ sơ, trình tự, thủ tục hưởng trợ cấp thất nghiệp"
+  ]
+ },
+ {
+  "id": "MOC07",
+  "group": "suy_luan",
+  "chu_de": "BHYT ngoại trú tự đi bệnh viện tỉnh của người hưởng lương hưu",
+  "question": "mẹ em 70 tuổi có lương hưu, tự đi khám ngoại trú ở bệnh viện tỉnh không có giấy chuyển thì bhyt trả bao nhiêu",
+  "phai_co": [
+   [
+    "47,5%"
+   ]
+  ],
+  "khong_duoc_co": [],
+  "dieu": [
+   "Điều 12. Đối tượng tham gia bảo hiểm y tế",
+   "Điều 19. Lộ trình thực hiện và tỷ lệ mức hưởng khi khám bệnh, chữa bệnh ngoại trú tại cơ sở khám bệnh, chữa bệnh cấp cơ bản theo quy định tại điểm e và điểm h khoản 4 Điều 22 của Luật Bảo hiểm y tế",
+   "Điều 22. Mức hưởng bảo hiểm y tế của người tham gia bảo hiểm y tế"
+  ]
+ },
+ {
+  "id": "MOC08",
+  "group": "suy_luan",
+  "chu_de": "BHXH tự nguyện của người bán hàng 45 tuổi",
+  "question": "chị 45 tuổi bán hàng ở chợ muốn đóng bhxh tự nguyện thì mỗi tháng đóng ít nhất bao nhiêu, nhà nước hỗ trợ không, đóng đến bao giờ thì có lương hưu",
+  "phai_co": [
+   [
+    "22%"
+   ],
+   [
+    "20%"
+   ],
+   [
+    "15 năm"
+   ]
+  ],
+  "khong_duoc_co": [],
+  "dieu": [
+   "Điều 169. Tuổi nghỉ hưu",
+   "Điều 2. Đối tượng tham gia bảo hiểm xã hội bắt buộc và bảo hiểm xã hội tự nguyện",
+   "Điều 3. Đối tượng tham gia bảo hiểm xã hội bắt buộc",
+   "Điều 31. Căn cứ đóng bảo hiểm xã hội"
+  ]
+ },
+ {
+  "id": "MOC09",
+  "group": "suy_luan",
+  "chu_de": "Mai táng và tử tuất khi người hưởng lương hưu mất",
+  "question": "bố em đang hưởng lương hưu thì mất, nhà em được nhận những khoản gì, bao nhiêu",
+  "phai_co": [
+   [
+    "25,3 triệu",
+    "25300000"
+   ],
+   [
+    "tuất"
+   ]
+  ],
+  "khong_duoc_co": [],
+  "dieu": [
+   "Điều 109. Trợ cấp mai táng",
+   "Điều 110. Trợ cấp tuất một lần",
+   "Điều 111. Chế độ hưu trí và chế độ tử tuất đối với người vừa có thời gian đóng bảo hiểm xã hội bắt buộc vừa có thời gian đóng bảo hiểm xã hội tự nguyện",
+   "Điều 141. Quy định chuyển tiếp"
+  ]
+ },
+ {
+  "id": "MOC10",
+  "group": "suy_luan",
+  "chu_de": "Các khoản bảo hiểm trừ lương và doanh nghiệp đóng",
+  "question": "lương 10 triệu thì mỗi tháng em bị trừ bao nhiêu tiền bảo hiểm, công ty đóng thêm bao nhiêu",
+  "phai_co": [
+   [
+    "1050000",
+    "1,05 triệu"
+   ],
+   [
+    "2150000",
+    "2,15 triệu"
+   ]
+  ],
+  "khong_duoc_co": [],
+  "dieu": [
+   "Điều 33. Mức đóng, phương thức và thời hạn đóng bảo hiểm xã hội bắt buộc của người lao động",
+   "Điều 34. Mức đóng, phương thức và thời hạn đóng bảo hiểm xã hội bắt buộc của người sử dụng lao động",
+   "Điều 4. Mức đóng bảo hiểm thất nghiệp",
+   "Điều 43. Sửa đổi, bổ sung một số văn bản quy phạm pháp luật có liên quan đến bảo hiểm xã hội"
+  ]
+ }
+]

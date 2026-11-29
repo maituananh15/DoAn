@@ -1,0 +1,680 @@
+[
+ {
+  "id": "DT001",
+  "kieu": 1,
+  "group": "hoi_tiep",
+  "question": "đàn ông bao nhiêu",
+  "must_include": [
+   [
+    "61 tuổi 6 tháng",
+    "61 tuổi 06 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Tuổi nghỉ hưu của lao động nữ năm 2026 là bao nhiêu?"
+  ]
+ },
+ {
+  "id": "DT002",
+  "kieu": 1,
+  "group": "hoi_tiep",
+  "question": "đóng 20 năm",
+  "must_include": [
+   [
+    "40 ngày"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Ốm đau được nghỉ tối đa bao nhiêu ngày một năm nếu đóng bảo hiểm xã hội dưới 15 năm?"
+  ]
+ },
+ {
+  "id": "DT003",
+  "kieu": 1,
+  "group": "hoi_tiep",
+  "question": "sinh mổ",
+  "must_include": [
+   [
+    "7 ngày",
+    "07 ngày"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Chồng được nghỉ mấy ngày khi vợ sinh thường?"
+  ]
+ },
+ {
+  "id": "DT005",
+  "kieu": 2,
+  "group": "hoi_tiep",
+  "question": "nhưng mà tôi đã 60 tuổi rồi mà mới đóng được 14 năm thôi thì có cách nào để được lương hưu không",
+  "must_include": [
+   [
+    "tự nguyện",
+    "đóng một lần",
+    "đóng tiếp"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Đóng bảo hiểm xã hội bao nhiêu năm thì được lương hưu?"
+  ]
+ },
+ {
+  "id": "DT006",
+  "kieu": 2,
+  "group": "hoi_tiep",
+  "question": "ý tôi là được nhận tối đa trong bao nhiêu tháng chứ không phải hỏi phần trăm",
+  "must_include": [
+   [
+    "12 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Mức trợ cấp thất nghiệp hằng tháng bằng bao nhiêu phần trăm tiền lương?"
+  ]
+ },
+ {
+  "id": "DT007",
+  "kieu": 2,
+  "group": "hoi_tiep",
+  "question": "trường hợp của tôi là bố tôi đang hưởng lương hưu thì mất, vậy gia đình tôi có được nhận khoản này không",
+  "must_include": [
+   [
+    "10 lần"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Trợ cấp mai táng bằng bao nhiêu lần mức tham chiếu?"
+  ]
+ },
+ {
+  "id": "DT009",
+  "kieu": 3,
+  "group": "hoi_tiep",
+  "question": "cảm ơn, còn chồng thì sao",
+  "must_include": [
+   [
+    "5 ngày",
+    "05 ngày"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Lao động nữ sinh con được nghỉ thai sản bao lâu?"
+  ]
+ },
+ {
+  "id": "DT010",
+  "kieu": 3,
+  "group": "hoi_tiep",
+  "question": "ok cảm ơn em, thế còn tự nguyện",
+  "must_include": [
+   [
+    "22%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Mức đóng bảo hiểm xã hội bắt buộc của người lao động là bao nhiêu?"
+  ]
+ },
+ {
+  "id": "DT011",
+  "kieu": 3,
+  "group": "tra_cuu",
+  "question": "chào em, chị hỏi tí, sinh con được trợ cấp 1 lần bao nhiêu",
+  "must_include": [
+   [
+    "2 lần",
+    "02 lần",
+    "hai lần"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT013",
+  "kieu": 4,
+  "group": "hoi_tiep",
+  "question": "sai rồi, tôi nghe nói là 25% mà",
+  "must_include": [
+   [
+    "22%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Mức đóng bảo hiểm xã hội tự nguyện là bao nhiêu phần trăm?"
+  ]
+ },
+ {
+  "id": "DT014",
+  "kieu": 4,
+  "group": "hoi_tiep",
+  "question": "không đúng, phải 20 năm chứ",
+  "must_include": [
+   [
+    "15 năm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Đóng bảo hiểm xã hội bao nhiêu năm thì được lương hưu?"
+  ]
+ },
+ {
+  "id": "DT015",
+  "kieu": 4,
+  "group": "hoi_tiep",
+  "question": "tôi tưởng là 36 tháng chứ",
+  "must_include": [
+   [
+    "12 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Trợ cấp thất nghiệp được hưởng tối đa bao nhiêu tháng?"
+  ]
+ },
+ {
+  "id": "DT017",
+  "kieu": 5,
+  "group": "hoi_tiep",
+  "question": "nói dễ hiểu hơn được không",
+  "must_include": [
+   [
+    "6 tháng",
+    "06 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Lao động nữ sinh con được nghỉ thai sản bao lâu?"
+  ]
+ },
+ {
+  "id": "DT018",
+  "kieu": 5,
+  "group": "hoi_tiep",
+  "question": "ủa vậy là sao, tôi không hiểu",
+  "must_include": [
+   [
+    "45%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Lao động nữ đóng bảo hiểm xã hội 15 năm thì tỷ lệ lương hưu là bao nhiêu?"
+  ]
+ },
+ {
+  "id": "DT019",
+  "kieu": 5,
+  "group": "hoi_tiep",
+  "question": "tóm lại là sao",
+  "must_include": [
+   [
+    "0,03%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Chậm đóng bảo hiểm xã hội thì doanh nghiệp phải nộp thêm bao nhiêu?"
+  ]
+ },
+ {
+  "id": "DT021",
+  "kieu": 6,
+  "group": "hoi_tiep",
+  "question": "còn được hưởng tối đa mấy tháng",
+  "must_include": [
+   [
+    "12 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Đóng bảo hiểm thất nghiệp bao lâu thì được hưởng trợ cấp?"
+  ],
+  "cho_giay": 190
+ },
+ {
+  "id": "DT022",
+  "kieu": 6,
+  "group": "hoi_tiep",
+  "question": "nam thì sao",
+  "must_include": [
+   [
+    "61 tuổi 6 tháng",
+    "61 tuổi 06 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Tuổi nghỉ hưu của lao động nữ năm 2026 là bao nhiêu?"
+  ],
+  "cho_giay": 190
+ },
+ {
+  "id": "DT023",
+  "kieu": 6,
+  "group": "hoi_tiep",
+  "question": "còn hộ cận nghèo",
+  "must_include": [
+   [
+    "40%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "history": [
+   "Người thuộc hộ nghèo được Nhà nước hỗ trợ đóng bảo hiểm xã hội tự nguyện bao nhiêu phần trăm?"
+  ],
+  "cho_giay": 190
+ },
+ {
+  "id": "DT025",
+  "kieu": 7,
+  "group": "tra_cuu",
+  "question": "e muon rut bhxh 1 lan thi can dieu kien gi",
+  "must_include": [
+   [
+    "12 tháng",
+    "định cư",
+    "15 năm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT026",
+  "kieu": 7,
+  "group": "tra_cuu",
+  "question": "thai sản đc nghỉ mấy tháng v ạ",
+  "must_include": [
+   [
+    "6 tháng",
+    "06 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT027",
+  "kieu": 7,
+  "group": "chi_huong",
+  "question": "Em gut bảo hiểm mà chx có tiền ạ",
+  "must_include": [
+   [
+    "1900 9068",
+    "19009068"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT029",
+  "kieu": 8,
+  "group": "tra_cuu",
+  "question": "cty cắt bảo hiểm của tôi rồi thì lãnh thất nghiệp được bao nhiêu phần trăm lương",
+  "must_include": [
+   [
+    "60%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT030",
+  "kieu": 8,
+  "group": "tra_cuu",
+  "question": "nghỉ việc chốt sổ xong bao lâu thì rút 1 lần được",
+  "must_include": [
+   [
+    "12 tháng",
+    "một năm",
+    "1 năm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT031",
+  "kieu": 8,
+  "group": "tra_cuu",
+  "question": "đi đẻ được nhận tiền 1 lần bao nhiêu",
+  "must_include": [
+   [
+    "2 lần",
+    "02 lần"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT033",
+  "kieu": 9,
+  "group": "suy_luan",
+  "question": "Tôi là nữ, năm nay 56 tuổi, đóng bảo hiểm xã hội được 16 năm. Năm 2026 tôi đã nghỉ hưu được chưa, và nếu được thì tỷ lệ lương hưu là bao nhiêu?",
+  "must_include": [
+   [
+    "57 tuổi"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT034",
+  "kieu": 9,
+  "group": "suy_luan",
+  "question": "Vợ tôi sắp sinh mổ, tôi đang đóng bảo hiểm bắt buộc. Tôi được nghỉ mấy ngày, phải nghỉ trong thời hạn nào, và vợ tôi được trợ cấp một lần bao nhiêu?",
+  "must_include": [
+   [
+    "7 ngày",
+    "07 ngày"
+   ],
+   [
+    "60 ngày"
+   ],
+   [
+    "2 lần",
+    "02 lần"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT035",
+  "kieu": 9,
+  "group": "suy_luan",
+  "question": "Tôi đóng bảo hiểm thất nghiệp 24 tháng, vừa nghỉ việc. Tôi được hưởng mấy tháng, mỗi tháng bao nhiêu phần trăm lương?",
+  "must_include": [
+   [
+    "3 tháng",
+    "03 tháng"
+   ],
+   [
+    "60%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT037",
+  "kieu": 10,
+  "group": "suy_luan",
+  "question": "lương hưu của tôi sẽ được bao nhiêu",
+  "must_include": [
+   [
+    "45%",
+    "số năm đóng",
+    "thời gian đóng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT038",
+  "kieu": 10,
+  "group": "suy_luan",
+  "question": "tôi nghỉ hưu được chưa",
+  "must_include": [
+   [
+    "61 tuổi 6 tháng",
+    "57 tuổi",
+    "bao nhiêu tuổi",
+    "giới tính"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT039",
+  "kieu": 10,
+  "group": "tra_cuu",
+  "question": "rút bảo hiểm 1 lần được bao nhiêu tiền",
+  "must_include": [
+   [
+    "2 tháng",
+    "1,5 tháng",
+    "2 lần mức bình quân"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT041",
+  "kieu": 11,
+  "group": "suy_luan",
+  "question": "năm sau tôi nam 60 tuổi thì nghỉ hưu được chưa",
+  "must_include": [
+   [
+    "61 tuổi 9 tháng",
+    "61 tuổi 09 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT042",
+  "kieu": 11,
+  "group": "tra_cuu",
+  "question": "Tuổi nghỉ hưu của lao động nữ năm tới là bao nhiêu",
+  "must_include": [
+   [
+    "57 tuổi 4 tháng",
+    "57 tuổi 04 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT043",
+  "kieu": 11,
+  "group": "tra_cuu",
+  "question": "tôi nghỉ việc ngày 28022026 thì phải nộp hồ sơ hưởng thất nghiệp trong bao lâu",
+  "must_include": [
+   [
+    "3 tháng",
+    "03 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT045",
+  "kieu": 12,
+  "group": "chi_huong",
+  "question": "vssid không hiện quá trình đóng bảo hiểm ở công ty cũ của tôi là sao vậy",
+  "must_include": [
+   [
+    "1900 9068",
+    "19009068"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT046",
+  "kieu": 12,
+  "group": "chi_huong",
+  "question": "quên mật khẩu vssid mà email cũ của công ty bị khóa rồi thì làm sao",
+  "must_include": [
+   [
+    "1900 9068",
+    "19009068"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT047",
+  "kieu": 12,
+  "group": "chi_huong",
+  "question": "tôi nộp hồ sơ hưởng bhxh 1 lần được 20 ngày rồi mà chưa nhận được tiền là sao",
+  "must_include": [
+   [
+    "1900 9068",
+    "19009068"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT049",
+  "kieu": 13,
+  "group": "tra_cuu",
+  "question": "đang nuôi con dưới 12 tháng tuổi thì có được làm thêm giờ không",
+  "must_include": [
+   [
+    "đồng ý"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT050",
+  "kieu": 13,
+  "group": "ngoai_pham_vi",
+  "question": "viên chức muốn xét tuyển sang công chức thì cần thủ tục gì",
+  "must_include": [],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT051",
+  "kieu": 13,
+  "group": "ngoai_pham_vi",
+  "question": "người đi tải thương thời chiến tranh biên giới có được chế độ gì không",
+  "must_include": [],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT053",
+  "kieu": 14,
+  "group": "chi_huong",
+  "question": "bạn giúp được gì cho tôi",
+  "must_include": [
+   [
+    "bảo hiểm xã hội"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT054",
+  "kieu": 14,
+  "group": "chi_huong",
+  "question": "số tổng đài bảo hiểm xã hội là bao nhiêu",
+  "must_include": [
+   [
+    "1900 9068",
+    "19009068"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT055",
+  "kieu": 14,
+  "group": "chi_huong",
+  "question": "bạn có xem được quá trình đóng bảo hiểm của tôi không",
+  "must_include": [
+   [
+    "1900 9068",
+    "19009068"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT057",
+  "kieu": 15,
+  "group": "suy_luan",
+  "question": "công ty trừ tiền bảo hiểm trong lương mà không đóng cho tôi, tức quá, giờ tôi phải làm gì",
+  "must_include": [
+   [
+    "trốn đóng",
+    "khiếu nại",
+    "tố cáo",
+    "chậm đóng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT058",
+  "kieu": 15,
+  "group": "suy_luan",
+  "question": "làm 5 năm nghỉ việc mà cty không chốt sổ, bực mình quá, giờ sao đây",
+  "must_include": [
+   [
+    "xác nhận thời gian đóng",
+    "cơ quan bảo hiểm xã hội"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ },
+ {
+  "id": "DT059",
+  "kieu": 15,
+  "group": "tra_cuu",
+  "question": "sao bảo hiểm thất nghiệp có 60% lương thôi vậy, ít quá",
+  "must_include": [
+   [
+    "60%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": ""
+ }
+]

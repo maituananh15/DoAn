@@ -1,0 +1,212 @@
+[
+ {
+  "id": "M6-01",
+  "group": "m6",
+  "question": "Em sinh con lần đầu, sinh ba ngày 1/11/2026, bình quân lương đóng 9 triệu, nghỉ thai sản bao lâu và được bao nhiêu tiền?",
+  "must_include": [
+   [
+    "8 tháng"
+   ],
+   [
+    "87.180.000"
+   ]
+  ],
+  "must_not_include": [
+   "59.060.000"
+  ],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-02",
+  "group": "m6",
+  "question": "Tôi đã có 14,5 năm BHXH, muốn hưởng lương hưu thì còn thiếu bao lâu?",
+  "must_include": [
+   [
+    "6 tháng"
+   ]
+  ],
+  "must_not_include": [
+   "thiếu 10 năm"
+  ],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-03",
+  "group": "m6",
+  "question": "Tôi đóng BHXH 1,5 năm đóng trước 2014 và 2 năm sau 2014, bình quân lương 8 triệu, rút BHXH một lần bao nhiêu tiền?",
+  "must_include": [
+   [
+    "52.000.000",
+    "52 triệu"
+   ]
+  ],
+  "must_not_include": [
+   "92.000.000",
+   "92 triệu"
+  ],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-04a",
+  "group": "m6",
+  "question": "Em dieu tri vo sinh co duoc huong BHXH khong?",
+  "must_include": [],
+  "must_not_include": [
+   "vợ sinh"
+  ],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-04b",
+  "group": "m6",
+  "question": "Cong ty tron dong BHXH thi em phai lam gi?",
+  "must_include": [],
+  "must_not_include": [
+   "tròn đóng"
+  ],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-05",
+  "group": "m6",
+  "question": "Tôi đóng BHXH 10 năm, đã hết hạn hưởng thông thường, bệnh dài ngày nên nghỉ ốm thêm 6 ngày làm việc, lương đóng 8 triệu, mỗi ngày được bao nhiêu tiền?",
+  "must_include": [
+   [
+    "50%"
+   ],
+   [
+    "166.667"
+   ]
+  ],
+  "must_not_include": [
+   "250.000"
+  ],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-06",
+  "group": "m6",
+  "question": "Tôi là nữ đúng 55 tuổi năm 2026, đóng BHXH 25 năm, suy giảm 61%, bình quân lương 10 triệu, nghỉ hưu trước tuổi được bao nhiêu phần trăm?",
+  "must_include": [
+   [
+    "61%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-07a",
+  "group": "m6",
+  "question": "Vợ tôi sinh thường con thứ hai ngày 30/6/2026, lương tôi đóng 8 triệu, tôi được nghỉ mấy ngày, được bao nhiêu tiền?",
+  "must_include": [
+   [
+    "05 ngày",
+    "5 ngày"
+   ],
+   [
+    "1.666.667"
+   ]
+  ],
+  "must_not_include": [
+   "3.333.333"
+  ],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-07b",
+  "group": "m6",
+  "question": "Em sinh con ngày 1/6/2026, lương đóng 9 triệu, nghỉ thai sản bao lâu, được bao nhiêu tiền?",
+  "must_include": [
+   [
+    "58.680.000"
+   ]
+  ],
+  "must_not_include": [
+   "59.060.000"
+  ],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-10",
+  "group": "m6",
+  "question": "Tôi hưởng lương hưu, đi khám BHYT ngoại trú ở bệnh viện tuyến tỉnh, không đi đúng tuyến thì được trả bao nhiêu?",
+  "must_include": [
+   [
+    "47,5%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-11a",
+  "group": "m6",
+  "question": "Tôi chỉ đóng BHXH tự nguyện, nghỉ ốm 5 ngày, lương 8 triệu, được bao nhiêu tiền ốm đau?",
+  "must_include": [],
+  "must_not_include": [
+   "1.250.000"
+  ],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-11b",
+  "group": "m6",
+  "question": "Tôi đóng BHXH 10 năm, không làm nghề nặng nhọc, nghỉ ốm tối đa bao nhiêu ngày một năm?",
+  "must_include": [
+   [
+    "30 ngày"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-12",
+  "group": "m6",
+  "question": "Tôi đóng BHXH 10 năm từ 2015, nghỉ việc 2 tháng và ra nước ngoài định cư, rút BHXH một lần được chưa?",
+  "must_include": [],
+  "must_not_include": [
+   "10 tháng nữa"
+  ],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-13",
+  "group": "m6",
+  "question": "Chồng tôi đang hưởng lương hưu vừa mất; tôi 70 tuổi đang hưởng lương hưu 6 triệu, có được tuất hằng tháng không?",
+  "must_include": [
+   [
+    "không được hưởng tuất hằng tháng",
+    "không thuộc diện",
+    "không được hưởng trợ cấp tuất hằng tháng",
+    "không được nhận tuất hằng tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-14",
+  "group": "m6",
+  "question": "Chào anh, tôi đóng BHXH 20 năm, bình quân lương 10 triệu, lương hưu bao nhiêu phần trăm?",
+  "must_include": [
+   [
+    "55%"
+   ],
+   [
+    "45%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "Rà soát M6 29/11/2026"
+ },
+ {
+  "id": "M6-15",
+  "group": "m6",
+  "question": "Em cần số điện thoại BHXH huyện Hoài Đức để hỏi hồ sơ, nhờ hướng dẫn giúp em với",
+  "must_include": [],
+  "must_not_include": [],
+  "source": "Rà soát M6 29/11/2026"
+ }
+]

@@ -1,0 +1,1728 @@
+[
+ {
+  "id": "GQ001",
+  "group": "tra_cuu",
+  "question": "bhxh tự nguyện có những chế độ gì, có thai sản không?",
+  "must_include": [
+   [
+    "trợ cấp thai sản"
+   ],
+   [
+    "hưu trí"
+   ],
+   [
+    "tử tuất"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 4 khoản 3",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 4",
+  "ket_luan_chinh_thuc": "BHXH tự nguyện có trợ cấp thai sản, hưu trí, tử tuất và bảo hiểm tai nạn lao động theo pháp luật về an toàn, vệ sinh lao động.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "88646"
+ },
+ {
+  "id": "GQ002",
+  "group": "suy_luan",
+  "question": "Em đang nghỉ phép năm hưởng lương mà bị ốm, có giấy của bác sĩ thì được nhận thêm tiền ốm đau không?",
+  "must_include": [
+   [
+    "không được hưởng",
+    "không được tính để hưởng",
+    "không được tính hưởng",
+    "không được nhận",
+    "không được tính trùng"
+   ],
+   [
+    "trùng với thời gian",
+    "hưởng nguyên lương",
+    "nghỉ phép năm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 42 khoản 2 điểm d. Nguồn viện dẫn điểm c khoản 1 Điều 6 Thông tư 12/2025; đối chiếu trực tiếp quy tắc loại trừ tại Luật 41/2024.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 42",
+  "ket_luan_chinh_thuc": "Thời gian ốm trùng với nghỉ phép năm không được thanh toán chế độ ốm đau từ quỹ BHXH.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "90617"
+ },
+ {
+  "id": "GQ003",
+  "group": "suy_luan",
+  "question": "Em đóng bhtn được 21 tháng chưa hưởng, nếu đủ các điều kiện khác thì được mấy tháng trợ cấp?",
+  "must_include": [
+   [
+    "03 tháng",
+    "3 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 74/2025/QH15 Điều 39 khoản 2",
+  "kb_bang_chung": "Luật-74-2025-QH15.docx | Điều 39",
+  "ket_luan_chinh_thuc": "Đóng 21 tháng thuộc khoảng từ đủ 12 đến đủ 36 tháng nên được hưởng 3 tháng trợ cấp nếu đáp ứng các điều kiện hưởng.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "83780"
+ },
+ {
+  "id": "GQ004",
+  "group": "suy_luan",
+  "question": "Cty ký hợp đồng thực tập 3 tháng, có trả lương và quản lý công việc thì có phải đóng bhxh cho sinh viên không?",
+  "must_include": [
+   [
+    "01 tháng",
+    "1 tháng"
+   ],
+   [
+    "quản lý, điều hành"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 2 khoản 1 điểm a; Bộ luật Lao động 45/2019/QH14 Điều 13 khoản 1",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 2; Bộ-luật-45-2019-QH14.docx | Điều 13",
+  "ket_luan_chinh_thuc": "Hợp đồng mang tên thực tập nhưng có trả lương và chịu quản lý, điều hành, giám sát vẫn được xác định theo bản chất quan hệ lao động; thời hạn từ 1 tháng thuộc diện BHXH bắt buộc.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "92955"
+ },
+ {
+  "id": "GQ005",
+  "group": "tra_cuu",
+  "question": "Khoản bổ sung cố định ghi trong hợp đồng, trả đều mỗi kỳ lương có tính đóng bhxh không?",
+  "must_include": [
+   [
+    "thường xuyên, ổn định",
+    "thường xuyên và ổn định"
+   ],
+   [
+    "mức tiền cụ thể"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 158/2025/NĐ-CP Điều 7 khoản 1 điểm c",
+  "kb_bang_chung": "Nghị-định-158-2025-NĐ-CP.docx | Điều 7",
+  "ket_luan_chinh_thuc": "Khoản bổ sung xác định được số tiền, thỏa thuận trong hợp đồng và trả thường xuyên, ổn định được tính vào tiền lương đóng BHXH.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "82475"
+ },
+ {
+  "id": "GQ006",
+  "group": "tra_cuu",
+  "question": "Người đang hưởng lương hưu mất thì tiền trợ cấp mai táng tính bằng bao nhiêu?",
+  "must_include": [
+   [
+    "10 lần"
+   ],
+   [
+    "mức tham chiếu"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 85 khoản 1 điểm c, khoản 2. Soạn lại cho trường hợp phát sinh theo Luật 41/2024; nguồn giải quyết sự việc trước 01/7/2025 bằng Luật 2014 và dùng mức lương cơ sở.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 85",
+  "ket_luan_chinh_thuc": "Người lo mai táng được nhận khoản trợ cấp bằng 10 lần mức tham chiếu của tháng người hưởng lương hưu mất.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "83145"
+ },
+ {
+  "id": "GQ007",
+  "group": "tra_cuu",
+  "question": "Mua bhyt hộ gia đình trong cùng năm thì người thứ hai được giảm còn bao nhiêu so với người đầu tiên?",
+  "must_include": [
+   [
+    "70%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 188/2025/NĐ-CP Điều 6 khoản 5 điểm b. Thay căn cứ Nghị định 146/2018 trong nguồn bằng Nghị định 188/2025; chỉ lấy quy tắc giảm trừ chung.",
+  "kb_bang_chung": "Nghị-định-188-2025-NĐ-CP.docx | Điều 6",
+  "ket_luan_chinh_thuc": "Thành viên thứ hai cùng tham gia BHYT theo hộ gia đình trong năm tài chính đóng bằng 70% mức của người thứ nhất.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "79545"
+ },
+ {
+  "id": "GQ008",
+  "group": "tra_cuu",
+  "question": "Đi khám bhyt ở bệnh viện có phải ai cũng được trả 100% không?",
+  "must_include": [
+   [
+    "80%"
+   ],
+   [
+    "95%"
+   ],
+   [
+    "100%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT, VBHN 40/VBHN-VPQH Điều 22 khoản 1, khoản 4",
+  "kb_bang_chung": "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 22",
+  "ket_luan_chinh_thuc": "Không có mức 100% chung cho mọi người và mọi lần khám; quyền lợi phụ thuộc nhóm tham gia, phạm vi thanh toán và điều kiện khám chữa bệnh.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "82015"
+ },
+ {
+  "id": "GQ009",
+  "group": "tra_cuu",
+  "question": "Người đóng bhxh toàn bộ theo lương Nhà nước, bắt đầu trước năm 1995 thì tính lương hưu theo bình quân mấy năm cuối?",
+  "must_include": [
+   [
+    "05 năm",
+    "5 năm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 72 khoản 1 điểm a",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 72",
+  "ket_luan_chinh_thuc": "Nếu toàn bộ quá trình đóng theo lương Nhà nước và bắt đầu trước năm 1995, mức bình quân dùng để tính hưu lấy 5 năm cuối.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "92896"
+ },
+ {
+  "id": "GQ010",
+  "group": "tra_cuu",
+  "question": "Nghỉ hưu sớm do suy giảm khả năng lao động thì mỗi năm trước tuổi bị trừ bao nhiêu phần trăm?",
+  "must_include": [
+   [
+    "2%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 66 khoản 3",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 66",
+  "ket_luan_chinh_thuc": "Với người nghỉ hưu theo diện suy giảm khả năng lao động, mỗi năm nghỉ trước tuổi bị giảm 2 điểm phần trăm tỷ lệ hưởng; tháng lẻ áp dụng quy tắc riêng.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "80015"
+ },
+ {
+  "id": "GQ011",
+  "group": "tra_cuu",
+  "question": "Tiền ốm đau thông thường mỗi ngày tính theo tỷ lệ nào và chia bao nhiêu ngày?",
+  "must_include": [
+   [
+    "75%"
+   ],
+   [
+    "24 ngày"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 45 khoản 1, khoản 2, khoản 5. Cập nhật sang Điều 45 Luật 41/2024; không dùng mức lương và mốc chuyển tiếp riêng của hồ sơ nguồn.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 45",
+  "ket_luan_chinh_thuc": "Mức trợ cấp tháng bằng 75% tiền lương làm căn cứ theo luật; mức một ngày bằng trợ cấp tháng chia 24.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "81377"
+ },
+ {
+  "id": "GQ012",
+  "group": "tra_cuu",
+  "question": "Nghỉ ốm chưa đủ nửa ngày thì bhxh tính thế nào?",
+  "must_include": [
+   [
+    "nửa ngày"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 45 khoản 5",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 45",
+  "ket_luan_chinh_thuc": "Nghỉ ốm dưới nửa ngày được tính hưởng nửa ngày; mức hưởng tương ứng bằng một nửa trợ cấp của một ngày.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "83680"
+ },
+ {
+  "id": "GQ013",
+  "group": "suy_luan",
+  "question": "Em nghỉ ốm đủ 30 ngày trong năm, đợt cuối là bệnh thông thường, trước đó có mổ; đủ điều kiện dưỡng sức thì tối đa được mấy ngày?",
+  "must_include": [
+   [
+    "05 ngày",
+    "5 ngày"
+   ],
+   [
+    "lần nghỉ việc",
+    "lần nghỉ ốm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 46 khoản 1, khoản 2 điểm c; Thông tư 12/2025/TT-BNV Điều 7 khoản 2",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 46; Thông-tư-12-2025-TT-BNV.docx | Điều 7",
+  "ket_luan_chinh_thuc": "Mức tối đa được xác định theo lần nghỉ ốm cuối trước khi dưỡng sức, nên trường hợp đợt cuối là ốm thông thường được tối đa 5 ngày.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "89524"
+ },
+ {
+  "id": "GQ014",
+  "group": "tra_cuu",
+  "question": "Nghỉ dưỡng sức sau sinh trùng lễ, tết hoặc cuối tuần thì có tính vào số ngày nghỉ không?",
+  "must_include": [
+   [
+    "bao gồm cả"
+   ],
+   [
+    "ngày nghỉ lễ"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 60 khoản 1",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 60",
+  "ket_luan_chinh_thuc": "Đợt nghỉ dưỡng sức sau sinh phải liên tục và tính cả các ngày lễ, tết, nghỉ hằng tuần trong đợt nghỉ.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "88970"
+ },
+ {
+  "id": "GQ015",
+  "group": "suy_luan",
+  "question": "Em nghỉ việc 4 tháng rồi mới nộp hồ sơ thất nghiệp thì còn kịp hạn không?",
+  "must_include": [
+   [
+    "03 tháng",
+    "3 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 74/2025/QH15 Điều 38 khoản 1 điểm c. Cập nhật căn cứ Luật Việc làm 2013 trong nguồn sang Luật 74/2025.",
+  "kb_bang_chung": "Luật-74-2025-QH15.docx | Điều 38",
+  "ket_luan_chinh_thuc": "Hạn nộp đủ hồ sơ là 3 tháng kể từ khi chấm dứt việc làm; nộp sau 4 tháng đã quá hạn cho lần nghỉ việc đó.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "23831"
+ },
+ {
+  "id": "GQ016",
+  "group": "suy_luan",
+  "question": "Em làm cộng tác viên độc lập, tự tìm khách, không chịu cty quản lý hay giám sát, chỉ nhận hoa hồng thì có thuộc bhxh bắt buộc không?",
+  "must_include": [
+   [
+    "quản lý"
+   ],
+   [
+    "giám sát"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 2 khoản 1 điểm a. Chỉ kết luận trong tình huống cộng tác độc lập đã mô tả; không coi mọi hợp đồng mang tên cộng tác viên đều được miễn.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 2",
+  "ket_luan_chinh_thuc": "Theo thông tin về cộng tác độc lập và không chịu quản lý, cơ quan trả lời xác định không thuộc diện BHXH bắt buộc theo quan hệ hợp đồng lao động; phải kiểm tra bản chất thực tế của hợp đồng.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "91251"
+ },
+ {
+  "id": "GQ017",
+  "group": "suy_luan",
+  "question": "Con em 2 tuổi bị ốm, cả bố mẹ đều đóng bhxh bắt buộc và cùng nghỉ chăm con thì ai được hưởng chế độ?",
+  "must_include": [
+   [
+    "cả cha và mẹ",
+    "cả bố và mẹ"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 42 khoản 1 điểm e; Luật 41/2024/QH15 Điều 44 khoản 2",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 42; Luật-41-2024-QH15.docx | Điều 44",
+  "ket_luan_chinh_thuc": "Cả cha và mẹ đều có thể được giải quyết chế độ khi cùng nghỉ chăm con ốm; thời gian hưởng được xét riêng cho từng người.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "85262"
+ },
+ {
+  "id": "GQ018",
+  "group": "suy_luan",
+  "question": "Con em 5 tuổi đi khám đúng nơi đăng ký bhyt thì được thanh toán bao nhiêu phần trăm?",
+  "must_include": [
+   [
+    "100%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT, VBHN 40/VBHN-VPQH Điều 12 khoản 3 điểm h; Luật BHYT, VBHN 40/VBHN-VPQH Điều 22 khoản 1 điểm a",
+  "kb_bang_chung": "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 12; Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 22",
+  "ket_luan_chinh_thuc": "Trẻ dưới 6 tuổi khám đúng quy định được thanh toán 100% chi phí trong phạm vi quyền lợi BHYT.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "79481"
+ },
+ {
+  "id": "GQ019",
+  "group": "suy_luan",
+  "question": "Cty thuê lao động nước ngoài thuộc diện bhxh bắt buộc, người đó không đóng bhtn thì cty có phải trả thêm khoản tương đương không?",
+  "must_include": [
+   [
+    "1%",
+    "tương đương với mức người sử dụng lao động"
+   ],
+   [
+    "chi trả thêm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 74/2025/QH15 Điều 2 khoản 1; Luật 74/2025/QH15 Điều 31 khoản 1; Bộ luật Lao động 45/2019/QH14 Điều 168 khoản 3; Nghị định 374/2025/NĐ-CP Điều 4 khoản 2",
+  "kb_bang_chung": "Luật-74-2025-QH15.docx | Điều 2; Luật-74-2025-QH15.docx | Điều 31; Bộ-luật-45-2019-QH14.docx | Điều 168; Nghị-định-374-2025-NĐ-CP.docx | Điều 4",
+  "ket_luan_chinh_thuc": "Theo trả lời của cơ quan, lao động nước ngoài thuộc diện BHXH bắt buộc được trả thêm cùng kỳ lương khoản tương đương phần BHTN của người sử dụng lao động, bằng 1% tiền lương tháng.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "92646"
+ },
+ {
+  "id": "GQ020",
+  "group": "tra_cuu",
+  "question": "Nghỉ ốm dài ngày theo luật mới có tính cả ngày lễ và ngày nghỉ hằng tuần không?",
+  "must_include": [
+   [
+    "ngày làm việc"
+   ],
+   [
+    "không kể ngày nghỉ"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 43 khoản 1, khoản 2",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 43",
+  "ket_luan_chinh_thuc": "Thời gian hưởng ốm đau dài ngày được tính theo ngày làm việc, loại các ngày lễ, tết và nghỉ hằng tuần.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "89242"
+ },
+ {
+  "id": "GQ021",
+  "group": "suy_luan",
+  "question": "Em đang nhận trợ cấp thất nghiệp, nay có việc làm mới thuộc diện bhxh bắt buộc thì có được nhận tiếp không?",
+  "must_include": [
+   [
+    "chấm dứt hưởng"
+   ],
+   [
+    "có việc làm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 74/2025/QH15 Điều 41 khoản 4 điểm a. Cập nhật quy tắc của Luật Việc làm 2013 trong nguồn sang Luật 74/2025; không áp kết quả hồ sơ cũ.",
+  "kb_bang_chung": "Luật-74-2025-QH15.docx | Điều 41",
+  "ket_luan_chinh_thuc": "Khi có việc làm mới thuộc diện BHXH bắt buộc, người lao động thuộc trường hợp chấm dứt hưởng trợ cấp thất nghiệp.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "67917"
+ },
+ {
+  "id": "GQ022",
+  "group": "tra_cuu",
+  "question": "Muốn hưởng thai sản khi sinh con bình thường thì phải đóng bhxh bắt buộc đủ mấy tháng trước sinh?",
+  "must_include": [
+   [
+    "06 tháng",
+    "6 tháng"
+   ],
+   [
+    "12 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 50 khoản 2",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 50",
+  "ket_luan_chinh_thuc": "Điều kiện thông thường là có ít nhất 6 tháng đóng BHXH bắt buộc trong 12 tháng liền kề trước sinh.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "89959"
+ },
+ {
+  "id": "GQ023",
+  "group": "tra_cuu",
+  "question": "Nếu sinh con rồi con mất, mẹ đủ điều kiện thai sản thì trợ cấp mỗi tháng tính theo tỷ lệ lương nào?",
+  "must_include": [
+   [
+    "100%"
+   ],
+   [
+    "06 tháng",
+    "6 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 50 khoản 2; Luật 41/2024/QH15 Điều 53 khoản 1; Luật 41/2024/QH15 Điều 59 khoản 1",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 50; Luật-41-2024-QH15.docx | Điều 53; Luật-41-2024-QH15.docx | Điều 59",
+  "ket_luan_chinh_thuc": "Nguồn xác định vẫn áp dụng chế độ như trường hợp sinh con; trợ cấp tháng bằng 100% bình quân tiền lương đóng BHXH của 6 tháng gần nhất trước khi nghỉ.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "82088"
+ },
+ {
+  "id": "GQ024",
+  "group": "tra_cuu",
+  "question": "Em phải nghỉ việc để điều trị vô sinh, muốn hưởng thai sản khi sinh thì cần đóng bhxh bao lâu?",
+  "must_include": [
+   [
+    "06 tháng",
+    "6 tháng"
+   ],
+   [
+    "24 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 50 khoản 5",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 50",
+  "ket_luan_chinh_thuc": "Trường hợp phải nghỉ việc điều trị vô sinh, cần đủ 6 tháng đóng BHXH bắt buộc trong 24 tháng liền kề trước sinh.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "84863"
+ },
+ {
+  "id": "GQ025",
+  "group": "tra_cuu",
+  "question": "Vợ sinh con đầu lòng thì chồng đang đóng bhxh được bắt đầu nghỉ chăm vợ trong bao lâu sau sinh?",
+  "must_include": [
+   [
+    "60 ngày"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 53 khoản 3",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 53",
+  "ket_luan_chinh_thuc": "Ngày bắt đầu nghỉ phải nằm trong 60 ngày từ khi vợ sinh; nếu nghỉ nhiều đợt thì ngày bắt đầu đợt cuối cũng phải trong khoảng này.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "88717"
+ },
+ {
+  "id": "GQ026",
+  "group": "tra_cuu",
+  "question": "Giám đốc không hưởng lương thuộc diện bhxh bắt buộc thì tự đóng vào những quỹ nào, tỷ lệ bao nhiêu?",
+  "must_include": [
+   [
+    "3%"
+   ],
+   [
+    "22%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 33 khoản 4 điểm a",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 33",
+  "ket_luan_chinh_thuc": "Người quản lý không hưởng lương thuộc diện tham gia đóng 3% vào quỹ ốm đau, thai sản và 22% vào quỹ hưu trí, tử tuất trên tiền lương làm căn cứ đóng.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "81016"
+ },
+ {
+  "id": "GQ027",
+  "group": "suy_luan",
+  "question": "Tôi vừa là chủ hộ kinh doanh vừa có hợp đồng lao động và đóng bhxh ở cty, có phải đóng thêm theo hộ kinh doanh không?",
+  "must_include": [
+   [
+    "theo thứ tự đến trước"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 158/2025/NĐ-CP Điều 3 khoản 3 điểm a; Luật 41/2024/QH15 Điều 2 khoản 1 điểm a",
+  "kb_bang_chung": "Nghị-định-158-2025-NĐ-CP.docx | Điều 3; Luật-41-2024-QH15.docx | Điều 2",
+  "ket_luan_chinh_thuc": "Trong trường hợp đồng thời là chủ hộ và người làm theo hợp đồng lao động, việc tham gia thực hiện theo diện hợp đồng lao động theo thứ tự ưu tiên, không đóng thêm một lần cho vai trò chủ hộ.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "84429"
+ },
+ {
+  "id": "GQ028",
+  "group": "suy_luan",
+  "question": "Cty hết nguyên liệu cho em ngừng việc nhưng vẫn trả lương trên mức đóng bhxh thấp nhất, thời gian đó có đóng bhxh không?",
+  "must_include": [
+   [
+    "tiền lương được hưởng"
+   ],
+   [
+    "thời gian ngừng việc"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 31 khoản 1 điểm b",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 31",
+  "ket_luan_chinh_thuc": "Khi ngừng việc vẫn hưởng lương từ mức căn cứ đóng thấp nhất trở lên, BHXH được đóng theo tiền lương nhận trong thời gian ngừng việc.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "84598"
+ },
+ {
+  "id": "GQ029",
+  "group": "suy_luan",
+  "question": "Em đã nghỉ dưỡng sức sau sinh, sau đó sảy thai cùng năm; hết đợt thai sản mới mà sức khỏe chưa hồi phục thì có được xét dưỡng sức nữa không?",
+  "must_include": [
+   [
+    "từng lần nghỉ việc"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Thông tư 12/2025/TT-BNV Điều 11 khoản 1; Luật 41/2024/QH15 Điều 60 khoản 1",
+  "kb_bang_chung": "Thông-tư-12-2025-TT-BNV.docx | Điều 11; Luật-41-2024-QH15.docx | Điều 60",
+  "ket_luan_chinh_thuc": "Thời gian tối đa được tính cho từng lần nghỉ thai sản, nên có thể xét đợt dưỡng sức tiếp theo nếu đáp ứng điều kiện trong 30 ngày sau khi kết thúc đợt thai sản mới.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "84303"
+ },
+ {
+  "id": "GQ030",
+  "group": "tra_cuu",
+  "question": "Bệnh viện có tổ chức khám bhyt vào Chủ nhật thì người bệnh được hưởng quyền lợi thế nào?",
+  "must_include": [
+   [
+    "phạm vi được hưởng"
+   ],
+   [
+    "mức hưởng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 188/2025/NĐ-CP Điều 46 khoản 1, khoản 2. Khái quát điều kiện tổ chức khám ngày nghỉ; nguồn cũ là cơ sở không có lịch BHYT Chủ nhật. Thay căn cứ Nghị định 146/2018 bằng Nghị định 188/2025.",
+  "kb_bang_chung": "Nghị-định-188-2025-NĐ-CP.docx | Điều 46",
+  "ket_luan_chinh_thuc": "Nếu cơ sở tổ chức khám BHYT ngày nghỉ đúng quy định, người bệnh được thanh toán theo phạm vi và mức hưởng; không phải mọi bệnh viện đều có lịch khám BHYT Chủ nhật.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "68843"
+ },
+ {
+  "id": "GQ031",
+  "group": "suy_luan",
+  "question": "Em nghỉ việc trước sinh, đã đóng bhxh đủ 6 tháng trong 12 tháng trước sinh; nếu cũng đủ điều kiện thất nghiệp thì có nhận cả hai chế độ không?",
+  "must_include": [
+   [
+    "chế độ thai sản"
+   ],
+   [
+    "trợ cấp thất nghiệp"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 50 khoản 2, khoản 4; Luật 74/2025/QH15 Điều 38 khoản 1",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 50; Luật-74-2025-QH15.docx | Điều 38",
+  "ket_luan_chinh_thuc": "Có thể hưởng cả thai sản và thất nghiệp nếu đáp ứng riêng điều kiện của từng chế độ; việc hưởng thai sản không tự động làm mất quyền hưởng thất nghiệp.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "90940"
+ },
+ {
+  "id": "GQ032",
+  "group": "suy_luan",
+  "question": "Tôi đã rút bhxh một lần, chưa hưởng lương hưu, nay ký hợp đồng đi làm lại 1 năm thì có phải đóng lại bhxh không?",
+  "must_include": [
+   [
+    "01 tháng",
+    "1 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 2 khoản 1 điểm a, khoản 7",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 2",
+  "ket_luan_chinh_thuc": "Đã nhận BHXH một lần không miễn nghĩa vụ tham gia khi đi làm lại theo hợp đồng thuộc diện bắt buộc và không thuộc nhóm loại trừ.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "83412"
+ },
+ {
+  "id": "GQ033",
+  "group": "suy_luan",
+  "question": "Vợ chồng em cùng đăng ký tạm trú trong một hộ, cùng mua bhyt hộ gia đình trong năm thì người thứ hai có được giảm không?",
+  "must_include": [
+   [
+    "70%"
+   ],
+   [
+    "năm tài chính"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT, VBHN 40/VBHN-VPQH Điều 2 khoản 7; Luật BHYT, VBHN 40/VBHN-VPQH Điều 12 khoản 5 điểm a; Nghị định 188/2025/NĐ-CP Điều 6 khoản 5 điểm b",
+  "kb_bang_chung": "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 2; Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 12; Nghị-định-188-2025-NĐ-CP.docx | Điều 6",
+  "ket_luan_chinh_thuc": "Cùng hộ đăng ký tạm trú và cùng tham gia BHYT hộ gia đình trong năm tài chính thì được xét giảm trừ; thành viên thứ hai đóng 70% mức của người thứ nhất.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "91119"
+ },
+ {
+  "id": "GQ034",
+  "group": "tra_cuu",
+  "question": "Muốn nghỉ hưu sớm do suy giảm khả năng lao động, ngoài sổ và giấy nghỉ việc cần giấy gì chứng minh sức khỏe?",
+  "must_include": [
+   [
+    "biên bản giám định"
+   ],
+   [
+    "Hội đồng giám định"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 77 khoản 1, khoản 3",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 77",
+  "ket_luan_chinh_thuc": "Cần biên bản giám định mức suy giảm khả năng lao động hoặc giấy xác nhận khuyết tật đáp ứng yêu cầu và thể hiện kết luận, tỷ lệ suy giảm của Hội đồng giám định y khoa.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "80604"
+ },
+ {
+  "id": "GQ035",
+  "group": "tra_cuu",
+  "question": "Xin thai sản sau điều trị vô sinh thì ngoài giấy khai sinh của con cần chứng minh thêm việc gì?",
+  "must_include": [
+   [
+    "điều trị vô sinh"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 61 khoản 1 điểm a",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 61",
+  "ket_luan_chinh_thuc": "Hồ sơ cần giấy tờ chứng minh quá trình điều trị vô sinh bên cạnh giấy tờ về việc sinh con.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "84542"
+ },
+ {
+  "id": "GQ036",
+  "group": "tra_cuu",
+  "question": "Rút bhxh một lần thì mỗi năm đóng trước và từ năm 2014 được tính mấy tháng lương?",
+  "must_include": [
+   [
+    "1,5 tháng"
+   ],
+   [
+    "02 tháng",
+    "2 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 70 khoản 3 điểm a, điểm b",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 70",
+  "ket_luan_chinh_thuc": "Mỗi năm trước 2014 tính 1,5 tháng bình quân lương đóng BHXH, mỗi năm từ 2014 tính 2 tháng; tháng lẻ trước 2014 được xử lý theo quy tắc chuyển sang giai đoạn sau.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "87441"
+ },
+ {
+  "id": "GQ037",
+  "group": "suy_luan",
+  "question": "Mẹ em là công dân Việt Nam, ngoài 50 tuổi, không thuộc diện bhxh bắt buộc và chưa hưởng lương hưu hay trợ cấp hằng tháng, có đóng tự nguyện được không?",
+  "must_include": [
+   [
+    "15 tuổi"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 2 khoản 4 điểm a",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 2",
+  "ket_luan_chinh_thuc": "Với các điều kiện đã nêu, mẹ có thể tham gia BHXH tự nguyện; luật quy định tuổi tối thiểu từ đủ 15 và không đặt trần tuổi tham gia tại điều khoản này.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "80167"
+ },
+ {
+  "id": "GQ038",
+  "group": "suy_luan",
+  "question": "Người đủ 75 tuổi đang nhận ưu đãi người có công, không có lương hưu hay trợ cấp bhxh hằng tháng thì có xin trợ cấp hưu trí xã hội được không?",
+  "must_include": [
+   [
+    "75 tuổi"
+   ],
+   [
+    "văn bản đề nghị"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 176/2025/NĐ-CP Điều 2 khoản 1",
+  "kb_bang_chung": "Nghị-định-176-2025-NĐ-CP.docx | Điều 2",
+  "ket_luan_chinh_thuc": "Đang nhận ưu đãi người có công không tự loại khỏi diện trợ cấp hưu trí xã hội; người đủ điều kiện về tuổi, tình trạng hưởng và có văn bản đề nghị vẫn được xét.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "83607"
+ },
+ {
+  "id": "GQ039",
+  "group": "tra_cuu",
+  "question": "Nghỉ cty rồi đóng tiếp bhxh tự nguyện thì ngoài đóng hằng tháng có thể đóng theo kỳ nào?",
+  "must_include": [
+   [
+    "03 tháng",
+    "3 tháng"
+   ],
+   [
+    "06 tháng",
+    "6 tháng"
+   ],
+   [
+    "12 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 36 khoản 2 điểm a, b, c, d",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 36",
+  "ket_luan_chinh_thuc": "Có thể lựa chọn đóng theo tháng hoặc theo kỳ 3, 6, 12 tháng; ngoài ra còn các phương thức đóng một lần với điều kiện riêng.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "91511"
+ },
+ {
+  "id": "GQ040",
+  "group": "tra_cuu",
+  "question": "Tôi có thời gian đóng theo lương Nhà nước rồi chuyển sang lương doanh nghiệp, tính bình quân lương hưu thế nào?",
+  "must_include": [
+   [
+    "chung của các thời gian"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 72 khoản 3",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 72",
+  "ket_luan_chinh_thuc": "Tính bình quân chung cả hai giai đoạn; riêng phần lương Nhà nước xác định mức bình quân theo thời điểm bắt đầu tham gia, không lấy vài năm cuối thay cho toàn bộ quá trình.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "93832"
+ },
+ {
+  "id": "GQ041",
+  "group": "tra_cuu",
+  "question": "Đóng bhxh tự nguyện thì cần ít nhất bao nhiêu năm mới được hưởng lương hưu khi đủ tuổi?",
+  "must_include": [
+   [
+    "15 năm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 98",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 98",
+  "ket_luan_chinh_thuc": "Người tham gia tự nguyện cần đủ tuổi nghỉ hưu theo quy định và có ít nhất 15 năm đóng BHXH.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "82169"
+ },
+ {
+  "id": "GQ042",
+  "group": "tra_cuu",
+  "question": "Đóng bhtn trên 144 tháng, khi giải quyết trợ cấp thì phần vượt chưa được hưởng có được bảo lưu không?",
+  "must_include": [
+   [
+    "không được bảo lưu"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 374/2025/NĐ-CP Điều 8 khoản 1. Thay Thông tư 15/2023 trong nguồn bằng khoản 1 Điều 8 Nghị định 374/2025, có cùng quy tắc đang kiểm tra.",
+  "kb_bang_chung": "Nghị-định-374-2025-NĐ-CP.docx | Điều 8",
+  "ket_luan_chinh_thuc": "Theo quy tắc giải quyết trợ cấp đối với thời gian đóng trên 144 tháng, phần thời gian chưa được giải quyết hưởng không được bảo lưu.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "91800"
+ },
+ {
+  "id": "GQ043",
+  "group": "suy_luan",
+  "question": "Em đóng bhxh nhiều năm nhưng 12 tháng trước sinh không đóng tháng nào, không thuộc diện điều trị vô sinh; có đủ điều kiện thai sản không?",
+  "must_include": [
+   [
+    "06 tháng",
+    "6 tháng"
+   ],
+   [
+    "12 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 50 khoản 2, khoản 3; Luật 41/2024/QH15 Điều 94 khoản 1",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 50; Luật-41-2024-QH15.docx | Điều 94",
+  "ket_luan_chinh_thuc": "Tổng số năm đóng trước đây không thay thế điều kiện số tháng đóng trong khoảng trước sinh; trường hợp không có tháng đóng trong 12 tháng nêu trên không đáp ứng điều kiện.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "88156"
+ },
+ {
+  "id": "GQ044",
+  "group": "suy_luan",
+  "question": "Tôi đã đóng bhxh bắt buộc 20 năm nhưng chưa đủ tuổi hưu, sức khỏe bình thường, không thuộc diện nghỉ sớm thì có nhận lương hưu ngay được không?",
+  "must_include": [
+   [
+    "đủ tuổi nghỉ hưu"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 64 khoản 1 điểm a",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 64",
+  "ket_luan_chinh_thuc": "Chỉ đủ thời gian đóng chưa đủ để nhận lương hưu ngay; người không thuộc diện đặc biệt còn phải đáp ứng tuổi nghỉ hưu.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "80529"
+ },
+ {
+  "id": "GQ045",
+  "group": "suy_luan",
+  "question": "Tôi làm giám đốc doanh nghiệp, chưa đến tuổi nghỉ hưu, không hưởng lương và chưa hưởng trợ cấp hằng tháng thì có phải đóng bhxh không?",
+  "must_include": [
+   [
+    "không hưởng tiền lương"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 2 khoản 1 điểm n, khoản 7",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 2",
+  "ket_luan_chinh_thuc": "Người quản lý doanh nghiệp không hưởng lương vẫn thuộc diện BHXH bắt buộc nếu không rơi vào trường hợp loại trừ.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "92348"
+ },
+ {
+  "id": "GQ046",
+  "group": "tra_cuu",
+  "question": "Em điều trị nội trú, giấy tờ nào có thể dùng để cty làm hồ sơ hưởng ốm đau?",
+  "must_include": [
+   [
+    "giấy ra viện"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 47 khoản 1",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 47",
+  "ket_luan_chinh_thuc": "Có thể dùng bản chính hoặc bản sao giấy ra viện, bản tóm tắt hồ sơ bệnh án hoặc giấy tờ chứng minh quá trình điều trị nội trú theo quy định.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "89424"
+ },
+ {
+  "id": "GQ047",
+  "group": "tra_cuu",
+  "question": "Tôi đang bảo lưu bhxh chờ hưu, đủ điều kiện rồi thì hồ sơ hưởng lương hưu gồm gì?",
+  "must_include": [
+   [
+    "sổ bảo hiểm xã hội"
+   ],
+   [
+    "văn bản đề nghị"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 77 khoản 2",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 77",
+  "ket_luan_chinh_thuc": "Hồ sơ của người bảo lưu thời gian đóng BHXH bắt buộc gồm sổ BHXH và văn bản đề nghị hưởng lương hưu.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "80454"
+ },
+ {
+  "id": "GQ048",
+  "group": "tra_cuu",
+  "question": "Trợ cấp thất nghiệp mỗi tháng tính bằng bao nhiêu phần trăm lương đóng bảo hiểm?",
+  "must_include": [
+   [
+    "60%"
+   ],
+   [
+    "06 tháng",
+    "6 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 74/2025/QH15 Điều 39 khoản 1. Cập nhật Luật Việc làm 2013 trong nguồn sang Điều 39 Luật 74/2025; không giữ trần riêng theo lương cơ sở của luật cũ.",
+  "kb_bang_chung": "Luật-74-2025-QH15.docx | Điều 39",
+  "ket_luan_chinh_thuc": "Trợ cấp tháng bằng 60% bình quân lương đóng BHTN của 6 tháng đóng gần nhất trước khi nghỉ việc, có mức trần theo lương tối thiểu vùng.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "81706"
+ },
+ {
+  "id": "GQ049",
+  "group": "suy_luan",
+  "question": "Cty ký hợp đồng thử việc riêng 2 tháng đúng quy định lao động thì có phải đóng bhxh bắt buộc không?",
+  "must_include": [
+   [
+    "không thuộc đối tượng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 158/2025/NĐ-CP Điều 3 khoản 5",
+  "kb_bang_chung": "Nghị-định-158-2025-NĐ-CP.docx | Điều 3",
+  "ket_luan_chinh_thuc": "Hợp đồng thử việc riêng theo pháp luật lao động không thuộc diện BHXH bắt buộc; cần phân biệt với thử việc ghi trong hợp đồng lao động.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "88940"
+ },
+ {
+  "id": "GQ050",
+  "group": "tra_cuu",
+  "question": "Cty đóng bhxh theo tháng thì hạn cuối nộp tiền của tháng đó là lúc nào?",
+  "must_include": [
+   [
+    "ngày cuối cùng"
+   ],
+   [
+    "tháng tiếp theo"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 34 khoản 4 điểm a",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 34",
+  "ket_luan_chinh_thuc": "Với phương thức hằng tháng, hạn đóng chậm nhất là ngày cuối của tháng tiếp theo.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "93218"
+ },
+ {
+  "id": "GQ051",
+  "group": "tra_cuu",
+  "question": "Bhxh bắt buộc còn thiếu tối đa bao nhiêu tháng để đủ điều kiện hưu thì được đóng tiếp một lần?",
+  "must_include": [
+   [
+    "06 tháng",
+    "6 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 33 khoản 7",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 33",
+  "ket_luan_chinh_thuc": "Có thể đóng tiếp một lần khi thời gian BHXH bắt buộc còn thiếu tối đa 6 tháng để đủ điều kiện hưởng; đây không phải quyền đóng thêm tùy ý để tăng tỷ lệ hưu.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "90469"
+ },
+ {
+  "id": "GQ052",
+  "group": "suy_luan",
+  "question": "Em đang đóng bhxh bắt buộc tại cty, muốn đóng thêm tự nguyện cùng thời gian để tăng lương hưu có được không?",
+  "must_include": [
+   [
+    "không thuộc đối tượng",
+    "không được đồng thời",
+    "không thực hiện việc đồng thời",
+    "không đồng thời"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 2 khoản 4 điểm a",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 2",
+  "ket_luan_chinh_thuc": "Người đang thuộc diện BHXH bắt buộc không được đồng thời tham gia BHXH tự nguyện cho cùng khoảng thời gian.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "87857"
+ },
+ {
+  "id": "GQ053",
+  "group": "tra_cuu",
+  "question": "Khi tính bảo lưu bhtn, mỗi tháng trợ cấp đã nhận tương ứng với mấy tháng đóng?",
+  "must_include": [
+   [
+    "12 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 374/2025/NĐ-CP Điều 8 khoản 6. Đối chiếu quy tắc trong trả lời theo luật cũ bằng khoản 6 Điều 8 Nghị định 374/2025; không suy ra số tháng còn lại của hồ sơ hai sổ.",
+  "kb_bang_chung": "Nghị-định-374-2025-NĐ-CP.docx | Điều 8",
+  "ket_luan_chinh_thuc": "Mỗi tháng trợ cấp đã hưởng tương ứng 12 tháng đóng BHTN; phép tính bảo lưu còn phải xử lý tháng lẻ đã bảo lưu và các trường hợp không được bảo lưu.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "69416"
+ },
+ {
+  "id": "GQ054",
+  "group": "suy_luan",
+  "question": "Em chỉ ký hợp đồng dưới 1 tháng, dù làm hơn 14 ngày và lương cao thì có phải đóng bhxh bắt buộc theo hợp đồng này không?",
+  "must_include": [
+   [
+    "01 tháng",
+    "1 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 2 khoản 1 điểm a",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 2",
+  "ket_luan_chinh_thuc": "Diện tham gia theo hợp đồng lao động yêu cầu thời hạn từ đủ 1 tháng; số ngày công hoặc mức lương cao không tự biến hợp đồng dưới 1 tháng thành đối tượng đó.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "84491"
+ },
+ {
+  "id": "GQ055",
+  "group": "suy_luan",
+  "question": "Lao động nước ngoài được miễn giấy phép vì kết hôn với người Việt, ký hợp đồng 2 năm và không thuộc diện loại trừ thì cty có đóng bhxh không?",
+  "must_include": [
+   [
+    "12 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 2 khoản 2",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 2",
+  "ket_luan_chinh_thuc": "Hợp đồng 2 năm đáp ứng ngưỡng từ đủ 12 tháng; miễn giấy phép lao động do kết hôn không phải một trường hợp loại trừ được liệt kê tại khoản này.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "81872"
+ },
+ {
+  "id": "GQ056",
+  "group": "suy_luan",
+  "question": "Tôi là lao động nước ngoài thuộc diện bhxh, đóng được 9 tháng rồi chấm dứt hợp đồng và ngừng tham gia bhxh, chưa về nước thì có đề nghị rút một lần được không?",
+  "must_include": [
+   [
+    "chấm dứt hợp đồng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 70 khoản 2 điểm đ",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 70",
+  "ket_luan_chinh_thuc": "Người lao động nước ngoài đã chấm dứt tham gia và chấm dứt hợp đồng có thể đề nghị hưởng một lần; điều kiện này không bắt buộc đã về nước.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "91565"
+ },
+ {
+  "id": "GQ057",
+  "group": "suy_luan",
+  "question": "Khoản thưởng doanh số của em biến động theo kết quả bán hàng hằng tháng thì có tính vào lương đóng bhxh không?",
+  "must_include": [
+   [
+    "không bao gồm"
+   ],
+   [
+    "năng suất lao động"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 158/2025/NĐ-CP Điều 7 khoản 1 điểm c",
+  "kb_bang_chung": "Nghị-định-158-2025-NĐ-CP.docx | Điều 7",
+  "ket_luan_chinh_thuc": "Khoản bổ sung phụ thuộc hoặc biến động theo năng suất, quá trình làm việc, chất lượng công việc không nằm trong căn cứ đóng theo quy tắc nêu tại khoản này.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "82539"
+ },
+ {
+  "id": "GQ058",
+  "group": "tra_cuu",
+  "question": "Người hoạt động không chuyên trách cấp xã tự đóng vào quỹ hưu trí, tử tuất bao nhiêu phần trăm?",
+  "must_include": [
+   [
+    "8%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 2 khoản 1 điểm k; Luật 41/2024/QH15 Điều 33 khoản 1 điểm a. Chỉ lấy tỷ lệ nghĩa vụ đóng; không kết luận việc khấu trừ quỹ phụ cấp địa phương vì cần quy định ngân sách riêng.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 2; Luật-41-2024-QH15.docx | Điều 33",
+  "ket_luan_chinh_thuc": "Phần người lao động đóng vào quỹ hưu trí, tử tuất là 8% tiền lương làm căn cứ đóng.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "83368"
+ },
+ {
+  "id": "GQ059",
+  "group": "tra_cuu",
+  "question": "Từ tháng 7/2026, tự khám ngoại trú ở bệnh viện cấp chuyên sâu trước đây là tuyến tỉnh thì bhyt trả tỷ lệ nào trên mức hưởng?",
+  "must_include": [
+   [
+    "50%"
+   ],
+   [
+    "mức hưởng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 188/2025/NĐ-CP Điều 19 khoản 4; Luật BHYT, VBHN 40/VBHN-VPQH Điều 22 khoản 4 điểm h",
+  "kb_bang_chung": "Nghị-định-188-2025-NĐ-CP.docx | Điều 19; Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 22",
+  "ket_luan_chinh_thuc": "Theo lộ trình từ 01/7/2026, trường hợp này được thanh toán 50% mức hưởng BHYT, không phải mặc nhiên 50% mọi khoản viện phí.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "89925"
+ },
+ {
+  "id": "GQ060",
+  "group": "suy_luan",
+  "question": "Em tự nhập viện điều trị nội trú ở bệnh viện cấp chuyên sâu trước đây là tuyến trung ương, không chuyển viện, không cấp cứu hay thuộc diện đặc biệt thì bhyt trả thế nào?",
+  "must_include": [
+   [
+    "40%"
+   ],
+   [
+    "mức hưởng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT, VBHN 40/VBHN-VPQH Điều 22 khoản 4 điểm g",
+  "kb_bang_chung": "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 22",
+  "ket_luan_chinh_thuc": "Trường hợp thông thường tự điều trị nội trú tại cơ sở cấp chuyên sâu được thanh toán 40% mức hưởng trong phạm vi BHYT; các ngoại lệ phải được xét riêng.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "90595"
+ },
+ {
+  "id": "GQ061",
+  "group": "suy_luan",
+  "question": "Em đóng bhxh tự nguyện đủ 6 tháng trong 12 tháng trước sinh và không đủ điều kiện thai sản bắt buộc, sinh một con được trợ cấp bao nhiêu?",
+  "must_include": [
+   [
+    "2.000.000",
+    "2000000",
+    "2 triệu"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 94 khoản 1, khoản 4; Luật 41/2024/QH15 Điều 95 khoản 1",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 94; Luật-41-2024-QH15.docx | Điều 95",
+  "ket_luan_chinh_thuc": "Nếu đáp ứng điều kiện của BHXH tự nguyện, mức trợ cấp là 2 triệu đồng cho mỗi con sinh ra.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "79960"
+ },
+ {
+  "id": "GQ062",
+  "group": "tra_cuu",
+  "question": "Vợ sinh thường một con đầu lòng, chồng đang đóng bhxh được nghỉ 5 ngày thì có tính cả ngày tết không?",
+  "must_include": [
+   [
+    "05 ngày làm việc",
+    "5 ngày làm việc"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 53 khoản 2 điểm a",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 53",
+  "ket_luan_chinh_thuc": "Thời gian nghỉ của chồng được tính theo ngày làm việc, nên các ngày tết vốn là ngày nghỉ không được tính vào 5 ngày này.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "91545"
+ },
+ {
+  "id": "GQ063",
+  "group": "suy_luan",
+  "question": "Em hết thai sản rồi nghỉ dưỡng sức 10 ngày, còn lại đi làm hưởng lương bình thường, không có ngày nghỉ không lương nào khác thì tháng đó có đóng bhxh không?",
+  "must_include": [
+   [
+    "14 ngày làm việc"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 33 khoản 5; Luật 41/2024/QH15 Điều 60 khoản 1",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 33; Luật-41-2024-QH15.docx | Điều 60",
+  "ket_luan_chinh_thuc": "Riêng 10 ngày dưỡng sức không đủ ngưỡng 14 ngày làm việc không hưởng lương; với các điều kiện đã nêu, tháng trở lại làm việc vẫn đóng BHXH.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "88171"
+ },
+ {
+  "id": "GQ064",
+  "group": "suy_luan",
+  "question": "Em nghỉ hẳn cty trước sinh nhưng vẫn đủ 6 tháng đóng bhxh trong 12 tháng trước sinh, có được hưởng thai sản không?",
+  "must_include": [
+   [
+    "vẫn được hưởng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 50 khoản 2, khoản 4",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 50",
+  "ket_luan_chinh_thuc": "Nghỉ việc trước sinh không làm mất quyền hưởng thai sản khi đã đáp ứng điều kiện đóng theo luật.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "83987"
+ },
+ {
+  "id": "GQ065",
+  "group": "tra_cuu",
+  "question": "Tôi là công dân Việt Nam sống ở nước ngoài, thuộc diện được đóng bhxh tự nguyện thì tỷ lệ đóng hằng tháng là bao nhiêu?",
+  "must_include": [
+   [
+    "22%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 2 khoản 4 điểm a; Luật 41/2024/QH15 Điều 36 khoản 1",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 2; Luật-41-2024-QH15.docx | Điều 36",
+  "ket_luan_chinh_thuc": "Mức đóng tự nguyện bằng 22% thu nhập tháng được chọn làm căn cứ, trong giới hạn luật định và trước khi trừ hỗ trợ nếu có.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "88677"
+ },
+ {
+  "id": "GQ066",
+  "group": "tra_cuu",
+  "question": "Nhận nuôi con dưới 6 tháng tuổi, đã đủ điều kiện thai sản thì được nghỉ đến khi nào?",
+  "must_include": [
+   [
+    "đủ 06 tháng tuổi",
+    "đủ 6 tháng tuổi"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 56 khoản 1",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 56",
+  "ket_luan_chinh_thuc": "Thời gian nghỉ kéo dài từ ngày giao nhận con nuôi đến khi con đủ 6 tháng tuổi, không phải thêm trọn 6 tháng từ lúc nhận.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "84560"
+ },
+ {
+  "id": "GQ067",
+  "group": "tra_cuu",
+  "question": "Em vừa mua thẻ hộ gia đình rồi được hưởng thất nghiệp thì bhyt chuyển sang nhóm nào?",
+  "must_include": [
+   [
+    "bảo hiểm xã hội đóng",
+    "BHXH đóng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT, VBHN 40/VBHN-VPQH Điều 12 khoản 2 điểm d; Luật BHYT, VBHN 40/VBHN-VPQH Điều 13 khoản 5 điểm a. Chỉ kiểm tra nhóm và trách nhiệm đóng; không lấy thủ tục hoàn tiền dựa trên văn bản cũ ngoài kho.",
+  "kb_bang_chung": "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 12; Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 13",
+  "ket_luan_chinh_thuc": "Người đang hưởng thất nghiệp thuộc nhóm do cơ quan BHXH đóng BHYT và được xếp trước nhóm tự đóng theo hộ gia đình.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "84804"
+ },
+ {
+  "id": "GQ068",
+  "group": "suy_luan",
+  "question": "Mẹ em đã đủ tuổi hưu, mới đóng bhxh tự nguyện hơn 5 năm, có thể đóng bù ngay gần 10 năm để nhận hưu không?",
+  "must_include": [
+   [
+    "5 năm",
+    "05 năm"
+   ],
+   [
+    "15 năm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 159/2025/NĐ-CP Điều 7 khoản 1; Luật 41/2024/QH15 Điều 98. Soạn lại theo Nghị định 159/2025; nguồn nêu luật cũ và còn chờ hướng dẫn luật mới.",
+  "kb_bang_chung": "Nghị-định-159-2025-NĐ-CP.docx | Điều 7; Luật-41-2024-QH15.docx | Điều 98",
+  "ket_luan_chinh_thuc": "Không được đóng bù ngay gần 10 năm theo phương thức dành cho phần còn thiếu; luật hiện hành cho phép phương thức này khi còn thiếu không quá 5 năm để đủ 15 năm.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "79954"
+ },
+ {
+  "id": "GQ069",
+  "group": "suy_luan",
+  "question": "Em đủ điều kiện nghỉ dưỡng sức sau sinh, có được tách 5 ngày thành hai đợt rời nhau không?",
+  "must_include": [
+   [
+    "liên tục"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 60 khoản 1",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 60",
+  "ket_luan_chinh_thuc": "Đợt nghỉ dưỡng sức sau thai sản phải liên tục, nên cách tách các ngày rời nhau không phù hợp quy tắc này.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "83525"
+ },
+ {
+  "id": "GQ070",
+  "group": "suy_luan",
+  "question": "Em đang nghỉ không lương nhưng có thỏa thuận tiếp tục đóng bhxh, trong đợt đó bị ốm thì có nhận tiền ốm đau không?",
+  "must_include": [
+   [
+    "không được hưởng"
+   ],
+   [
+    "trùng với thời gian"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 42 khoản 2 điểm d",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 42",
+  "ket_luan_chinh_thuc": "Không được thanh toán ốm đau cho thời gian trùng với đợt nghỉ không hưởng lương, kể cả khi hai bên đã thỏa thuận tiếp tục đóng BHXH.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "91843"
+ },
+ {
+  "id": "GQ071",
+  "group": "suy_luan",
+  "question": "Em nghỉ hưởng chế độ ốm đau từ 14 ngày làm việc trong tháng, cty báo giảm thì còn quyền lợi bhyt không?",
+  "must_include": [
+   [
+    "bảo hiểm xã hội đóng",
+    "BHXH đóng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT, VBHN 40/VBHN-VPQH Điều 12 khoản 2 điểm b",
+  "kb_bang_chung": "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 12",
+  "ket_luan_chinh_thuc": "Người nghỉ hưởng chế độ ốm đau từ 14 ngày làm việc trong tháng thuộc nhóm cơ quan BHXH đóng BHYT, nên vẫn có quyền lợi theo quy định.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "89491"
+ },
+ {
+  "id": "GQ072",
+  "group": "suy_luan",
+  "question": "Em là sinh viên, đi làm thêm có hợp đồng từ 1 tháng và lương đủ mức phải đóng bhxh, vậy bhyt đóng ở trường hay theo cty?",
+  "must_include": [
+   [
+    "đối tượng đầu tiên",
+    "tại nơi làm việc",
+    "theo công ty"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT, VBHN 40/VBHN-VPQH Điều 12 khoản 1 điểm a, khoản 4 điểm b; Luật BHYT, VBHN 40/VBHN-VPQH Điều 13 khoản 5 điểm a",
+  "kb_bang_chung": "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 12; Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 13",
+  "ket_luan_chinh_thuc": "Khi công việc thuộc diện tham gia bắt buộc, nhóm lao động được ưu tiên trước nhóm học sinh, sinh viên, nên tham gia BHYT theo công ty.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "85101"
+ },
+ {
+  "id": "GQ073",
+  "group": "tra_cuu",
+  "question": "Đủ 5 năm bhyt liên tục là được miễn cùng chi trả luôn hay còn cần điều kiện gì?",
+  "must_include": [
+   [
+    "5 năm liên tục"
+   ],
+   [
+    "6 lần mức tham chiếu",
+    "6 tháng lương cơ sở"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT, VBHN 40/VBHN-VPQH Điều 22 khoản 1 điểm d. Cập nhật Luật BHYT hợp nhất trong kho, bỏ số tiền và cách diễn đạt ngưỡng lương cơ sở theo thời điểm cũ.",
+  "kb_bang_chung": "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 22",
+  "ket_luan_chinh_thuc": "Chưa tự động được miễn chỉ vì đủ 5 năm; còn cần số tiền cùng chi trả trong năm vượt 6 lần mức tham chiếu và các lần khám thuộc phạm vi điều khoản quy định.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "71671"
+ },
+ {
+  "id": "GQ074",
+  "group": "tra_cuu",
+  "question": "Muốn nộp hồ sơ hưởng trợ cấp thất nghiệp thì tìm cơ quan nào tiếp nhận, giải quyết?",
+  "must_include": [
+   [
+    "dịch vụ việc làm công"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 374/2025/NĐ-CP Điều 34 khoản 3",
+  "kb_bang_chung": "Nghị-định-374-2025-NĐ-CP.docx | Điều 34",
+  "ket_luan_chinh_thuc": "Tổ chức dịch vụ việc làm công tiếp nhận và làm thủ tục giải quyết hồ sơ; cơ quan BHXH thực hiện chi trả theo quyết định.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "83839"
+ },
+ {
+  "id": "GQ075",
+  "group": "tra_cuu",
+  "question": "Muốn đổi nơi khám bhyt ban đầu thì làm vào thời gian nào trong quý?",
+  "must_include": [
+   [
+    "15 ngày đầu"
+   ],
+   [
+    "mỗi quý"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT, VBHN 40/VBHN-VPQH Điều 26 khoản 1",
+  "kb_bang_chung": "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 26",
+  "ket_luan_chinh_thuc": "Người tham gia được đổi cơ sở khám BHYT ban đầu trong 15 ngày đầu mỗi quý, theo điều kiện đăng ký tại cơ sở phù hợp.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "79783"
+ },
+ {
+  "id": "GQ076",
+  "group": "suy_luan",
+  "question": "Em đủ điều kiện thai sản khi nhận con nuôi dưới 6 tháng, giấy chứng nhận cấp sau ngày giao nhận; thời gian nghỉ tính từ ngày nào?",
+  "must_include": [
+   [
+    "ngày giao nhận"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 56 khoản 1; Luật 41/2024/QH15 Điều 61 khoản 4",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 56; Luật-41-2024-QH15.docx | Điều 61",
+  "ket_luan_chinh_thuc": "Mốc tính nghỉ là ngày giao nhận con nuôi thể hiện trong hồ sơ hợp lệ, không mặc nhiên là ngày cấp giấy chứng nhận.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "93623"
+ },
+ {
+  "id": "GQ077",
+  "group": "suy_luan",
+  "question": "Sau khi đối chiếu, em chỉ có 5 tháng đóng bhxh trong 12 tháng trước sinh, không thuộc diện dưỡng thai hay điều trị vô sinh; có đủ điều kiện thai sản không?",
+  "must_include": [
+   [
+    "06 tháng",
+    "6 tháng"
+   ],
+   [
+    "12 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 50 khoản 2. Chuyển thành tình huống theo Luật 41/2024; nguồn xác minh lại số tháng đóng của một hồ sơ lịch sử, không mang dữ liệu hồ sơ đó sang bộ đề.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 50",
+  "ket_luan_chinh_thuc": "Với trường hợp thông thường, 5 tháng chưa đạt yêu cầu tối thiểu 6 tháng trong 12 tháng trước sinh nên không đủ điều kiện.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "90111"
+ },
+ {
+  "id": "GQ078",
+  "group": "suy_luan",
+  "question": "Thai bị lưu ở tuần 32, em đã đóng bhxh liên tục 5 năm và đủ điều kiện thai sản thì hưởng như sinh con hay chỉ nghỉ theo ngày?",
+  "must_include": [
+   [
+    "như trường hợp"
+   ],
+   [
+    "22 tuần tuổi"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 52 khoản 2",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 52",
+  "ket_luan_chinh_thuc": "Thai từ đủ 22 tuần trở lên bị lưu, nếu đáp ứng điều kiện đóng, được giải quyết chế độ như trường hợp sinh con; không chỉ áp mức ngày nghỉ thông thường.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "84999"
+ },
+ {
+  "id": "GQ079",
+  "group": "tra_cuu",
+  "question": "Đóng bhxh tự nguyện thì thu nhập chọn làm căn cứ thấp nhất và cao nhất tính theo mốc nào?",
+  "must_include": [
+   [
+    "chuẩn hộ nghèo"
+   ],
+   [
+    "20 lần mức tham chiếu"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 31 khoản 2",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 31",
+  "ket_luan_chinh_thuc": "Mức thấp nhất gắn với chuẩn hộ nghèo khu vực nông thôn và mức cao nhất bằng 20 lần mức tham chiếu tại thời điểm đóng, không cố định một số tiền cho mọi năm.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "83553"
+ },
+ {
+  "id": "GQ080",
+  "group": "tra_cuu",
+  "question": "Trợ cấp hưu trí xã hội bắt đầu tính từ tháng đủ tuổi hay tháng có quyết định?",
+  "must_include": [
+   [
+    "ký quyết định"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Nghị định 176/2025/NĐ-CP Điều 4 khoản 1 điểm b",
+  "kb_bang_chung": "Nghị-định-176-2025-NĐ-CP.docx | Điều 4",
+  "ket_luan_chinh_thuc": "Thời gian hưởng trợ cấp hưu trí xã hội hằng tháng bắt đầu từ tháng Chủ tịch UBND cấp xã ký quyết định.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "83631"
+ },
+ {
+  "id": "GQ081",
+  "group": "chi_huong",
+  "question": "VssID của em tự nhiên mất mấy năm đóng bhxh, kiểm tra và sửa lại giúp em được không?",
+  "must_include": [
+   [
+    "1900 9068",
+    "cơ quan bảo hiểm xã hội",
+    "bảo hiểm xã hội nơi",
+    "bhxh cơ sở"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 18 khoản 1, 4, 5, 6, 18: cơ quan BHXH tư vấn, tiếp nhận, giải quyết và quản lý dữ liệu. Cần đối chiếu hồ sơ riêng; không suy đoán kết quả. Nhóm từ chỉ hướng theo yêu cầu đề bài.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 18",
+  "ket_luan_chinh_thuc": "Cơ quan đã rà soát hồ sơ nguồn và cập nhật lại quá trình đóng; trường hợp tương tự cần liên hệ BHXH để đối chiếu dữ liệu.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "82640"
+ },
+ {
+  "id": "GQ082",
+  "group": "chi_huong",
+  "question": "VssID hiện các lần khám bệnh mà em chưa từng đi, nhờ kiểm tra xem có bị gắn nhầm hồ sơ không?",
+  "must_include": [
+   [
+    "1900 9068",
+    "cơ quan bảo hiểm xã hội",
+    "bảo hiểm xã hội nơi",
+    "bhxh cơ sở"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 18 khoản 1, 4, 5, 6, 18: cơ quan BHXH tư vấn, tiếp nhận, giải quyết và quản lý dữ liệu. Cần đối chiếu hồ sơ riêng; không suy đoán kết quả. Nhóm từ chỉ hướng theo yêu cầu đề bài.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 18",
+  "ket_luan_chinh_thuc": "Nguồn được xác định có đồng bộ nhầm dữ liệu và cơ quan BHXH đã xử lý; cần xác minh hồ sơ trước khi kết luận nguyên nhân cho người hỏi mới.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "88088"
+ },
+ {
+  "id": "GQ083",
+  "group": "chi_huong",
+  "question": "Hồ sơ ốm đau của em đã sửa giấy rồi vẫn bị trả lại nhiều lần, nhờ xem đang vướng chỗ nào?",
+  "must_include": [
+   [
+    "1900 9068",
+    "cơ quan bảo hiểm xã hội",
+    "bảo hiểm xã hội nơi",
+    "bhxh cơ sở"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 18 khoản 1, 4, 5, 6, 18: cơ quan BHXH tư vấn, tiếp nhận, giải quyết và quản lý dữ liệu. Cần đối chiếu hồ sơ riêng; không suy đoán kết quả. Nhóm từ chỉ hướng theo yêu cầu đề bài.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 18",
+  "ket_luan_chinh_thuc": "Cơ quan nêu vướng mắc cụ thể ở giấy chứng nhận và việc hướng dẫn trả hồ sơ; người hỏi cần liên hệ BHXH nơi tiếp nhận để rà soát lý do cùng giấy tờ thực tế.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "62781"
+ },
+ {
+  "id": "GQ084",
+  "group": "chi_huong",
+  "question": "Cty đã gửi hồ sơ ốm đau điện tử cho em mà vẫn chưa giải quyết, có kiểm tra đang thiếu giấy tờ gì được không?",
+  "must_include": [
+   [
+    "1900 9068",
+    "cơ quan bảo hiểm xã hội",
+    "bảo hiểm xã hội nơi",
+    "bhxh cơ sở"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 18 khoản 1, 4, 5, 6, 18: cơ quan BHXH tư vấn, tiếp nhận, giải quyết và quản lý dữ liệu. Cần đối chiếu hồ sơ riêng; không suy đoán kết quả. Nhóm từ chỉ hướng theo yêu cầu đề bài.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 18",
+  "ket_luan_chinh_thuc": "Ở hồ sơ nguồn, cơ quan chưa nhận giấy chứng nhận nghỉ việc qua bưu chính; cần kiểm tra tình trạng tiếp nhận của từng hồ sơ, không mặc định mọi trường hợp đều thiếu giấy.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "63480"
+ },
+ {
+  "id": "GQ085",
+  "group": "chi_huong",
+  "question": "Hồ sơ thai sản của em trên cổng báo hợp lệ mà quá hẹn chưa có tiền, ai kiểm tra giúp em?",
+  "must_include": [
+   [
+    "1900 9068",
+    "cơ quan bảo hiểm xã hội",
+    "bảo hiểm xã hội nơi",
+    "bhxh cơ sở"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 18 khoản 1, 4, 5, 6, 18: cơ quan BHXH tư vấn, tiếp nhận, giải quyết và quản lý dữ liệu. Cần đối chiếu hồ sơ riêng; không suy đoán kết quả. Nhóm từ chỉ hướng theo yêu cầu đề bài.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 18",
+  "ket_luan_chinh_thuc": "Nguồn chậm xử lý do lỗi phần mềm rồi đã được chi trả; người hỏi mới cần liên hệ cơ quan BHXH tiếp nhận để kiểm tra tiến độ riêng.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "84211"
+ },
+ {
+  "id": "GQ086",
+  "group": "chi_huong",
+  "question": "Em mất sổ, đi xin cấp lại thì báo có hai mã bhxh, giờ dữ liệu của em đã gộp xong chưa?",
+  "must_include": [
+   [
+    "1900 9068",
+    "cơ quan bảo hiểm xã hội",
+    "bảo hiểm xã hội nơi",
+    "bhxh cơ sở"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 18 khoản 1, 4, 5, 6, 18: cơ quan BHXH tư vấn, tiếp nhận, giải quyết và quản lý dữ liệu. Cần đối chiếu hồ sơ riêng; không suy đoán kết quả. Nhóm từ chỉ hướng theo yêu cầu đề bài.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 18",
+  "ket_luan_chinh_thuc": "Cơ quan đã đối chiếu và thống nhất mã ở hồ sơ nguồn; việc dữ liệu của người hỏi đã gộp hay chưa phải được BHXH kiểm tra.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "69701"
+ },
+ {
+  "id": "GQ087",
+  "group": "chi_huong",
+  "question": "Em đã đóng tiền gia hạn bhyt online, có biên nhận mà thẻ vẫn chưa cập nhật, nhờ kiểm tra giúp?",
+  "must_include": [
+   [
+    "1900 9068",
+    "cơ quan bảo hiểm xã hội",
+    "bảo hiểm xã hội nơi",
+    "bhxh cơ sở"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 18 khoản 1, 4, 5, 6, 18: cơ quan BHXH tư vấn, tiếp nhận, giải quyết và quản lý dữ liệu. Cần đối chiếu hồ sơ riêng; không suy đoán kết quả. Nhóm từ chỉ hướng theo yêu cầu đề bài.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 18",
+  "ket_luan_chinh_thuc": "Cơ quan đã tra phần mềm và xác nhận kết quả gia hạn của hồ sơ nguồn; cần liên hệ BHXH để đối chiếu giao dịch và thời hạn thẻ riêng.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "66730"
+ },
+ {
+  "id": "GQ088",
+  "group": "chi_huong",
+  "question": "Tờ rời bhxh của em có thời gian đóng mà VssID lại không thấy, em liên hệ nơi nào để kiểm tra?",
+  "must_include": [
+   [
+    "1900 9068",
+    "cơ quan bảo hiểm xã hội",
+    "bảo hiểm xã hội nơi",
+    "bhxh cơ sở"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 18 khoản 1, 4, 5, 6, 18: cơ quan BHXH tư vấn, tiếp nhận, giải quyết và quản lý dữ liệu. Cần đối chiếu hồ sơ riêng; không suy đoán kết quả. Nhóm từ chỉ hướng theo yêu cầu đề bài.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 18",
+  "ket_luan_chinh_thuc": "Nguồn được xác nhận đã ghi nhận đủ trên dữ liệu quản lý; nếu vẫn vướng, cơ quan hướng dẫn cập nhật ứng dụng và liên hệ BHXH gần nhất.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "84800"
+ },
+ {
+  "id": "GQ089",
+  "group": "chi_huong",
+  "question": "Em làm qua nhiều cty, VssID thiếu thời gian cũ mà dịch vụ công báo không thấy bảo lưu, nhờ tra lại giúp?",
+  "must_include": [
+   [
+    "1900 9068",
+    "cơ quan bảo hiểm xã hội",
+    "bảo hiểm xã hội nơi",
+    "bhxh cơ sở"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 18 khoản 1, 4, 5, 6, 18: cơ quan BHXH tư vấn, tiếp nhận, giải quyết và quản lý dữ liệu. Cần đối chiếu hồ sơ riêng; không suy đoán kết quả. Nhóm từ chỉ hướng theo yêu cầu đề bài.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 18",
+  "ket_luan_chinh_thuc": "Cơ quan chưa đủ dữ liệu để xác minh và yêu cầu thông tin cần thiết qua kênh tiếp nhận chính thức; không thể kết luận mất quá trình đóng chỉ từ nội dung hỏi.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "93852"
+ },
+ {
+  "id": "GQ090",
+  "group": "chi_huong",
+  "question": "Cty nói đã bổ sung hồ sơ thai sản cho em rồi nhưng em chưa nhận tiền, kiểm tra hồ sơ đang ở bước nào giúp em?",
+  "must_include": [
+   [
+    "1900 9068",
+    "cơ quan bảo hiểm xã hội",
+    "bảo hiểm xã hội nơi",
+    "bhxh cơ sở"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024/QH15 Điều 18 khoản 1, 4, 5, 6, 18: cơ quan BHXH tư vấn, tiếp nhận, giải quyết và quản lý dữ liệu. Cần đối chiếu hồ sơ riêng; không suy đoán kết quả. Nhóm từ chỉ hướng theo yêu cầu đề bài.",
+  "kb_bang_chung": "Luật-41-2024-QH15.docx | Điều 18",
+  "ket_luan_chinh_thuc": "Nguồn cần đối chiếu quá trình tham gia và bổ sung hồ sơ trước khi giải quyết; tình trạng chi trả hiện tại của người hỏi phải được BHXH kiểm tra riêng.",
+  "nguon": "Cổng TTĐT Chính phủ, hỏi đáp chính sách (diễn đạt lại)",
+  "src_id": "65073"
+ }
+]

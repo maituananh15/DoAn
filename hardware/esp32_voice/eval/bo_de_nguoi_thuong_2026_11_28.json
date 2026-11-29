@@ -1,0 +1,308 @@
+[
+  {
+    "id": "NT001",
+    "group": "tra_cuu",
+    "question": "đặt vòng tránh thai thì được nghỉ mấy ngày hưởng bảo hiểm",
+    "must_include": [
+      [
+        "7 ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 57"
+  },
+  {
+    "id": "NT002",
+    "group": "hoi_tiep",
+    "question": "còn triệt sản thì sao",
+    "must_include": [
+      [
+        "15 ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 57",
+    "history": [
+      "đặt vòng tránh thai được nghỉ mấy ngày"
+    ]
+  },
+  {
+    "id": "NT003",
+    "group": "tra_cuu",
+    "question": "dat vong tranh thai duoc nghi may ngay vay",
+    "must_include": [
+      [
+        "7 ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 57"
+  },
+  {
+    "id": "NT004",
+    "group": "suy_luan",
+    "question": "tôi tự nghỉ ngang không báo trước thì có được lãnh thất nghiệp không",
+    "must_include": [
+      [
+        "trái pháp luật"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-74-2025-QH15.docx | Điều 38"
+  },
+  {
+    "id": "NT005",
+    "group": "hoi_tiep",
+    "question": "vậy nếu nghỉ đúng luật thì phải đóng bao lâu mới được lãnh",
+    "must_include": [
+      [
+        "12 tháng"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-74-2025-QH15.docx | Điều 38",
+    "history": [
+      "tôi tự nghỉ ngang không báo trước thì có được lãnh thất nghiệp không"
+    ]
+  },
+  {
+    "id": "NT006",
+    "group": "tra_cuu",
+    "question": "nghỉ sinh thì mỗi tháng được nhận bao nhiêu tiền",
+    "must_include": [
+      [
+        "100%"
+      ],
+      [
+        "6 tháng"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 59"
+  },
+  {
+    "id": "NT007",
+    "group": "suy_luan",
+    "question": "lương đóng bảo hiểm của em 8 triệu, nghỉ sinh 6 tháng thì mỗi tháng nhận khoảng bao nhiêu",
+    "must_include": [
+      [
+        "8 triệu",
+        "8000000"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 59"
+  },
+  {
+    "id": "NT008",
+    "group": "hoi_tiep",
+    "question": "thế chồng nghỉ chăm vợ đẻ thì có được tiền không",
+    "must_include": [
+      [
+        "24 ngày",
+        "100%"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 59",
+    "history": [
+      "nghỉ sinh thì mỗi tháng được nhận bao nhiêu tiền"
+    ]
+  },
+  {
+    "id": "NT009",
+    "group": "suy_luan",
+    "question": "tôi đóng bảo hiểm được 20 năm thì nghỉ ốm một năm được tối đa mấy ngày",
+    "must_include": [
+      [
+        "40 ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 43"
+  },
+  {
+    "id": "NT010",
+    "group": "suy_luan",
+    "question": "chào em, anh năm nay 58 tuổi, đóng bhxh được 22 năm thì sau này lương hưu được bao nhiêu phần trăm",
+    "must_include": [
+      [
+        "49%"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 66"
+  },
+  {
+    "id": "NT011",
+    "group": "suy_luan",
+    "question": "chị là nữ, đóng bảo hiểm xã hội 25 năm thì lương hưu được mấy phần trăm",
+    "must_include": [
+      [
+        "65%"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 66"
+  },
+  {
+    "id": "NT012",
+    "group": "suy_luan",
+    "question": "lao động nam đóng 17 năm thì lương hưu bao nhiêu phần trăm",
+    "must_include": [
+      [
+        "42%"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 66"
+  },
+  {
+    "id": "NT013",
+    "group": "suy_luan",
+    "question": "nam đóng bhxh 35 năm thì lương hưu có được 75% không",
+    "must_include": [
+      [
+        "75%"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 66"
+  },
+  {
+    "id": "NT014",
+    "group": "suy_luan",
+    "question": "lương 10 triệu thì mỗi tháng tôi bị trừ bao nhiêu tiền bảo hiểm xã hội",
+    "must_include": [
+      [
+        "800000",
+        "1050000"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 33"
+  },
+  {
+    "id": "NT015",
+    "group": "hoi_tiep",
+    "question": "thế công ty phải đóng bao nhiêu phần trăm",
+    "must_include": [
+      [
+        "14%",
+        "17%",
+        "17,5%",
+        "21,5%"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 34",
+    "history": [
+      "lương 10 triệu thì mỗi tháng tôi bị trừ bao nhiêu tiền bảo hiểm xã hội"
+    ]
+  },
+  {
+    "id": "NT016",
+    "group": "tra_cuu",
+    "question": "đi khám bảo hiểm y tế mà quên mang thẻ thì có được không",
+    "must_include": [
+      [
+        "nhân thân",
+        "căn cước"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 28"
+  },
+  {
+    "id": "NT017",
+    "group": "suy_luan",
+    "question": "em đang có bầu thì công ty có được cho em nghỉ việc không",
+    "must_include": [
+      [
+        "không được"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Bộ-luật-45-2019-QH14.docx | Điều 137"
+  },
+  {
+    "id": "NT018",
+    "group": "suy_luan",
+    "question": "nữ 50 tuổi mới đóng bảo hiểm 10 năm thì sau này có lương hưu không",
+    "must_include": [
+      [
+        "15 năm"
+      ],
+      [
+        "5 năm"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 64"
+  },
+  {
+    "id": "NT019",
+    "group": "tra_cuu",
+    "question": "đi khám ở trạm y tế xã có thẻ bhyt thì có được trả hết tiền không",
+    "must_include": [
+      [
+        "100%"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 22"
+  },
+  {
+    "id": "NT020",
+    "group": "tra_cuu",
+    "question": "bhtn đóng bao lâu mới được lãnh vậy",
+    "must_include": [
+      [
+        "12 tháng"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-74-2025-QH15.docx | Điều 38"
+  },
+  {
+    "id": "NT021",
+    "group": "chi_huong",
+    "question": "tôi muốn kiểm tra công ty có đóng bảo hiểm cho tôi không thì làm sao",
+    "must_include": [
+      [
+        "VssID",
+        "1900 9068"
+      ]
+    ],
+    "must_not_include": [],
+    "source": ""
+  },
+  {
+    "id": "NT022",
+    "group": "ngoai_pham_vi",
+    "question": "có nên mua bảo hiểm nhân thọ của công ty tư nhân không",
+    "must_include": [],
+    "must_not_include": [],
+    "source": ""
+  },
+  {
+    "id": "NT023",
+    "group": "ngoai_pham_vi",
+    "question": "bảo hiểm xe máy bắt buộc mua ở đâu rẻ",
+    "must_include": [],
+    "must_not_include": [],
+    "source": ""
+  },
+  {
+    "id": "NT024",
+    "group": "suy_luan",
+    "question": "dạ cho em hỏi, em mang thai tháng thứ 8 mà cty bắt tăng ca thì có đúng không ạ",
+    "must_include": [
+      [
+        "không được"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Bộ-luật-45-2019-QH14.docx | Điều 137"
+  }
+]
