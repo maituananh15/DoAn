@@ -55,7 +55,7 @@ USE_HYDE          = _bool("USE_HYDE",          False)
 USE_EXPAND        = _bool("USE_EXPAND",        False)
 RETRIEVAL_TOP_K   = int(os.getenv("RETRIEVAL_TOP_K", "8"))
 USE_RERANKER      = _bool("USE_RERANKER",      True)
-FINAL_TOP_K       = int(os.getenv("FINAL_TOP_K",     "3"))
+FINAL_TOP_K       = int(os.getenv("FINAL_TOP_K",     "5"))
 USE_COMPRESSION   = _bool("USE_COMPRESSION",   False)
 MMR_LAMBDA        = float(os.getenv("MMR_LAMBDA",    "0.80"))
 
@@ -65,7 +65,7 @@ USE_FEWSHOT       = _bool("USE_FEWSHOT",       True)
 USE_SELFCHECK     = _bool("USE_SELFCHECK",     False)
 
 # ─── DATA ────────────────────────────────────────────────────────
-DATA_DIR          = os.getenv("DATA_DIR",      "data_bhxh")
+DATA_DIR          = os.getenv("DATA_DIR",      "db_bhxh")
 
 # ─── CLIENT / AUDIO ──────────────────────────────────────────────
 SAMPLE_RATE       = 24000

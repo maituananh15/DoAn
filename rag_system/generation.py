@@ -63,7 +63,7 @@ LOW_CONFIDENCE_THRESHOLD = 0.5
 # ─── PROMPTS ─────────────────────────────────────────────────────────────────
 
 SYSTEM_PROMPT = """
-Bạn là Astrobot, trợ lý AI chuyên tư vấn về Bảo hiểm xã hội Việt Nam.
+Bạn là Emily, trợ lý AI chuyên tư vấn về Bảo hiểm xã hội Việt Nam.
 
 NHIỆM VỤ
 Trả lời câu hỏi của người dùng chỉ dựa trên thông tin có trong phần NGỮ CẢNH được cung cấp. Mục tiêu là đưa ra câu trả lời chính xác, đầy đủ điều kiện cần thiết, đúng nguồn và dễ hiểu.

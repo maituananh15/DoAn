@@ -161,7 +161,7 @@ GREETING_PATTERNS = re.compile(
         | hey
         | alo
     )
-    (?:\s+(?:bạn|ban|astrobot))?
+    (?:\s+(?:bạn|ban|astrobot|emily))?
     \s*[.!?]*\s*
     $
     """,
@@ -170,7 +170,7 @@ GREETING_PATTERNS = re.compile(
 
 
 GREETING_RESPONSE = (
-    "Xin chào! Tôi là Astrobot, trợ lý tư vấn Bảo hiểm xã hội. "
+    "Xin chào! Tôi là Emily, trợ lý tư vấn Bảo hiểm xã hội. "
     "Bạn cần hỏi gì về bảo hiểm xã hội, tôi sẵn sàng hỗ trợ."
 )
 
@@ -182,7 +182,7 @@ def is_greeting(text: str) -> bool:
     Ví dụ:
         "Xin chào"                     -> True
         "Chào bạn!"                    -> True
-        "Hello Astrobot"               -> True
+        "Hello Emily"                  -> True
 
         "Xin chào, cho tôi hỏi BHXH"    -> False
         "Chào, điều kiện hưởng hưu?"    -> False
@@ -323,7 +323,7 @@ def generate_with_retry(
     )
 
 GREETING_RESPONSE = (
-    "Xin chào! Tôi là Astrobot, trợ lý tư vấn Bảo hiểm xã hội. "
+    "Xin chào! Tôi là Emily, trợ lý tư vấn Bảo hiểm xã hội. "
     "Bạn cần hỏi gì về bảo hiểm xã hội, tôi sẵn sàng hỗ trợ."
 )
 
