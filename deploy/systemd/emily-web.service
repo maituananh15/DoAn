@@ -1,0 +1,15 @@
+[Unit]
+Description=Emily user web application
+After=emily-rag.service
+Wants=emily-rag.service
+
+[Service]
+WorkingDirectory=/home/huyphung/DoAn/web_demo
+ExecStart=/home/huyphung/DoAn/.venv/bin/gunicorn --worker-class gthread --workers 2 --threads 8 --timeout 120 --bind 127.0.0.1:5050 --access-logfile - app:app
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

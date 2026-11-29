@@ -1,0 +1,14 @@
+[Unit]
+Description=Emily TTS backend
+
+[Service]
+WorkingDirectory=/home/huyphung/DoAn/hardware/esp32_voice
+ExecStart=/home/huyphung/DoAn/hardware/esp32_voice/run_tts.sh
+TimeoutStartSec=300
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

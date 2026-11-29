@@ -1,0 +1,85 @@
+# Dịch vụ Emily
+
+Các unit dành cho systemd user, dùng đường dẫn cố định `/home/huyphung/DoAn`.
+Các cổng nội bộ dùng `127.0.0.1`:
+
+```text
+Qdrant 6333 → RAG 4040 → AI 8877 ← TTS 3636 (AI chờ TTS mở cổng rồi mới chạy)
+gateway 8766 ← tunnel robot.ragbhxh.bond
+web     5050 ← tunnel app.ragbhxh.bond
+```
+
+Qdrant cần chạy bằng Docker; RAG chờ cổng 6333 tối đa 180 giây rồi
+systemd thử lại nếu lỗi. Các script hiện có tự đọc môi trường/chọn GPU hoặc CPU.
+`After` chỉ đảm bảo thứ tự khởi động, không đảm bảo backend đã sẵn sàng.
+Web dùng Gunicorn `gthread`, 2 worker, 8 thread, timeout 120 giây cho lượt RAG
+có thể mất 90 giây. Access log không ghi nội dung câu hỏi gửi trong POST JSON.
+
+## Cài và kiểm tra
+
+Chạy từ `/home/huyphung/DoAn` khi sẵn sàng triển khai:
+
+```bash
+deploy/install-services.sh --start
+deploy/emily-status.sh
+journalctl --user -u emily-web -f
+```
+
+Bỏ `--start` để chỉ chép unit, nạp lại cấu hình và enable 5 dịch vụ.
+Script trạng thái trả mã 0 khi cả 5 dịch vụ active, health đạt và tunnel active;
+trả mã 1 nếu có lỗi. Gateway trả HTTP 401/426 vẫn được coi là sống.
+
+Cần `loginctl enable-linger huyphung` để dịch vụ chạy khi chưa đăng nhập
+(linger đã bật). Khi triển khai, đã thay `bao-gateway` bằng `emily-gateway`
+và tắt tự khởi động unit cũ vì cả hai dùng cổng 8766.
+`Conflicts=bao-gateway.service` khiến systemd dừng gateway cũ khi khởi động
+gateway mới; script cài không trực tiếp chỉnh unit cũ hay tunnel.
+Đã cấu hình ingress `app.ragbhxh.bond` trên tunnel hiện có khi triển khai.
+
+Kiểm tra file, không khởi động dịch vụ:
+
+```bash
+python3 -m unittest deploy/test_units.py -v
+```
+
+## Đăng ký tài khoản
+
+Đăng ký cần mã mời trong `web_demo/.runtime/invite-codes.txt` (quyền 0600,
+không đưa vào git; mỗi dòng một mã, dùng lại được, dòng `#` là ghi chú).
+Xoá hết mã để đóng đăng ký.
+
+## Nhật ký triển khai
+
+**26/11/2026** — đã cài và bật 5 dịch vụ; `bao-gateway` đã dừng và tắt tự khởi động.
+Sau khởi động lại dịch vụ 45 giây, `emily-status.sh` toàn OK; RAG, TTS, ASR chạy GPU
+(RTX 2060 SUPER, ~4,1 GB). Tunnel thêm `app.ragbhxh.bond → 127.0.0.1:5050`
+(bản cũ: `hardware/esp32_voice/.runtime/robot-tunnel.pre-app.yml`) và CNAME
+`app.ragbhxh.bond` về tunnel `astrobot-doan`.
+Từ Internet: `https://app.ragbhxh.bond/dang-nhap` → 200 (cookie Secure/HttpOnly, CSP),
+`https://robot.ragbhxh.bond/device` không token → 401.
+
+Qdrant (docker, dữ liệu ở `qdrant_storage/`, không mật khẩu) trước đây mở `0.0.0.0:6333`
+cho cả mạng LAN. Đã tạo lại container cùng image và thư mục dữ liệu, chỉ mở
+`127.0.0.1:6333`; collection `BHXH` giữ nguyên 61.701 điểm, RAG trả lời bình thường.
+Nếu tạo lại lần nữa, giữ `-p 127.0.0.1:6333:6333`.
+
+**29/11/2026**
+- **Sự cố:** tunnel tắt từ 03:42. Mạng chập, `cloudflared` mất hết 4 kết nối rồi tự thoát với mã 0. Unit đặt
+  `Restart=on-failure` nên systemd không bật lại.
+- **Sửa:** thêm `~/.config/systemd/user/astrobot-tunnel.service.d/restart.conf` với `Restart=always` và
+  `RestartSec=10`, rồi bật lại tunnel.
+- **Kiểm tra từ Internet:** `https://app.ragbhxh.bond/dang-nhap` → 200, `https://robot.ragbhxh.bond/device` không token
+  → 401. `emily-status.sh` toàn OK.
+- Nếu cài lại máy, tạo lại tệp drop-in này.
+- **Triển khai bản mới lúc 18:10:**
+  - Chạy `install-services.sh`. Unit không đổi so với bản đã cài.
+  - Khởi động lại cả 5 dịch vụ. Sau 10 giây `emily-status.sh` báo toàn OK; RAG nạp xong lúc 18:11:49.
+  - Thử từng phần: RAG trả lời câu lương hưu trong 4,1 giây; `/api/tts` trả âm thanh trong 1,2 giây.
+  - Từ Internet: app → 200, robot không token → 401.
+  - Commit trên máy, chưa push.
+
+## Kết quả thử khởi động lại máy
+
+Chưa thử. Cách thử: khởi động lại PC, **không đăng nhập**, đợi 3 phút, từ điện thoại
+mở `https://app.ragbhxh.bond` và xem robot trực tuyến ở trang Hồ sơ.
+
