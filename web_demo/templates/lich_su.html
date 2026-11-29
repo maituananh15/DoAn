@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Lịch sử{% endblock %}
+{% block content %}
+<section class="card history-card" aria-labelledby="history-heading">
+    <p class="eyebrow">Những điều đã hỏi Emily</p>
+    <h1 id="history-heading">Lịch sử trò chuyện</h1>
+    <p class="intro">Tìm lại câu trả lời trên web và từ robot đã liên kết.</p>
+    <form class="history-filters" method="get" action="{{ url_for('chat.history') }}">
+        <div class="field history-query"><label for="history-query">Tìm câu hỏi hoặc câu trả lời</label><input id="history-query" name="q" type="search" maxlength="200" value="{{ query }}" placeholder="Ví dụ: lương hưu"></div>
+        <div class="field"><label for="history-source">Nguồn</label><select id="history-source" name="nguon"><option value=""{% if not source %} selected{% endif %}>Tất cả</option><option value="web"{% if source == 'web' %} selected{% endif %}>Web</option><option value="robot"{% if source == 'robot' %} selected{% endif %}>Robot</option></select></div>
+        <div class="field"><label for="history-from">Từ ngày</label><input id="history-from" name="tu" type="date" value="{{ day_from.isoformat() if day_from else '' }}"></div>
+        <div class="field"><label for="history-to">Đến ngày</label><input id="history-to" name="den" type="date" value="{{ day_to.isoformat() if day_to else '' }}"></div>
+        <button type="submit">Lọc</button>
+    </form>
+    {% if invalid_date %}<p class="error" role="status">Ngày không hợp lệ, đã bỏ qua.</p>{% endif %}
+    <ul class="history-list">
+        {% for item in conversations %}
+        <li><a class="history-title" href="{{ url_for('chat.page', id=item.id) }}">{{ item.title }}</a><div class="conversation-meta"><span class="source-badge">{{ 'Robot' if item.source == 'robot' else 'Web' }}</span><time>{{ item.updated_at|gio_vn }}</time><span>{{ item.message_count }} câu</span></div></li>
+        {% else %}
+        <li class="history-empty">Chưa có cuộc trò chuyện nào phù hợp.</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endblock %}

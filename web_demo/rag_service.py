@@ -19,6 +19,11 @@ def ask_rag(
     question: str,
     user_id: str = "",
     device_id: str = "",
+    *,
+    session: str | None = None,
+    history: list | None = None,
+    base_url: str | None = None,
+    timeout: float = 90,
 ) -> dict[str, Any]:
     """
     Gửi câu hỏi từ web sang RAG server qua HTTP.
@@ -37,17 +42,23 @@ def ask_rag(
         "user_id": user_id or "",
         "device_id": device_id or "",
     }
+    if session:
+        payload["session"] = session
+    if history is not None:
+        payload["history"] = [[question_, answer_] for question_, answer_ in history]
+
+    chat_url = RAG_CHAT_URL if base_url is None else f"{base_url.rstrip('/')}/api/chat"
 
     try:
         response = requests.post(
-            RAG_CHAT_URL,
+            chat_url,
             json=payload,
-            timeout=180,
+            timeout=timeout,
         )
 
     except requests.exceptions.ConnectionError as exc:
         raise RuntimeError(
-            f"Không kết nối được RAG server tại {RAG_CHAT_URL}. "
+            f"Không kết nối được RAG server tại {chat_url}. "
             "Hãy kiểm tra rag.py đã chạy chưa."
         ) from exc
 

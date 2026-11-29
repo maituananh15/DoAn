@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Hồ sơ{% endblock %}
+{% block content %}
+<header class="profile-heading">
+    <p class="eyebrow">Tài khoản Emily</p>
+    <h1>Hồ sơ cá nhân</h1>
+    <p class="intro">Cập nhật thông tin của bạn và quản lý robot đã liên kết.</p>
+</header>
+<div class="profile-grid">
+    <section class="card" aria-labelledby="account-title">
+        <h2 id="account-title">Thông tin tài khoản</h2>
+        <dl class="profile-details">
+            <div><dt>Tên đăng nhập</dt><dd>{{ account.username }}</dd></div>
+            <div><dt>Tên hiển thị</dt><dd>{{ account.display_name }}</dd></div>
+            <div><dt>Ngày tạo</dt><dd>{{ account.created_at | gio_vn }}</dd></div>
+        </dl>
+        <form class="auth-form" method="post" action="{{ url_for('profile.change_display_name') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field">
+                <label for="display-name">Tên hiển thị</label>
+                <input id="display-name" name="display_name" value="{{ account.display_name }}" autocomplete="nickname" required maxlength="50" aria-describedby="display-name-hint">
+                <small id="display-name-hint">Từ 1 đến 50 ký tự.</small>
+            </div>
+            <button type="submit">Lưu tên hiển thị</button>
+        </form>
+    </section>
+    <section class="card" aria-labelledby="password-title">
+        <h2 id="password-title">Đổi mật khẩu</h2>
+        <form class="auth-form" method="post" action="{{ url_for('profile.change_password') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="field">
+                <label for="old-password">Mật khẩu hiện tại</label>
+                <input id="old-password" type="password" name="old_password" autocomplete="current-password" required>
+            </div>
+            <div class="field">
+                <label for="new-password">Mật khẩu mới</label>
+                <input id="new-password" type="password" name="new_password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="password-hint">
+                <small id="password-hint">Từ 8 đến 128 ký tự.</small>
+            </div>
+            <div class="field">
+                <label for="new-password-confirm">Nhập lại mật khẩu mới</label>
+                <input id="new-password-confirm" type="password" name="new_password_confirm" autocomplete="new-password" minlength="8" maxlength="128" required>
+            </div>
+            <button type="submit">Đổi mật khẩu</button>
+        </form>
+    </section>
+    <section class="card profile-robots" aria-labelledby="robots-title">
+        <h2 id="robots-title">Robot đã liên kết</h2>
+        {% if devices %}
+        <ul class="robot-list">
+            {% for device in devices %}
+            <li class="robot-item">
+                <div class="robot-info">
+                    <h3>{{ device.name }}</h3>
+                    <p class="robot-id">{{ device.device_id }}</p>
+                    <span class="robot-status {{ 'robot-online' if device.online else 'robot-offline' }}">{{ 'Đang hoạt động' if device.online else 'Ngoại tuyến' }}</span>
+                    <p class="robot-last-seen">{% if device.last_seen is not none %}Lần cuối: {{ device.last_seen | gio_vn }}{% else %}Chưa kết nối{% endif %}</p>
+                </div>
+                <form method="post" action="{{ url_for('profile.unlink_robot', device_id=device.device_id) }}" data-confirm>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="button-remove" type="submit" aria-label="Gỡ robot {{ device.device_id }}">Gỡ</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="intro">Bạn chưa liên kết robot nào. Nhập mã bên dưới để thêm robot của bạn.</p>
+        {% endif %}
+        <div class="pair-section">
+            <h3>Thêm robot</h3>
+            <p class="pair-help" id="pair-help">Trên robot, giữ đồng thời hai nút âm lượng 3 giây. Màn hình hiện LIEN KET và mã 6 số, có hiệu lực 5 phút.</p>
+            <form class="pair-form" method="post" action="{{ url_for('profile.link_robot') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="field">
+                    <label for="pair-code">Mã liên kết</label>
+                    <input id="pair-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" minlength="6" pattern="[0-9]{6}" required aria-describedby="pair-help">
+                </div>
+                <button type="submit">Thêm robot</button>
+            </form>
+        </div>
+    </section>
+</div>
+<script src="{{ url_for('static', filename='profile.js') }}" defer></script>
+{% endblock %}

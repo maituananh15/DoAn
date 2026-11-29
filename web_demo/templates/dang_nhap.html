@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập{% endblock %}
+{% block layout %}auth-layout{% endblock %}
+{% block content %}
+<section class="card auth-card" aria-labelledby="page-title">
+    <p class="eyebrow">Chào mừng bạn trở lại</p>
+    <h1 id="page-title">Đăng nhập</h1>
+    <p class="intro">Tiếp tục cuộc trò chuyện cùng Emily.</p>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form class="auth-form" method="post" action="{{ url_for('auth.login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ next_path }}">
+        <div class="field">
+            <label for="username">Tên đăng nhập</label>
+            <input id="username" name="username" value="{{ username }}" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        </div>
+        <div class="field">
+            <label for="password">Mật khẩu</label>
+            <input id="password" type="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit">Đăng nhập</button>
+    </form>
+    <p class="auth-switch">Chưa có tài khoản? <a href="{{ url_for('auth.register') }}">Đăng ký</a></p>
+</section>
+{% endblock %}
