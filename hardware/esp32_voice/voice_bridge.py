@@ -138,13 +138,22 @@ def speech_chunks(text, max_chars=120):
     while start < len(words):
         end = start
         boundary = None
+        clause = start
         while end < len(words):
             proposed = ' '.join(words[start:end + 1])
             if len(proposed) > max_chars :
                 break
             end += 1
-            if words[end - 1].endswith(('.', '!', '?', ';', ',', ':')) and len(proposed) >= 25:
-                boundary = end
+            word = words[end - 1]
+            # Dấu phẩy sau cụm mở đầu ngắn ("Như vậy,", "Cụ thể,") không phải chỗ ngắt: giữ cụm đi cùng câu.
+            short_lead = word.endswith((',', ':')) and len(' '.join(words[clause:end])) < 15
+            # "Theo khoản một, Điều sáu...": dấu phẩy chỉ là chỗ nghỉ trong trích dẫn, không cắt đoạn ở đây.
+            if word.endswith(',') and end < len(words) and words[end].lower() in ('điều', 'khoản', 'luật'):
+                short_lead = True
+            if word.endswith(('.', '!', '?', ';', ',', ':')):
+                if len(proposed) >= 25 and not short_lead:
+                    boundary = end
+                clause = end
         if end == start:
             raise ValueError('Một từ quá dài để hiển thị và đọc cùng trang OLED')
         # Không lấy phần đầu câu tiếp theo nếu đã có chỗ nghỉ tự nhiên.

@@ -33,6 +33,27 @@ class SpokenAbbreviationTests(unittest.TestCase):
         self.assertEqual(self.fix('thay sàn được nghỉ mấy tháng'), 'thai sản được nghỉ mấy tháng')
         self.assertEqual(self.fix('nhì thai sản bao lâu'), 'nghỉ thai sản bao lâu')
 
+    def test_misheard_words_from_voice_trial(self):
+        # Thử 20 câu bằng giọng tổng hợp 30/11: ASR nghe nhầm các từ này.
+        cases = {
+            'giờ nghỉ việc thì có sút một lần được không': 'giờ nghỉ việc thì có rút một lần được không',
+            'sút bảo hiểm xã hội': 'rút bảo hiểm xã hội',
+            'người thứ hai trong nhà thì đóng bỏ nhiều.': 'người thứ hai trong nhà thì đóng bao nhiêu.',
+            'đóng bảo hiểm vào nhiều mỗi tháng': 'đóng bảo hiểm bao nhiêu mỗi tháng',
+            'làm sao trắc cứu quá trình đóng': 'làm sao tra cứu quá trình đóng',
+            'trên ứng dụng về ét ét ai đi': 'trên ứng dụng VssID',
+            'đóng truyện ứng dụng v s s ai đi': 'đóng trên ứng dụng VssID',
+            'vậy lương hữu của tôi được bao nhiêu phần trăm': 'vậy lương hưu của tôi được bao nhiêu phần trăm',
+        }
+        for heard, fixed in cases.items():
+            with self.subTest(heard=heard):
+                self.assertEqual(self.fix(heard), fixed)
+
+    def test_real_uses_of_those_words_stay(self):
+        for text in ('đóng vào nhiều quỹ khác nhau', 'bỏ nhiều thời gian', 'về quê', 'đá sút bóng'):
+            with self.subTest(text=text):
+                self.assertEqual(self.fix(text), text)
+
     def test_ordinary_words_are_left_alone(self):
         for text in ('nghị định một trăm năm mươi tám', 'tôi thay sàn nhà', 'bể bơi', 'hát karaoke',
                      'bao nhiêu tuổi thì được nghỉ hưu'):

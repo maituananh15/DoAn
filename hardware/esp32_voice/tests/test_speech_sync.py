@@ -26,6 +26,24 @@ class SpeechSyncTests(unittest.TestCase):
         for phrase in ('bảo hiểm xã hội', 'tự nguyện', 'lao động', 'thu nhập', 'phương thức'):
             self.assertEqual(sum(chunk.lower().count(phrase) for chunk in chunks), text.lower().count(phrase), phrase)
 
+    def test_short_lead_in_stays_with_its_sentence(self):
+        # Đo trên robot 30/11: đoạn kết thúc bằng "Như vậy," rồi đoạn sau mới đọc tiếp câu, nghe khựng.
+        from voice_bridge import speech_chunks
+        text = ('Người thứ tư đóng 683.100 đồng cho 1 năm. Từ người thứ năm trở đi đóng 546.480 đồng cho 1 năm. '
+                'Như vậy, gia đình bạn có bao nhiêu người cùng tham gia bảo hiểm y tế theo hộ gia đình?')
+        chunks = speech_chunks(text)
+        for lead in ('Như vậy,',):
+            self.assertFalse(any(chunk.endswith(lead) for chunk in chunks), chunks)
+        self.assertTrue(any(chunk.startswith('Như vậy, gia đình') for chunk in chunks), chunks)
+
+    def test_citation_is_not_split_between_clause_and_article(self):
+        from voice_bridge import speech_chunks
+        text = ('Theo khoản 2 Điều 36 Luật Bảo hiểm xã hội số 41/2024/QH15, người tham gia bảo hiểm xã hội tự nguyện '
+                'được chọn phương thức đóng một lần cho nhiều năm về sau. Theo khoản 1 Điều 6 Nghị định số '
+                '159/2025/NĐ-CP, thời gian đóng một lần không quá 5 năm tương đương 60 tháng một lần.')
+        chunks = speech_chunks(text)
+        self.assertFalse(any(chunk.endswith('khoản một,') for chunk in chunks), chunks)
+
     def test_long_audio_keeps_its_single_page_and_displays_before_playback(self):
         from voice_bridge import play_audio
         events = []

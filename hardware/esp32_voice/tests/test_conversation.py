@@ -614,5 +614,44 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(len(self.history), 1)
 
 
+    def test_stalled_next_chunk_ends_the_answer(self):
+        # Rà soát 29/11: TTS treo giữa câu trả lời thì robot im, mic tắt tới 70 giây. Giờ tự thôi và nghe tiếp.
+        from conversation import Conversation, CHUNK_GAP_S
+        gate = threading.Event()
+        original = self.ai.tts
+
+        def gated_tts(text):
+            if text == 'Phan hai.':
+                gate.wait(3)
+            return original(text)
+
+        self.ai.tts = gated_tts
+        self.conversation = Conversation(self.ai, self.wake, self.history, clock=self.clock)
+        self.conversation.actions()
+        self.addCleanup(gate.set)
+
+        def wait_say(expected):
+            for _ in range(200):
+                self.conversation.tick()
+                actions = self.conversation.actions()
+                if any(a[0] == 'say' for a in actions):
+                    return self.say(actions, expected)
+                threading.Event().wait(0.005)
+            self.fail('worker did not produce speech')
+
+        self.wake.detected = True
+        self.conversation.feed(pcm(1000))
+        self.done(wait_say(spoken(GREETING)))
+        self.question()
+        self.done(wait_say(spoken('Phan mot.')))
+        self.assertEqual(self.tick(CHUNK_GAP_S - 1), [])
+        self.assertEqual(self.tick(2), [('mic', True), ('state', 'listening')])
+        gate.set()
+        for _ in range(50):
+            self.conversation.tick()
+            self.assertFalse(any(a[0] == 'say' for a in self.conversation.actions()))
+            threading.Event().wait(0.005)
+        self.assertEqual(len(self.history), 1)
+
 if __name__ == '__main__':
     unittest.main()

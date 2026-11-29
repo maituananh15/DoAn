@@ -140,6 +140,16 @@ class SpeechTextTests(unittest.TestCase):
         self.assertEqual(normalize_speech('giai đoạn 2021-2025'),
                          'giai đoạn hai nghìn không trăm hai mươi mốt đến hai nghìn không trăm hai mươi lăm')
 
+    def test_math_symbols_and_common_names_are_spoken(self):
+        # Bộ dữ kiện BHYT viết "80% × 50%"; tên dịch bệnh, "OK" không đánh vần từng chữ.
+        from speech_text import normalize_speech
+        self.assertEqual(normalize_speech('mức hưởng 80% × 50% = 40%'),
+                         'mức hưởng tám mươi phần trăm nhân năm mươi phần trăm bằng bốn mươi phần trăm')
+        self.assertEqual(normalize_speech('6 tháng + 2 tháng'), 'sáu tháng cộng hai tháng')
+        self.assertEqual(normalize_speech('mắc COVID-19'), 'mắc cô vít mười chín')
+        self.assertEqual(normalize_speech('OK, mình hiểu rồi'), 'ô kê, mình hiểu rồi')
+        self.assertEqual(normalize_speech('tại TP.HCM'), 'tại thành phố Hồ Chí Minh')
+
     def test_slash_between_abbreviations_is_spoken(self):
         from speech_text import normalize_speech
         self.assertEqual(normalize_speech('mang CMND/CCCD'), 'mang chứng minh nhân dân hoặc căn cước công dân')

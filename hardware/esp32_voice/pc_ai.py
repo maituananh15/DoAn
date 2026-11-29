@@ -32,6 +32,9 @@ FILLERS = ('Để mình tra cứu nhé.', 'Bạn chờ mình một chút nhé.',
 # 0/15 lần với đoạn 24-27 từ). Câu hỏi lại cuối câu trả lời thường ngắn, nên đoạn ngắn
 # được ASR nghe lại; nghe thừa từ 2 từ trở lên thì cắt ở khoảng lặng trước đuôi.
 # Không cắt theo mốc thời gian từng từ của Whisper: mốc chữ cuối hay sớm, từng cắt mất chữ.
+# Tổng thời gian tạo một câu (kể cả tạo lại): dưới hạn 70 giây của gateway.
+SPEAK_BUDGET_S = 30
+TTS_MIN_LEFT_S = 8
 LISTEN_BACK_MAX_WORDS = 16
 TAIL_WORDS = 2
 TTS_ATTEMPTS = 3
@@ -144,6 +147,8 @@ class PCAI:
         detected = not result['needs_repeat'] and is_wake_phrase(result['text'])
         if detected:
             self.session = secrets.token_hex(8)
+        # Nhật ký cục bộ để biết robot không đáp vì không nghe ra "Hi Emily" hay vì lý do khác.
+        print(f'Xác nhận đánh thức: {"có" if detected else "không"} — nghe được: {result["text"]!r}', flush=True)
         return {'detected': detected, 'text': result['text']}
 
     def speak(self, text):
@@ -154,18 +159,26 @@ class PCAI:
             return cached
         self.check_voice()
         pcm = clean = None
+        started = time.monotonic()
         for attempt in range(TTS_ATTEMPTS):
+            left = SPEAK_BUDGET_S - (time.monotonic() - started)
+            # Gateway chỉ chờ 70 giây: hết hạn thì trả bản đang có, không tạo thêm.
+            if attempt and (left <= 0 or pcm is not None and left < TTS_MIN_LEFT_S):
+                break
             try:
-                pcm = self._synthesize(text)
-            except requests.HTTPError:
-                # TTS trả 502 khi bộ lọc của nó bỏ cả hai bản tạo; tạo lại thường được.
-                if attempt == TTS_ATTEMPTS - 1 and pcm is None:
+                pcm = self._synthesize(text, max(TTS_MIN_LEFT_S, left))
+            except requests.HTTPError as exc:
+                # TTS trả 502 khi bộ lọc của nó bỏ cả hai bản tạo; tạo lại thường được. Lỗi 4xx thì không.
+                status = getattr(exc.response, 'status_code', 500)
+                if status < 500 or (attempt == TTS_ATTEMPTS - 1 and pcm is None):
                     raise
                 continue
             pcm, clean = self._without_tail(text, pcm)
             if clean:
                 break
             logging.warning('TTS đọc thừa đuôi không cắt được, tạo lại')
+        if pcm is None:
+            raise requests.HTTPError('TTS chưa tạo được âm thanh trong thời hạn.')
         audio = pcm_wav(pcm)
         if clean:
             # Không giữ bản còn đuôi thừa: lần sau tạo lại có thể sạch.
@@ -175,8 +188,8 @@ class PCAI:
                     self._audio_cache.popitem(last=False)
         return audio
 
-    def _synthesize(self, text):
-        response = requests.post(self.tts_url, json={'text': text}, timeout=(5, 60))
+    def _synthesize(self, text, read_timeout=60):
+        response = requests.post(self.tts_url, json={'text': text}, timeout=(5, read_timeout))
         response.raise_for_status()
         if response.headers.get('Content-Type', '').split(';')[0] != 'application/octet-stream':
             raise ValueError('TTS trả sai định dạng âm thanh.')

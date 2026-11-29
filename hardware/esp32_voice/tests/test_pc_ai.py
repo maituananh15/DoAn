@@ -145,8 +145,9 @@ class PCValidationTests(unittest.TestCase):
         audios=list(audios); made=[]
         def post(*a,**kw):
             item=audios.pop(0); made.append(item)
-            if item is None:
-                def fail(): raise requests.HTTPError('502')
+            if item is None or isinstance(item,int):
+                code=502 if item is None else item
+                def fail(): raise requests.HTTPError(str(code),response=SimpleNamespace(status_code=code))
                 return SimpleNamespace(raise_for_status=fail,headers={},content=b'')
             return SimpleNamespace(raise_for_status=lambda:None,headers={'Content-Type':'application/octet-stream'},content=item)
         def recognize(model,pcm):
@@ -211,6 +212,25 @@ class PCValidationTests(unittest.TestCase):
         audio,made,asr=self._speak('Bạn bao nhiêu tuổi?',[None,self._audio(('tiếng',1.3))],lambda s:'bạn bao nhiêu tuổi')
         self.assertEqual(len(made),2)
         self.assertAlmostEqual(self._seconds(audio),1.3,places=2)
+
+    def test_tts_client_error_is_not_retried(self):
+        # Lỗi 4xx (vd. câu quá dài) tạo lại vẫn lỗi; chỉ làm robot chờ lâu hơn.
+        import requests
+        with self.assertRaises(requests.HTTPError):
+            self._speak('Bạn bao nhiêu tuổi?',[400,self._audio(('tiếng',1.3))],lambda s:'bạn bao nhiêu tuổi')
+
+    def test_slow_tts_stops_retrying_after_the_time_budget(self):
+        # Rà soát 29/11: 3 lần tạo chậm vượt hạn 70 giây của gateway, robot im rồi lỗi.
+        from unittest.mock import patch
+        clock=[0.0]
+        def hear(seconds):
+            clock[0]+=31
+            return 'bạn bao nhiêu tuổi nghỉ sức' if seconds>1.6 else 'bạn bao nhiêu tuổi'
+        stuck=self._audio(('tiếng',2.4)); clean=self._audio(('tiếng',1.2))
+        with patch('pc_ai.time.monotonic',side_effect=lambda:clock[0]):
+            audio,made,asr=self._speak('Bạn bao nhiêu tuổi?',[stuck,clean],hear)
+        self.assertEqual(len(made),1)
+        self.assertAlmostEqual(self._seconds(audio),2.4,places=2)
 
     def test_only_valid_bounded_mono_16k_audio_is_accepted(self):
         from pc_ai import decode_wav

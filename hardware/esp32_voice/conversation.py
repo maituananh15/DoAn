@@ -22,6 +22,8 @@ FRAME_BYTES = 320 * 2
 AI_TIMEOUT_S = 40
 # Giới hạn audioBegin của firmware Emily: 60 giây PCM 24000 Hz, 16 bit.
 MAX_SAY_BYTES = 24000 * 2 * 60
+# Đọc xong một đoạn mà đoạn sau chưa có sau chừng này giây (TTS treo): thôi trả lời, nghe tiếp.
+CHUNK_GAP_S = 20
 BYTES_PER_SECOND = 16000 * 2
 
 
@@ -55,6 +57,8 @@ class Conversation:
         self._parts = deque()
         # Đã phát đoạn đầu: hết hạn 40 giây và không phát câu đệm nữa.
         self._streaming = False
+        # Lúc robot đọc xong một đoạn và bắt đầu chờ đoạn sau.
+        self._gap_since = None
         self._wake_audio = bytearray()
         self._frames = bytearray()
         self._utterance = bytearray()
@@ -211,7 +215,9 @@ class Conversation:
             elif self._ai_job is None:
                 # Đoạn sau lỗi: dừng sau đoạn vừa đọc, nghe câu hỏi tiếp.
                 self._listen(10)
-            # Còn lại: đoạn sau đang tạo; giữ mic tắt, phát ngay khi có.
+            else:
+                # Đoạn sau đang tạo; giữ mic tắt, phát ngay khi có.
+                self._gap_since = self.clock()
         else:
             self._listen(20 if after in ('greeting', 'repeat') else 10)
 
@@ -230,6 +236,7 @@ class Conversation:
         self._filler_requested = False
         self._parts.clear()
         self._streaming = False
+        self._gap_since = None
         self._ai_job = job = self._new_job()
         self._ai_future = self._submit(self._executor, 'answer', job, self._answer, pcm, job)
 
@@ -254,6 +261,7 @@ class Conversation:
 
     def _deliver_answer(self):
         after, pcm, record = self._parts.popleft()
+        self._gap_since = None
         if record is not None:
             self.history.append({**record, 'device_id': self.device_id,
                                  'time': datetime.now().astimezone().isoformat(),
@@ -269,6 +277,7 @@ class Conversation:
             self._ai_future = None
         self._parts.clear()
         self._streaming = False
+        self._gap_since = None
         if self._playing is not None:
             self._emit(('cancel', self._playing[0]))
             self._playing = None
@@ -282,6 +291,10 @@ class Conversation:
             elif elapsed >= 5 - 1e-9 and not self._filler_requested:
                 self._filler_requested = True
                 self._submit(self._audio_executor, 'filler', self._ai_job, self.ai.filler)
+        elif (self._ai_job is not None and self._playing is None and self._gap_since is not None
+              and now - self._gap_since >= CHUNK_GAP_S - 1e-9):
+            self._cancel_ai()
+            self._listen(10)
         elif self._state == 'listening':
             if self._speech_started is None:
                 if now >= self._listen_until - 1e-9:

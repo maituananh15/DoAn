@@ -23,10 +23,17 @@ FIXES = (
     (_spelled(_B, _H, _X, _H), 'bảo hiểm xã hội'),
     (_spelled(_B, _H, _Y, _T), 'bảo hiểm y tế'),
     (_spelled(_B, _H, _T, _N), 'bảo hiểm thất nghiệp'),
-    (r'(?<!\w)(?:v[\s.]*s[\s.]*s[\s.]*i[\s.]*d|vê ét ét ai đi)(?!\w)', 'VssID'),
+    (r'(?<!\w)(?:v[\s.]*s[\s.]*s[\s.]*(?:i[\s.]*d|ai đi)|(?:vê|về|vế|vệ) ét ét ai đi)(?!\w)', 'VssID'),
+    (r'(?<!\w)truyện ứng dụng(?!\w)', 'trên ứng dụng'),
     (r'(?<!\w)nghị ốm(?!\w)', 'nghỉ ốm'),
     (r'(?<!\w)(?:nhì|nghị) thai sản(?!\w)', 'nghỉ thai sản'),
     (r'(?<!\w)thai sàn(?!\w)', 'thai sản'),
+    # Đo 30/11 (thử 20 câu): "rút" nghe thành "sút" trước tiền/sổ/bảo hiểm/một lần.
+    (r'(?<!\w)sút(?=\s+(?:một lần|bảo hiểm|tiền|sổ)\b)', 'rút'),
+    # "bao nhiêu" nghe thành "bỏ/vào nhiều" ở cuối câu hỏi hoặc trước "mỗi/một tháng".
+    (r'(?<!\w)(?:bỏ|vào|bào) nhiều(?=\s*[.?!]|\s*$|\s+(?:mỗi|một)\b)', 'bao nhiêu'),
+    (r'(?<!\w)trắc cứu(?!\w)', 'tra cứu'),
+    (r'(?<!\w)lương hữu(?!\w)', 'lương hưu'),
     # "thay sàn" chỉ là "thai sản" khi đi tiếp như một chế độ, không phải "thay sàn nhà".
     (r'(?<!\w)thay sàn(?=\s+(?:được|bao|mấy|là|có|thì|khi|cho|của|lần|con)\b|\s*[.?!,]|\s*$)', 'thai sản'),
 )

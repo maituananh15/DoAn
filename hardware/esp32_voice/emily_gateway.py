@@ -165,6 +165,7 @@ class EmilyGateway(Gateway):
                 for action in conversation.actions():
                     kind = action[0]
                     if kind == 'state':
+                        logging.getLogger(__name__).info('Trạng thái robot: %s', action[1])
                         await send('state', state=action[1])
                     elif kind == 'mic':
                         await send('mic', on=action[1])

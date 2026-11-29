@@ -67,7 +67,8 @@ LETTERS = {'A': 'a', 'B': 'bê', 'C': 'xê', 'D': 'đê', 'Đ': 'đê', 'E': 'e'
            'W': 'vê kép', 'X': 'ích', 'Y': 'i dài', 'Z': 'dét'}
 # Tên riêng đọc theo cách người Việt hay nói, không đánh vần.
 SPOKEN_NAMES = (('HIV/AIDS', 'hát i vê, ết'), ('VssID', 'vê ét ét ai đi'), ('VNeID', 'vê nê ai đi'),
-                ('AIDS', 'ết'), ('HIV', 'hát i vê'))
+                ('AIDS', 'ết'), ('HIV', 'hát i vê'), ('COVID-19', 'cô vít mười chín'), ('COVID', 'cô vít'),
+                ('TP.HCM', 'thành phố Hồ Chí Minh'), ('OK', 'ô kê'))
 # Viết tắt đọc đầy đủ. Chat vẫn giữ chữ viết tắt.
 ABBREVIATIONS = (('NSDLĐ', 'người sử dụng lao động'), ('NLĐ', 'người lao động'),
                  ('HĐLĐ', 'hợp đồng lao động'), ('UBND', 'ủy ban nhân dân'),
@@ -256,6 +257,10 @@ def normalize_speech(text):
     # Số đếm viết kèm số 0 ("05 ngày", "từ 05 đến 14"); số điện thoại dài hơn không khớp.
     text = re.sub(start + r'0\d{1,2}(?![\w/:-]|[.,]\d)', lambda m: read_number(int(m.group())), text)
     text = re.sub(r'/1\s+(tháng|năm|ngày|người|lần)\b', r' mỗi \1', text, flags=re.IGNORECASE)
+    # Ký hiệu trong công thức tính ("80% × 50% = 40%") đọc thành lời.
+    text = re.sub(r'(?<=[\w%])\s*×\s*(?=\w)', ' nhân ', text)
+    text = re.sub(r'(?<=[\w%])\s+=\s+(?=\w)', ' bằng ', text)
+    text = re.sub(r'(?<=[\w%])\s+\+\s+(?=\w)', ' cộng ', text)
     # Chỉ số nguyên độc lập; giữ nguyên ngày, số thập phân, khoảng và mã văn bản.
     pattern = r'(?<![\w.,/:-])\d+(?![\w/:-]|\.\d|,\d)'
     def expand(match):
