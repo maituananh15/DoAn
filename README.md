@@ -1,115 +1,73 @@
+# Emily — robot và web tư vấn bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp
 
-## Cài đặt
+Emily trả lời câu hỏi của người dân về bảo hiểm xã hội, bảo hiểm y tế và bảo hiểm thất nghiệp. Mỗi câu trả lời nêu điều
+luật có số hiệu trước, rồi áp vào hoàn cảnh người hỏi. Người dùng có thể hỏi bằng giọng nói qua robot ESP32-S3, hoặc
+gõ trên web.
 
-### Yêu cầu hệ thống
+## Kiến trúc
 
-- Ubuntu 20.04+ (hoặc Debian-based)
-- Python 3.10+
-- NVIDIA GPU (khuyến nghị — TTS và rerank dùng CUDA)
-- Docker
+```text
+Robot ESP32-S3 (mic, loa, OLED) ── WSS ──> emily-gateway 8766 ──> emily-ai 8877 ──┬──> emily-tts 3636 (đọc)
+                                                                 (nghe, hỏi, đọc)  │
+Trình duyệt ─────────────── HTTPS ──> emily-web 5050 ──────────────────────────────┴──> emily-rag 4040
+                                                                                        ├──> Qdrant 6333 (kho luật)
+                                                                                        └──> Gemini (viết câu trả lời)
+```
 
-### Bước 1 — Cài gói hệ thống
+- **emily-rag** (`hardware/esp32_voice/rag_hybrid.py`): Adaptive RAG gồm các bước sau.
+  - Chuẩn hoá câu hỏi và nhận ý định.
+  - Tìm kiếm lai: vector `truro7/vn-law-embedding` và BM25, xếp hạng lại bằng reranker trên GPU.
+  - Thêm dữ kiện tính sẵn theo luật: tuổi nghỉ hưu, tỷ lệ lương hưu, thai sản, ốm đau, thất nghiệp, bảo hiểm y tế…
+  - Gemini viết câu trả lời ngắn để robot đọc.
+  - Chuỗi khoá Gemini dự phòng: khoá chính, `GEMINI_API_KEY_2` đến `GEMINI_API_KEY_20`, rồi khoá trả phí. Khi hết
+    lượt theo phút thì chờ rồi thử lại.
+- **emily-web** (`web_demo/emily_web`): Flask và Gunicorn. Có đăng ký bằng mã mời, đăng nhập, hỏi đáp có nhớ theo
+  từng cuộc trò chuyện, lịch sử, ghép đôi robot bằng mã 6 số. Giới hạn 50 câu mỗi ngày cho mỗi tài khoản.
+- **emily-gateway** (`hardware/esp32_voice/emily_gateway.py`): nối robot qua WebSocket bảo mật. Nhận âm thanh từ
+  robot, chuyển cho emily-ai, gửi câu trả lời và âm thanh đọc về robot, lưu cuộc trò chuyện vào tài khoản đã ghép đôi.
+- **emily-ai** (`hardware/esp32_voice/pc_ai.py`): nhận dạng giọng nói, gọi emily-rag, gọi emily-tts để đọc. Có trang
+  bàn thử trên máy, không cần robot.
+- **emily-tts** (`hardware/esp32_voice/run_tts.sh`, mô hình ở `tts_system/model`): đọc tiếng Việt. Lớp
+  `speech_text.normalize_speech` đổi số hiệu văn bản, ngày tháng và số tiền thành lời dễ nghe.
+- **Firmware robot** (`hardware/esp32_voice/Emily`): Arduino cho ESP32-S3, phát âm thanh ADPCM.
+  - Cấu hình Wi-Fi qua cổng web, có nút bấm.
+  - OLED hiện khuôn mặt theo trạng thái (nghe, suy nghĩ, nói), mã QR cấu hình Wi-Fi, mã ghép đôi, âm lượng và báo lỗi.
+  - Chữ câu trả lời chỉ hiện trên bản nối USB cũ (`Astrobot_Voice` với `voice_bridge.py`), bản Wi-Fi không hiện.
+- **Kho luật** (`rag_system/db_bhxh`): văn bản gốc `.docx`, đã nạp vào collection Qdrant `BHXH`. Mã tìm kiếm dùng
+  chung ở `rag_system/`.
+
+## Chạy
+
+Các dịch vụ là unit systemd của người dùng. Cách cài và nhật ký triển khai ở `deploy/README.md`.
 
 ```bash
-# Đọc file .doc cũ (Word 97-2003)
-sudo apt install libreoffice
-
-# Âm thanh (mic + loa)
-sudo apt install portaudio19-dev flac
+docker start qdrant
+deploy/install-services.sh --start
+deploy/emily-status.sh
 ```
 
-### Bước 2 — Tạo môi trường Python
+`emily-status.sh` báo trạng thái và sức khỏe của rag, tts, ai, gateway, web và đường hầm Cloudflare. Đường hầm đưa web
+ra `app.ragbhxh.bond` và cổng robot ra `robot.ragbhxh.bond`.
+
+Khóa Gemini và cấu hình RAG nằm trong tệp `.env` ở thư mục gốc. Tệp này không đưa vào git.
+
+Nạp hoặc dựng lại kho luật: dùng `hardware/esp32_voice/add_kb_source.py` để thêm văn bản, hoặc `rebuild_kb.py` để dựng
+lại. Cả hai mặc định chỉ đọc, phải thêm `--apply` mới ghi.
+
+Biên dịch và nạp firmware: `hardware/esp32_voice/arduino.sh compile-emily` và `upload-emily`. Dây nối, nguồn và giao
+thức xem `hardware/esp32_voice/README.md`.
+
+## Kiểm thử
 
 ```bash
-conda create -n bhxh python=3.10
-conda activate bhxh
-pip install -r requirements.txt
+hardware/esp32_voice/run_tests.sh
+(cd web_demo && ../.venv/bin/python -m unittest discover -s tests -t .)
+python3 -m unittest deploy/test_units.py
 ```
 
-### Bước 3 — Khởi động Qdrant bằng Docker
+Đánh giá câu trả lời nằm trong `hardware/esp32_voice`. Kết quả ghi vào `.runtime/eval/`.
 
-```bash
-docker run -d \
-  --name qdrant \
-  -p 6333:6333 \
-  -v $(pwd)/qdrant_storage:/qdrant/storage \
-  qdrant/qdrant
-
-# Kiểm tra: mở http://localhost:6333/dashboard
-```
-
-> Lần sau chỉ cần `docker start qdrant` — data vẫn được giữ nguyên.
-
-### Bước 4 — Tải model XTTS
-
-```bash
-cd tts_system/
-python check.py
-```
-
-### Bước 5 — Cấu hình API key
-
-Mở `rag_system/config.py` và điền Gemini API key:
-
-```python
-GEMINI_API_KEY = "AIza...key_của_bạn..."
-```
-
-Lấy key tại: [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
-
-### Bước 6 — Index dữ liệu BHXH
-
-Đặt các file `.doc`/`.docx` vào thư mục `data_cminh/`, sau đó chạy:
-
-```bash
-cd rag_system/
-python createDB.py
-```
-
-Quá trình này sẽ:
-- Đọc và chunking tài liệu theo cấu trúc pháp lý (Chương → Điều → Khoản)
-- Tạo dense embedding (MiniLM) + sparse BM25
-- Lưu vào Qdrant collection `BHXH`
-
----
-
-## Chạy hệ thống
-
-Mở **3 terminal riêng biệt**, chạy theo thứ tự:
-
-```bash
-# Terminal 1 — TTS Server (chạy từ thư mục tts_system/)
-cd tts_system/
-python server.py
-
-# Terminal 2 — RAG Server (sau khi TTS sẵn sàng)
-cd rag_system/
-python rag.py
-
-# Terminal 3 — Voice Client (sau khi RAG sẵn sàng)
-cd rag_system/
-python client.py
-
-# Hoặc chế độ gõ text (không cần mic, dùng để test)
-python client.py --text
-```
-
-### Kiểm tra hệ thống
-
-```bash
-# Kiểm tra Qdrant
-curl http://localhost:6333/collections
-
-# Kiểm tra TTS server
-curl -X POST http://localhost:3636 \
-  -H "Content-Type: application/json" \
-  -d '{"text": "Xin chào"}'
-
-# Kiểm tra RAG server
-curl -X POST http://localhost:4040 \
-  -H "Content-Type: application/json" \
-  -d '{"text": "Nghỉ thai sản được mấy tháng?"}'
-```
-
----
-
+- `eval_rag.py`: chấm các bộ đề trong `eval/` qua HTTP và so với lần chạy trước.
+- `eval_moc.py`: chấm theo tiêu chí câu trả lời mốc. Đúng đáp án, mở đầu bằng điều luật có số hiệu, có câu
+  "Như vậy,", ngắn, dễ nghe, kết thúc bằng một câu hỏi lại.
+- `eval/sinh_de/tang_a.py`: kiểm dữ kiện tính sẵn trên hàng chục nghìn câu sinh tự động, không gọi Gemini.

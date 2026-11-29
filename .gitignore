@@ -24,3 +24,8 @@ __pycache__/
 # ─── LOGS & REPORTS ──────────────────────────────────────────────
 *.log
 eval_report.json
+
+
+# Emily web: user database and session secret (never commit)
+/web_demo/emily.db*
+/web_demo/.runtime/
