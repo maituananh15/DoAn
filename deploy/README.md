@@ -77,9 +77,27 @@ Nếu tạo lại lần nữa, giữ `-p 127.0.0.1:6333:6333`.
   - Thử từng phần: RAG trả lời câu lương hưu trong 4,1 giây; `/api/tts` trả âm thanh trong 1,2 giây.
   - Từ Internet: app → 200, robot không token → 401.
   - Commit trên máy, chưa push.
+- **Triển khai bản giọng nói lúc 23:19–23:34:**
+  - Khởi động lại `emily-tts`, `emily-ai` (cắt đuôi lảm nhảm XTTS, sửa lỗi nghe BHXH/BHYT/BHTN nói tắt,
+    đổi số đọc bằng lời sang chữ số) và `emily-gateway` (phát câu trả lời theo từng đoạn).
+  - Test: giọng nói 936 + 88 OK, web 72 OK, triển khai 11 OK. `emily-status.sh` toàn OK.
+  - Thử một lượt hỏi qua dịch vụ thật ("nữ 52 tuổi, đóng 20 năm, khi nào nghỉ hưu"): câu đệm ở giây 5,1,
+    đoạn trả lời đầu ở giây 8,4, bảy đoạn nối nhau hở 0–0,2 giây, lịch sử ghi một bản, xong thì mở mic.
+  - Robot cắm USB, không loa: gateway nhận lại kết nối robot qua tunnel sau khi khởi động lại.
+  - Commit trên máy, chưa push.
 
 ## Kết quả thử khởi động lại máy
 
-Chưa thử. Cách thử: khởi động lại PC, **không đăng nhập**, đợi 3 phút, từ điện thoại
+**29/11/2026, khởi động lúc 23:13:23.** Linger bật (`loginctl show-user` → `Linger=yes`), nên trình quản lý
+dịch vụ của người dùng chạy từ 23:13:32, trước khi đăng nhập màn hình lúc 23:14:20:
+
+| Dịch vụ | Chạy lúc |
+|---|---|
+| `astrobot-tunnel`, `emily-tts` | 23:13:33 |
+| `emily-rag`, `emily-web` | 23:13:43 |
+| `emily-ai`, `emily-gateway` | 23:14:09 |
+
+Sau đó `emily-status.sh` toàn OK và robot kết nối lại. Lần này vẫn đăng nhập sau đó nên chưa phải thử trọn
+vẹn kiểu **không đăng nhập**. Cách thử trọn vẹn: khởi động lại PC, không đăng nhập, đợi 3 phút, từ điện thoại
 mở `https://app.ragbhxh.bond` và xem robot trực tuyến ở trang Hồ sơ.
 
