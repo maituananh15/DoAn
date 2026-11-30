@@ -16,6 +16,8 @@ ExecStartPre=/home/huyphung/DoAn/deploy/wait-port.py 127.0.0.1 6333 180
 ExecStart=/home/huyphung/DoAn/hardware/esp32_voice/run_rag_hybrid.sh
 TimeoutStartSec=300
 Restart=on-failure
+# Máy thiếu bộ nhớ thì systemd-oomd ngắt ứng dụng khác trước, chỉ ngắt Emily khi không còn lựa chọn.
+ManagedOOMPreference=avoid
 RestartSec=10
 UMask=0077
 NoNewPrivileges=true

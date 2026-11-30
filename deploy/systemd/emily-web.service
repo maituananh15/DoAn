@@ -7,6 +7,8 @@ Wants=emily-rag.service
 WorkingDirectory=/home/huyphung/DoAn/web_demo
 ExecStart=/home/huyphung/DoAn/.venv/bin/gunicorn --worker-class gthread --workers 2 --threads 8 --timeout 120 --bind 127.0.0.1:5050 --access-logfile - app:app
 Restart=on-failure
+# Máy thiếu bộ nhớ thì systemd-oomd ngắt ứng dụng khác trước, chỉ ngắt Emily khi không còn lựa chọn.
+ManagedOOMPreference=avoid
 RestartSec=10
 UMask=0077
 NoNewPrivileges=true

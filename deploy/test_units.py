@@ -44,6 +44,13 @@ class UnitTests(unittest.TestCase):
                 self.assertTrue(workdir.is_absolute())
                 self.assertTrue(workdir.is_dir())
 
+    def test_memory_pressure_kills_other_apps_first(self):
+        # 29/11 23:48: systemd-oomd ngắt emily-rag rồi emily-tts khi máy thiếu bộ nhớ.
+        # "avoid": chỉ ngắt Emily khi không còn ứng dụng nào khác để ngắt.
+        for name in SERVICES:
+            with self.subTest(service=name):
+                self.assertEqual(self.read_unit(name)['Service'].get('ManagedOOMPreference'), 'avoid')
+
     def test_commands_exist_and_are_executable(self):
         for name in SERVICES:
             with self.subTest(service=name):

@@ -97,6 +97,12 @@ Nếu tạo lại lần nữa, giữ `-p 127.0.0.1:6333:6333`.
   theo năm sinh, mức đóng của người lao động, câu hỏi nối tiếp đổi chủ đề, chữ "ngữ cảnh"); khởi động lại `emily-rag`,
   `emily-tts`, `emily-ai`, `emily-gateway`. Test giọng nói 956 + 88 OK, web 72 OK, triển khai 11 OK.
 - 01:25–02:05: đo hồi quy 6 bộ đề so với lần trước: không câu nào mới sai; RT003, DG060 từ sai thành đúng.
+- Kho câu trả lời: duyệt mục `mat-so-bhxh-cap-lai` (mất sổ bảo hiểm xã hội).
+- 08:09: máy thiếu bộ nhớ. Lúc 23:48 ngày 29/11, `systemd-oomd` đã ngắt `emily-rag` rồi `emily-tts`, vì áp lực bộ nhớ
+  của phiên người dùng lên 90% (ngưỡng 50%). Hai dịch vụ tự chạy lại sau khoảng 1 phút. Nguyên nhân: một script phân
+  tích nặng chạy cùng lúc với trình duyệt và ứng dụng desktop. Đã thêm `ManagedOOMPreference=avoid` cho 5 dịch vụ Emily
+  và `astrobot-tunnel` (drop-in `oom.conf`, chỉ trên máy), để `oomd` ngắt ứng dụng khác trước. Kiểm tra cgroup có
+  `user.oomd_avoid=1`; `emily-status.sh` toàn OK.
 - Commit trên máy, chưa push.
 
 ## Kết quả thử khởi động lại máy
