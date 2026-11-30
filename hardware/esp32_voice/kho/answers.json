@@ -170,5 +170,37 @@
     "nguoi_duyet": "Chủ dự án (duyệt qua chat 26/11/2026)",
     "ngay_duyet": "2026-11-26",
     "ghi_chu": "Nháp soạn 26/11/2026, số ngày chép từ nguyên văn VBHN 19/VBHN-VPQH Điều 43 khoản 1 điểm a, b và khoản 2."
+  },
+  {
+    "id": "mat-so-bhxh-cap-lai",
+    "cau_hoi_mau": [
+      "Mất sổ bảo hiểm xã hội thì làm lại thế nào?",
+      "Mất sổ bảo hiểm xã hội phải làm sao?",
+      "Mất sổ BHXH, cấp lại thế nào?",
+      "Làm mất sổ bảo hiểm thì làm sao?",
+      "Sổ bảo hiểm xã hội bị mất có làm lại được không?",
+      "Cấp lại sổ bảo hiểm xã hội như thế nào?",
+      "Xin cấp lại sổ bảo hiểm xã hội bị mất ở đâu?",
+      "Làm lại sổ bảo hiểm xã hội cần giấy tờ gì?"
+    ],
+    "tra_loi": "Theo Luật Bảo hiểm xã hội số 41/2024/QH15, sổ bản điện tử có giá trị như sổ giấy. Mất sổ giấy, bạn vẫn xem và dùng sổ điện tử trên ứng dụng VssID hoặc VNeID. Theo Quyết định 366/QĐ-BHXH năm 2026, nếu cần cấp lại sổ giấy, bạn kê khai tờ khai mẫu TK1-TS, nộp cho đơn vị đang làm việc hoặc cơ quan bảo hiểm xã hội. Bạn muốn biết thêm gì không?",
+    "can_cu": [
+      {
+        "van_ban": "Luật Bảo hiểm xã hội số 41/2024/QH15",
+        "dieu": "Điều 25 khoản 2"
+      },
+      {
+        "van_ban": "Nghị định số 164/2025/NĐ-CP",
+        "dieu": "Điều 8 khoản 5"
+      },
+      {
+        "van_ban": "Quyết định số 366/QĐ-BHXH ngày 29/4/2026 (Quy trình ban hành kèm theo)",
+        "dieu": "Điều 4 khoản 1 điểm a, điểm c, điểm đ"
+      }
+    ],
+    "trang_thai": "da_duyet",
+    "nguoi_duyet": "Chủ dự án (duyệt qua chat 30/11/2026)",
+    "ngay_duyet": "2026-11-30",
+    "ghi_chu": "Nháp soạn 30/11/2026, đã đối chiếu nguyên văn: Luật 41/2024 Điều 25 khoản 2 (bản điện tử, bản giấy giá trị pháp lý như nhau; chậm nhất 01/01/2026 cấp bản điện tử; bản giấy cấp khi người tham gia yêu cầu); NĐ 164/2025 Điều 8 khoản 5 (sổ điện tử giá trị pháp lý như bản giấy); QĐ 366 Quy trình Điều 4 khoản 1 điểm a (Mẫu TK1-TS), điểm c (cấp lại sổ: kê khai hồ sơ kèm bản sao giấy tờ liên quan nếu có, nộp cho đơn vị hoặc cơ quan BHXH), điểm đ (nhận sổ điện tử qua VNeID mức độ 2, VssID, Email). Ý 'mất sổ giấy vẫn dùng sổ điện tử' là suy ra từ các điều trên, cần người duyệt xác nhận. Kho không có thời hạn giải quyết, lệ phí; phụ lục mẫu biểu QĐ 366 là tệp nén nhúng, chưa đọc được."
   }
 ]
