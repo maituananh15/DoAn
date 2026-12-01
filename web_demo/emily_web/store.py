@@ -18,9 +18,15 @@ _VN = timezone(timedelta(hours=7))
 _DUMMY_HASH = None
 _DUMMY_HASH_LOCK = Lock()
 _INVALID_CODE = "Mã không đúng hoặc đã hết hạn."
+
+
+class PairedDevice(str):
+    """Mã robot vừa liên kết; moved cho biết robot được chuyển từ tài khoản khác sang."""
+
+    moved = False
 _OWNERSHIP = """
     ((c.source = 'web' AND c.account_id = ?)
-     OR (c.source = 'robot' AND d.account_id = ?))
+     OR (c.source = 'robot' AND c.owner_id = ?))
 """
 _CONVERSATION_COLUMNS = "c.id, c.title, c.source, c.device_id, c.created_at, c.updated_at"
 _SCHEMA = (
@@ -144,6 +150,19 @@ class EmilyStore:
         with self._connection(write=True) as conn:
             for statement in _SCHEMA:
                 conn.execute(statement)
+            self._add_robot_owner(conn)
+
+    @staticmethod
+    def _add_robot_owner(conn) -> None:
+        # Cuộc trò chuyện robot thuộc tài khoản giữ robot lúc trò chuyện, không đi theo robot khi chuyển chủ.
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(conversations)")}
+        if "owner_id" in columns:
+            return
+        conn.execute("ALTER TABLE conversations ADD COLUMN owner_id INTEGER REFERENCES accounts(id)")
+        # Dữ liệu cũ: gán cho chủ hiện tại của robot, như trước khi nâng cấp.
+        conn.execute("""UPDATE conversations SET owner_id =
+                          (SELECT d.account_id FROM devices d WHERE d.device_id = conversations.device_id)
+                        WHERE source = 'robot'""")
 
     @contextmanager
     def _connection(self, *, write: bool = False):
@@ -352,11 +371,15 @@ class EmilyStore:
         at = _epoch(now)
         with self._connection(write=True) as conn:
             self._ensure_device(conn, device_id)
+            owner = conn.execute("SELECT account_id FROM devices WHERE device_id = ?", (device_id,)).fetchone()[0]
             if conversation_id is None:
                 conversation_id = self._insert_conversation(conn, None, "robot", question, device_id, at)
+                conn.execute("UPDATE conversations SET owner_id = ? WHERE id = ?", (owner, conversation_id))
             elif not conn.execute(
-                "SELECT 1 FROM conversations WHERE id = ? AND source = 'robot' AND device_id = ?", (conversation_id, device_id)
+                "SELECT 1 FROM conversations WHERE id = ? AND source = 'robot' AND device_id = ? AND owner_id IS ?",
+                (conversation_id, device_id, owner),
             ).fetchone():
+                # Robot vừa đổi chủ: gateway sẽ mở cuộc trò chuyện mới cho chủ mới.
                 raise ValueError("Cuộc trò chuyện không thuộc robot này.")
             self._append_message(conn, conversation_id, question, answer, sources, at)
             return conversation_id
@@ -400,12 +423,17 @@ class EmilyStore:
                 conn.execute("DELETE FROM pair_failures WHERE account_id = ? AND at <= ?", (account_id, at - 600))
                 conn.execute("INSERT INTO pair_failures(account_id, at) VALUES (?, ?)", (account_id, at))
             else:
-                if row["account_id"] is not None and row["account_id"] != account_id:
-                    raise ValueError("Robot này đang thuộc tài khoản khác.")
+                # Mã chỉ hiện trên màn hình robot: nhập đúng là đang cầm robot, nên được chuyển robot
+                # từ tài khoản khác sang (lịch sử cũ ở lại tài khoản cũ).
                 conn.execute("UPDATE pair_codes SET used_at = ? WHERE code = ?", (at, code))
                 conn.execute("UPDATE devices SET account_id = ?, linked_at = ? WHERE device_id = ?", (account_id, at, row["device_id"]))
+                # Lượt hỏi lúc robot chưa thuộc ai (dùng thử trước khi liên kết) về chủ mới.
+                conn.execute("UPDATE conversations SET owner_id = ? WHERE source = 'robot' AND device_id = ? AND owner_id IS NULL",
+                             (account_id, row["device_id"]))
                 conn.execute("DELETE FROM pair_failures WHERE account_id = ?", (account_id,))
-                return row["device_id"]
+                device = PairedDevice(row["device_id"])
+                device.moved = row["account_id"] is not None and row["account_id"] != account_id
+                return device
         # Thoát giao dịch để commit lần nhập sai trước khi trả lỗi.
         raise ValueError(_INVALID_CODE)
 

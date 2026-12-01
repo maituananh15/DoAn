@@ -214,7 +214,9 @@ class ChatTests(unittest.TestCase):
         self.store.unlink_device(self.account_id, "emily-test")
         self.store.redeem_pair_code(other, self.store.new_pair_code("emily-test"))
         self.assertIsNone(self.store.get_conversation(other, new_id))
-        self.assertEqual(len(self.store.get_conversation(other, cid)["messages"]), 1)
+        # Robot đổi chủ: lịch sử robot của chủ cũ ở lại với chủ cũ.
+        self.assertIsNone(self.store.get_conversation(other, cid))
+        self.assertEqual(len(self.store.get_conversation(self.account_id, cid)["messages"]), 1)
 
     def test_cannot_ask_in_other_account_conversation(self):
         other = self.store.create_account("lan", "Lan", "mat-khau-khac")

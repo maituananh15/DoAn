@@ -333,24 +333,55 @@ with sqlite3.connect(sys.argv[1]) as conn:
         loser = next(account_id for account_id in accounts if account_id != winner)
         self.assertEqual(self.store.list_devices(loser), [])
 
-    def test_history_follows_owner(self):
+    def test_robot_history_stays_with_owner_of_the_time(self):
         first, second = self.account(), self.account("bob")
+        # Lượt hỏi lúc robot chưa thuộc ai (dùng thử trước khi liên kết) về người liên kết kế tiếp.
         conversation_id = self.store.record_robot_turn("robot-1", None, "Câu đầu", "Đáp", [], now=self.now)
         self.assertEqual(self.store.list_conversations(first), [])
-        self.assertIsNone(self.store.get_conversation(first, conversation_id))
         code = self.store.new_pair_code("robot-1", now=self.now)
         self.store.redeem_pair_code(first, code, now=self.now)
-        self.assertEqual(self.store.list_conversations(first)[0]["id"], conversation_id)
-        self.assertEqual(self.store.record_robot_turn("robot-1", conversation_id, "Câu sau", "Đáp", [], now=self.now + 1), conversation_id)
-        self.assertTrue(self.store.unlink_device(first, "robot-1", now=self.now + 2))
-        self.assertEqual(self.store.list_conversations(first), [])
-        self.assertIsNone(self.store.get_conversation(first, conversation_id))
+        self.assertEqual(self.store.record_robot_turn("robot-1", conversation_id, "Câu sau", "Đáp", [], now=self.now + 2), conversation_id)
+        self.assertEqual([r["id"] for r in self.store.list_conversations(first)], [conversation_id])
+        # Chuyển robot bằng mã trên màn hình: lịch sử cũ ở lại tài khoản cũ.
         code = self.store.new_pair_code("robot-1", now=self.now + 3)
-        self.store.redeem_pair_code(second, code, now=self.now + 3)
-        self.assertEqual(len(self.store.get_conversation(second, conversation_id)["messages"]), 2)
-        self.assertEqual(self.store.list_conversations(first), [])
+        self.assertEqual(self.store.redeem_pair_code(second, code, now=self.now + 3), "robot-1")
+        self.assertEqual(len(self.store.get_conversation(first, conversation_id)["messages"]), 2)
+        self.assertEqual(self.store.list_conversations(second), [])
+        self.assertIsNone(self.store.get_conversation(second, conversation_id))
+        # Phiên đang mở của chủ cũ không được nối tiếp sang chủ mới.
+        with self.assertRaises(ValueError):
+            self.store.record_robot_turn("robot-1", conversation_id, "Câu của chủ mới", "Đáp", [], now=self.now + 4)
+        fresh = self.store.record_robot_turn("robot-1", None, "Câu của chủ mới", "Đáp", [], now=self.now + 4)
+        self.assertEqual([r["id"] for r in self.store.list_conversations(second)], [fresh])
+        self.assertEqual([r["id"] for r in self.store.list_conversations(first)], [conversation_id])
+        # Gỡ robot không xoá lịch sử của mình.
+        self.assertTrue(self.store.unlink_device(second, "robot-1", now=self.now + 5))
+        self.assertEqual([r["id"] for r in self.store.list_conversations(second)], [fresh])
         with sqlite3.connect(self.path) as conn:
             self.assertIsNone(conn.execute("SELECT account_id FROM conversations WHERE id=?", (conversation_id,)).fetchone()[0])
+
+    def test_old_database_keeps_robot_history_for_current_owner(self):
+        old = Path(self.directory.name) / "old.db"
+        with sqlite3.connect(old) as conn:
+            conn.executescript("""
+                CREATE TABLE accounts (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE,
+                    display_name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at REAL NOT NULL);
+                CREATE TABLE devices (device_id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT 'Emily',
+                    account_id INTEGER REFERENCES accounts(id), linked_at REAL, last_seen REAL);
+                CREATE TABLE conversations (id INTEGER PRIMARY KEY, device_id TEXT REFERENCES devices(device_id),
+                    account_id INTEGER REFERENCES accounts(id),
+                    source TEXT NOT NULL CHECK (source IN ('web', 'robot')), title TEXT NOT NULL,
+                    created_at REAL NOT NULL, updated_at REAL NOT NULL,
+                    CHECK ((source = 'web' AND account_id IS NOT NULL)
+                        OR (source = 'robot' AND account_id IS NULL AND device_id IS NOT NULL)));
+                INSERT INTO accounts VALUES (1, 'huy', 'Huy', 'x', 0);
+                INSERT INTO devices VALUES ('emily-01', 'Emily', 1, 0, 0);
+                INSERT INTO conversations VALUES (7, 'emily-01', NULL, 'robot', 'Cũ', 0, 0);
+            """)
+        reopened = EmilyStore(str(old))
+        self.assertEqual([r["id"] for r in reopened.list_conversations(1)], [7])
+        EmilyStore(str(old))  # mở lại lần nữa không nâng cấp lặp
+        self.assertEqual([r["id"] for r in reopened.list_conversations(1)], [7])
 
     def test_robot_turn_rejects_foreign_conversation(self):
         owner = self.account()
@@ -365,18 +396,17 @@ with sqlite3.connect(sys.argv[1]) as conn:
         with sqlite3.connect(self.path) as conn:
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0], 2)
 
-    def test_robot_owned_by_other_account_cannot_be_relinked(self):
+    def test_code_on_robot_moves_it_to_new_account(self):
+        # Mã chỉ hiện trên màn hình robot: nhập đúng là đang cầm robot, nên được chuyển robot.
         owner, other = self.account(), self.account("bob")
         code = self.store.new_pair_code("robot-1", now=self.now)
         self.store.redeem_pair_code(owner, code, now=self.now)
         fresh = self.store.new_pair_code("robot-1", now=self.now + 1)
-        for _ in range(6):
-            with self.assertRaisesRegex(ValueError, "^Robot này đang thuộc tài khoản khác\\.$"):
-                self.store.redeem_pair_code(other, fresh, now=self.now + 2)
-        with sqlite3.connect(self.path) as conn:
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM pair_failures WHERE account_id = ?", (other,)).fetchone()[0], 0)
-        self.assertEqual(self.store.list_devices(other), [])
-        self.assertEqual(self.store.redeem_pair_code(owner, fresh, now=self.now + 3), "robot-1")
+        self.assertEqual(self.store.redeem_pair_code(other, fresh, now=self.now + 2), "robot-1")
+        self.assertEqual(self.store.list_devices(owner), [])
+        self.assertEqual(self.store.list_devices(other)[0]["device_id"], "robot-1")
+        with self.assertRaisesRegex(ValueError, "^Mã không đúng hoặc đã hết hạn\\.$"):
+            self.store.redeem_pair_code(owner, fresh, now=self.now + 3)
 
     def test_device_touch_and_unlink(self):
         owner, other = self.account(), self.account("bob")

@@ -96,13 +96,13 @@ class ProfileTests(unittest.TestCase):
             self.assert_flash(self.post("/ho-so/robot", code=code), "Đã liên kết robot emily-02.")
             self.assert_flash(self.post("/ho-so/robot", code=code), "Mã không đúng hoặc đã hết hạn.", "loi")
 
-    def test_device_owned_by_other(self):
+    def test_code_on_robot_moves_it_from_other_account(self):
         other = self.store.create_account("linh", "Linh", "mat-khau-khac")
         self.link(account_id=other)
         fresh = self.store.new_pair_code("emily-01")
-        self.assert_flash(self.post("/ho-so/robot", code=fresh), "Robot này đang thuộc tài khoản khác.", "loi")
-        self.assertEqual(self.store.list_devices(self.account_id), [])
-        self.assertEqual(self.store.list_devices(other)[0]["device_id"], "emily-01")
+        self.assert_flash(self.post("/ho-so/robot", code=fresh), "Đã chuyển robot emily-01 sang tài khoản của bạn.")
+        self.assertEqual(self.store.list_devices(self.account_id)[0]["device_id"], "emily-01")
+        self.assertEqual(self.store.list_devices(other), [])
 
     def test_unlink(self):
         other = self.store.create_account("linh", "Linh", "mat-khau-khac")

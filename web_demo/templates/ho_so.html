@@ -68,7 +68,7 @@
         {% endif %}
         <div class="pair-section">
             <h3>Thêm robot</h3>
-            <p class="pair-help" id="pair-help">Trên robot, giữ đồng thời hai nút âm lượng 3 giây. Màn hình hiện LIEN KET và mã 6 số, có hiệu lực 5 phút.</p>
+            <p class="pair-help" id="pair-help">Trên robot, giữ đồng thời hai nút âm lượng 3 giây. Màn hình hiện LIEN KET và mã 6 số, có hiệu lực 5 phút. Robot đang ở tài khoản khác cũng chuyển được sang đây; lịch sử cũ ở lại tài khoản cũ.</p>
             <form class="pair-form" method="post" action="{{ url_for('profile.link_robot') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="field">

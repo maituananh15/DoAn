@@ -70,7 +70,10 @@ def link_robot():
     except ValueError as exc:
         flash(str(exc), "loi")
     else:
-        flash(f"Đã liên kết robot {device_id}.", "ok")
+        if getattr(device_id, "moved", False):
+            flash(f"Đã chuyển robot {device_id} sang tài khoản của bạn.", "ok")
+        else:
+            flash(f"Đã liên kết robot {device_id}.", "ok")
     return redirect(url_for("profile.page"), code=303)
 
 
