@@ -70,7 +70,7 @@ inline void drawQR(Screen screen, const char* password) {
 
 inline void initDisplay() {
   using namespace emily_display;
-  Wire.begin(8, 9);
+  Wire.begin(9, 8);  // Robot wiring: OLED SDA on GPIO9, SCL on GPIO8.
   Wire.setClock(400000);
   Wire.setTimeOut(100);
   oled.setI2CAddress(0x3C << 1);

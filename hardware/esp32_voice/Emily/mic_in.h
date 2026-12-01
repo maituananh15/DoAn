@@ -13,7 +13,7 @@ inline uint32_t generation = 0;
 constexpr size_t capacity = 16000 * 2 * 2;
 
 inline void worker(void*) {
-  input.setPins(16, 15, -1, 7);
+  input.setPins(15, 16, -1, 7);  // Robot wiring: SCK GPIO15, WS GPIO16, SD GPIO7.
   if (!input.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_32BIT,
                    I2S_SLOT_MODE_MONO, I2S_STD_SLOT_LEFT)) {
     Serial.println("MIC I2S ERROR");

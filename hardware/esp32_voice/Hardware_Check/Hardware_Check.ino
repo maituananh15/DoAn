@@ -1,8 +1,9 @@
 /* Temporary hardware diagnostic; no Wi-Fi, server, credentials or NVS writes.
- * Button: GPIO18 to GND. Mic: SD7 WS15 SCK16 L/R=GND, 3V3.
- * OLED: SDA8 SCL9 0x3C, 3V3. MAX98357A: BCLK4 LRC5 DIN6.
- * Serial 115200: s=tone, m=mic, o=OLED test. Long press=quiet tone.
- * This is NOT the product firmware; long press does not open Wi-Fi here.
+ * Buttons to GND: left GPIO17, middle GPIO3, right GPIO18 (same as Emily).
+ * Mic: SD7 WS16 SCK15 L/R=GND, 3V3. OLED: SDA9 SCL8 0x3C, 3V3.
+ * MAX98357A: BCLK4 LRC5 DIN6. Battery divider 100k/27k on GPIO1.
+ * Serial 115200: s=tone, m=mic, o=OLED test, a=GPIO1 battery reading.
+ * Hold any button 2s = quiet tone. This is NOT the product firmware.
  */
 #include <Arduino.h>
 #include <Wire.h>
@@ -11,15 +12,19 @@
 #include <math.h>
 #include "button_input.h"
 
-constexpr int BUTTON_PIN = 18;
+constexpr int BUTTON_PINS[3] = {17, 3, 18};
+const char *const BUTTON_NAMES[3] = {"LEFT", "MIDDLE", "RIGHT"};
+constexpr int BATTERY_PIN = 1;
+constexpr float DIVIDER = 127.0f / 27.0f;  // (R1 100k + R2 27k) / R2
 constexpr uint32_t MIC_RATE = 16000, SPEAKER_RATE = 24000;
 constexpr size_t BLOCK = 256;
 constexpr int TONE_PEAK = 1200;  // Same conservative ceiling as current firmware.
 I2SClass sound;
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
-ButtonInput button;
+ButtonInput buttons[3];
 bool oledReady = false, i2sRunning = false, playing = false;
-uint32_t toneSamples = 0, shortCount = 0, longCount = 0, lastScreen = 0;
+uint32_t toneSamples = 0, shortCount[3] = {}, longCount = 0, lastScreen = 0;
+int lastButton = -1;
 float micRms = 0;
 int micPeak = 0;
 unsigned micClipped = 0;
@@ -31,16 +36,19 @@ void drawStatus() {
   oled.drawStr(0,10,"BAO HARDWARE CHECK");
   oled.setCursor(0,23); oled.print(statusText);
   oled.setCursor(0,36); oled.print("RMS "); oled.print(micRms,0);
-  oled.setCursor(0,49); oled.print("S:"); oled.print(shortCount);
-  oled.print(" L:"); oled.print(longCount);
-  oled.drawStr(0,62,"HOLD 2s: QUIET TONE"); oled.sendBuffer();
+  oled.setCursor(0,49); oled.print("T:"); oled.print(shortCount[0]);
+  oled.print(" G:"); oled.print(shortCount[1]); oled.print(" P:"); oled.print(shortCount[2]);
+  oled.setCursor(0,62);
+  if (lastButton >= 0) { oled.print("LAST: "); oled.print(BUTTON_NAMES[lastButton]); }
+  else oled.print("HOLD 2s: QUIET TONE");
+  oled.sendBuffer();
 }
 void stopSound() {
   if (i2sRunning) sound.end();
   i2sRunning = playing = false;
 }
 void beginMic() {
-  stopSound(); sound.setPins(16,15,-1,7);
+  stopSound(); sound.setPins(15,16,-1,7);
   i2sRunning = sound.begin(I2S_MODE_STD,MIC_RATE,I2S_DATA_BIT_WIDTH_32BIT,
                           I2S_SLOT_MODE_MONO,I2S_STD_SLOT_LEFT);
   statusText = i2sRunning ? "MIC" : "MIC I2S ERROR";
@@ -98,29 +106,43 @@ void oledTest() {
   oled.drawLine(45,42,55,49); oled.drawLine(55,49,73,49); oled.drawLine(73,49,83,42);
   oled.sendBuffer(); lastScreen=millis();
 }
+void batteryReport() {
+  uint32_t sum = 0;
+  for (int i = 0; i < 16; ++i) sum += analogReadMilliVolts(BATTERY_PIN);
+  float pinVolts = sum / 16.0f / 1000.0f;
+  Serial.printf("GPIO1=%.3f V -> BATTERY~%.2f V (uncalibrated)\n", pinVolts, pinVolts * DIVIDER);
+}
 void setup() {
   Serial.begin(115200);  // Never wait for USB: also boots on standalone power.
-  pinMode(BUTTON_PIN,INPUT_PULLUP);
-  Wire.begin(8,9); Wire.setClock(400000); Wire.setTimeOut(100);
+  for (int pin : BUTTON_PINS) pinMode(pin,INPUT_PULLUP);
+  analogSetPinAttenuation(BATTERY_PIN, ADC_11db);
+  Wire.begin(9,8); Wire.setClock(400000); Wire.setTimeOut(100);
   Wire.beginTransmission(0x3C); oledReady=Wire.endTransmission()==0;
   if (oledReady) { oled.setI2CAddress(0x3C<<1); oled.setBusClock(400000); oled.begin(); }
   Serial.printf("Hardware check; OLED=%s PSRAM=%u reset=%u\n",
                 oledReady?"FOUND":"MISSING",unsigned(ESP.getPsramSize()),unsigned(esp_reset_reason()));
-  Serial.println("GPIO18-GND button; short=count; hold 2s=tone; s=tone m=mic o=OLED");
+  Serial.println("Buttons L17 M3 R18 to GND; short=count; hold 2s=tone; s=tone m=mic o=OLED a=GPIO1");
+  for (int i = 0; i < 3; ++i)
+    if (digitalRead(BUTTON_PINS[i]) == LOW) Serial.printf("WARNING %s reads LOW at boot: shorted to GND?\n", BUTTON_NAMES[i]);
   beginMic();
 }
 void loop() {
-  auto event=button.update(digitalRead(BUTTON_PIN)==LOW,millis());
-  if (event==ButtonInput::Event::ShortPress) {
-    ++shortCount; Serial.printf("SHORT %u\n",unsigned(shortCount)); drawStatus();
-  } else if (event==ButtonInput::Event::LongPress) {
-    ++longCount; Serial.printf("LONG %u\n",unsigned(longCount)); beginTone();
+  for (int i = 0; i < 3; ++i) {
+    auto event=buttons[i].update(digitalRead(BUTTON_PINS[i])==LOW,millis());
+    if (event==ButtonInput::Event::ShortPress) {
+      ++shortCount[i]; lastButton=i;
+      Serial.printf("%s SHORT %u\n",BUTTON_NAMES[i],unsigned(shortCount[i])); drawStatus();
+    } else if (event==ButtonInput::Event::LongPress) {
+      ++longCount; lastButton=i;
+      Serial.printf("%s LONG %u\n",BUTTON_NAMES[i],unsigned(longCount)); beginTone();
+    }
   }
   if (Serial.available()) {
     char cmd=Serial.read();
     if (cmd=='s') beginTone();
     else if (cmd=='m') beginMic();
     else if (cmd=='o') oledTest();
+    else if (cmd=='a') batteryReport();
   }
   if (i2sRunning) { if (playing) toneBlock(); else micBlock(); }
   else delay(5);
