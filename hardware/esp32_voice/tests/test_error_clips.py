@@ -102,6 +102,16 @@ class ErrorClipTests(unittest.TestCase):
                 decoded = b''.join(audio_codec.decode(block) for _, block in blocks)
                 self.assertEqual(len(decoded) // 2, tts.sample_counts[code])
 
+    def test_clips_fit_speaker_peak_without_flat_clipping(self):
+        # Firmware cắt cứng ở ±6000; câu báo lỗi phải được co trước, không để loa phát sóng bị xén (rè).
+        tts = FakeTTS({code: 24000 for code in EXPECTED_CLIPS})
+        for code, clip in header_clips(make_error_clips.build_header(tts)).items():
+            with self.subTest(code=code):
+                decoded = b''.join(audio_codec.decode(block) for _, block in self.split_blocks(clip))
+                samples = struct.unpack(f'<{len(decoded) // 2}h', decoded)
+                self.assertLessEqual(max(abs(v) for v in samples), 6300)  # ADPCM lệch nhẹ quanh đỉnh
+                self.assertGreater(max(abs(v) for v in samples), 4500)
+
     def test_too_long_rejected(self):
         counts = {code: 512 for code in EXPECTED_CLIPS}
         counts[3] = 156000  # 6.5 seconds at 24 kHz.

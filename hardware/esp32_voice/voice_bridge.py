@@ -21,11 +21,11 @@ from protocol import Link, ProtocolError
 from wake_word import MODEL_NAME, WakeWord
 from asr import recognize
 from speech_text import normalize_speech
+from speaker_level import prepare_audio  # noqa: F401 (cầu nối cũ và test dùng tên này)
 
 ROOT = Path(__file__).resolve().parent
 LOG = logging.getLogger('astrobot')
 MAX_TTS_BYTES = 24000 * 2 * 120
-LIFT_MIN_RMS = 80.0
 MIN_CHUNK_CHARS = 30
 
 
@@ -71,38 +71,6 @@ def fetch_tts(session, url, text, read_timeout=180):
     if len(result) + len(pause) > MAX_TTS_BYTES:
         raise ValueError('Audio và khoảng nghỉ vượt 120 giây')
     return result + pause
-
-
-def prepare_audio(pcm):
-    if not pcm or len(pcm) % 2 or len(pcm) > MAX_TTS_BYTES:
-        raise ValueError('PCM TTS trống/sai độ dài/quá dài')
-    samples = np.frombuffer(pcm, dtype='<i2').astype(np.float32)
-    peak = float(np.max(np.abs(samples)))
-    if peak > 1200:
-        samples *= 1200 / peak
-    # Nâng nhẹ các âm tiết nhỏ sau chuẩn hóa đỉnh. Không nâng tiếng hơi/xì (RMS thấp)
-    # và không bao giờ nâng quá mức làm đỉnh vượt 1200 (trước đây bị cắt phẳng gây rè).
-    positions, gains, allowed = [], [], []
-    gain = 1.0
-    for start in range(0, len(samples), 1920):
-        block = samples[start:start + 1920]
-        rms = float(np.sqrt(np.mean(block * block)))
-        block_peak = float(np.max(np.abs(block))) if len(block) else 0.0
-        target = min(2.5, max(1.0, 300.0 / rms)) if rms >= LIFT_MIN_RMS else 1.0
-        gain += 0.5 * (target - gain)
-        positions.append(start + (len(block) - 1) / 2)
-        gains.append(gain)
-        allowed.append(1200.0 / block_peak if block_peak > 0 else 2.5)
-    # Giới hạn theo cả khối bên cạnh để phần nội suy giữa hai khối cũng không vượt đỉnh.
-    gains = [min(g, *allowed[max(0, i - 1):i + 2]) for i, g in enumerate(gains)]
-    samples *= np.interp(np.arange(len(samples)), positions, gains)
-    np.clip(samples, -1200, 1200, out=samples)
-    fade = min(240, len(samples) // 2)
-    if fade:
-        ramp = np.linspace(0, 1, fade)
-        samples[:fade] *= ramp
-        samples[-fade:] *= ramp[::-1]
-    return samples.astype('<i2').tobytes()
 
 
 def play_audio(link, pcm, answer='', cues=None):

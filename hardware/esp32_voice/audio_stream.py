@@ -8,7 +8,9 @@ from audio_codec import encode
 class AudioStream:
     TURN = 2
     WINDOW = 262144
-    def __init__(self,ws,session,pcm,turn=2):
+    def __init__(self,ws,session,pcm,turn=2,codec='ima-adpcm'):
+        if codec not in ('ima-adpcm','pcm16'):raise ValueError('Invalid codec')
+        self.codec=codec
         if not pcm or len(pcm)%2:raise ValueError('Invalid PCM')
         self.ws,self.session,self.pcm=ws,session,pcm
         self.turn=turn
@@ -21,14 +23,16 @@ class AudioStream:
     async def control(self,kind,**fields):
         await self.ws.send(json.dumps({'type':kind,'session':self.session,'turn':self.turn,**fields}))
     async def run(self):
-        await self.control('audio_begin',rate=24000,total=len(self.pcm),window=self.WINDOW,codec='ima-adpcm')
+        await self.control('audio_begin',rate=24000,total=len(self.pcm),window=self.WINDOW,codec=self.codec)
         await asyncio.wait_for(self.ready.wait(),5)
         sequence=0
         while self.sent<len(self.pcm):
             block=self.pcm[self.sent:self.sent+4096]
             while self.sent-self.consumed+len(block)>self.WINDOW:
                 self.changed.clear();await asyncio.wait_for(self.changed.wait(),10)
-            frame=bytes.fromhex(self.session)+struct.pack('!II',self.turn,sequence)+encode(block)
+            # Emily dùng PCM 16 bit không nén: ADPCM 4 bit làm giọng rè (SNR ~26 dB) trên loa robot.
+            payload=block if self.codec=='pcm16' else encode(block)
+            frame=bytes.fromhex(self.session)+struct.pack('!II',self.turn,sequence)+payload
             self.sent+=len(block);sequence+=1
             await self.ws.send(frame)
         await self.control('audio_end')

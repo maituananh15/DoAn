@@ -19,10 +19,21 @@ GOODBYE = 'C\u1ea3m \u01a1n b\u1ea1n. Khi c\u1ea7n, c\u1ee9 g\u1ecdi Hi Emily nh
 TIMEOUT = ('Xin l\u1ed7i, m\u00ecnh ch\u01b0a l\u1ea5y \u0111\u01b0\u1ee3c th\u00f4ng tin l\u00fac n\u00e0y. '
            'B\u1ea1n h\u1ecfi l\u1ea1i sau nh\u00e9.')
 ERROR = 'Xin l\u1ed7i, h\u1ec7 th\u1ed1ng \u0111ang g\u1eb7p s\u1ef1 c\u1ed1. B\u1ea1n th\u1eed l\u1ea1i sau nh\u00e9.'
+NOT_HEARD = 'M\u00ecnh ch\u01b0a nghe \u0111\u01b0\u1ee3c c\u00e2u h\u1ecfi. Khi c\u1ea7n, c\u1ee9 g\u1ecdi Hi Emily nh\u00e9.'
+
+
+def same(data):
+    return data
 
 
 def pcm(value, frames=1):
-    return struct.pack('<h', value) * (320 * frames)
+    # Sóng vuông ±value: RMS bằng value, không có DC (bộ nhận tiếng nói bỏ DC của từng khung).
+    return struct.pack('<hh', value, -value) * (160 * frames)
+
+
+def drifting(dc, ac, frames):
+    """Tiếng nền mic robot đo 01/12: lệch DC lớn (~600) nhưng phần dao động nhỏ (~80)."""
+    return struct.pack('<hh', dc + ac, dc - ac) * (160 * frames)
 
 
 def spoken(text):
@@ -139,7 +150,7 @@ class ConversationTests(unittest.TestCase):
         self.executor = Executor()
         self.conversation = Conversation(
             self.ai, self.wake, self.history, clock=self.clock,
-            executor=self.executor)
+            executor=self.executor, level=same)
         self.assertEqual(self.conversation.actions(),
                          [('state', 'idle'), ('mic', True)])
 
@@ -425,6 +436,34 @@ class ConversationTests(unittest.TestCase):
                 self.assertEqual(self.tick(19.99), [])
                 self.say(self.tick(0.01), spoken(GOODBYE))
 
+    def test_second_unclear_question_ends_session(self):
+        # Không ai nói (chỉ tiếng nền) thì robot không hỏi lại mãi: lần thứ hai báo rồi tắt phiên.
+        self.listen()
+        self.ai.transcript = {'text': '', 'needs_repeat': True}
+        self.done(self.say(self.question(), spoken(REPEAT)))
+        turn = self.say(self.question(), spoken(NOT_HEARD))
+        self.assertEqual(self.done(turn), [('state', 'idle'), ('mic', True)])
+        self.assertEqual(self.wake.resets, 1)
+        self.assertEqual(self.ai.chats, [])
+        self.assertEqual(self.history, [])
+
+    def test_clear_question_resets_unclear_count(self):
+        self.listen()
+        self.ai.transcript = {'text': '', 'needs_repeat': True}
+        self.done(self.say(self.question(), spoken(REPEAT)))
+        self.ai.transcript = {'text': 'Hoi BHXH', 'needs_repeat': False}
+        self.assertEqual(self.done(self.answer()), [('mic', True), ('state', 'listening')])
+        self.ai.transcript = {'text': '', 'needs_repeat': True}
+        self.say(self.question(), spoken(REPEAT))
+
+    def test_new_session_resets_unclear_count(self):
+        self.listen()
+        self.ai.transcript = {'text': '', 'needs_repeat': True}
+        self.done(self.say(self.question(), spoken(REPEAT)))
+        self.done(self.say(self.question(), spoken(NOT_HEARD)))
+        self.listen()
+        self.say(self.question(), spoken(REPEAT))
+
     def test_stale_speech_done_ignored(self):
         greeting = self.listen()
         answer = self.answer()
@@ -467,12 +506,37 @@ class ConversationTests(unittest.TestCase):
         self.feed(pcm(500, 100), 2)
         self.assertEqual(self.tick(1), [])
         self.assertEqual(self.ai.transcribed, [])
-        self.feed(pcm(501))
+        self.feed(pcm(501, 10), 0.2)
         self.say(self.tick(1), spoken('Phan mot.'))
+
+    def test_mic_dc_offset_is_not_speech(self):
+        self.listen()
+        for _ in range(19):
+            self.feed(drifting(800, 80, 50), 1)
+        self.assertEqual(self.ai.transcribed, [])
+        self.say(self.tick(1), spoken(GOODBYE))
+
+    def test_short_noise_burst_is_not_a_question(self):
+        # Log 01/12: vài khung tiếng nền vượt ngưỡng rồi im 1 giây bị gửi đi nhận dạng, robot hỏi lại vô cớ.
+        self.listen()
+        self.feed(pcm(2000, 3), 0.06)
+        self.assertEqual(self.feed(pcm(0, 50), 1), [])
+        self.assertEqual(self.tick(1), [])
+        self.assertEqual(self.ai.transcribed, [])
+        self.feed(pcm(1000, 100), 2)
+        self.say(self.feed(pcm(0, 50), 1), spoken('Phan mot.'))
+        self.assertEqual(self.ai.transcribed, [pcm(1000, 100) + pcm(0, 50)])
+
+    def test_short_noise_burst_still_ends_with_goodbye(self):
+        self.listen()
+        self.feed(pcm(2000, 3), 10)
+        self.feed(pcm(0, 50), 1)
+        self.assertEqual(self.tick(8.99), [])
+        self.say(self.tick(0.01), spoken(GOODBYE))
 
     def test_split_pcm_frames_preserve_samples(self):
         self.listen()
-        voice = pcm(-1000)
+        voice = pcm(-1000, 10)
         for fragment in (voice[:1], voice[1:317], voice[317:]):
             self.feed(fragment, 0)
         self.say(self.feed(pcm(0, 50), 1), spoken('Phan mot.'))
@@ -480,7 +544,7 @@ class ConversationTests(unittest.TestCase):
 
     def test_short_silence_does_not_end_question(self):
         self.listen()
-        self.feed(pcm(1000))
+        self.feed(pcm(1000, 10), 0.2)
         self.assertEqual(self.feed(pcm(0, 49), 0.98), [])
         self.feed(pcm(1000))
         self.assertEqual(self.tick(0.99), [])
@@ -505,7 +569,7 @@ class ConversationTests(unittest.TestCase):
             return original(text)
 
         self.ai.chat = slow_chat
-        self.conversation = Conversation(self.ai, self.wake, self.history, clock=self.clock)
+        self.conversation = Conversation(self.ai, self.wake, self.history, clock=self.clock, level=same)
         self.conversation.actions()
         self.addCleanup(release.set)
         self.wake.detected = True
@@ -588,7 +652,7 @@ class ConversationTests(unittest.TestCase):
             return original(text)
 
         self.ai.tts = gated_tts
-        self.conversation = Conversation(self.ai, self.wake, self.history, clock=self.clock)
+        self.conversation = Conversation(self.ai, self.wake, self.history, clock=self.clock, level=same)
         self.conversation.actions()
         self.addCleanup(gate.set)
 
@@ -626,7 +690,7 @@ class ConversationTests(unittest.TestCase):
             return original(text)
 
         self.ai.tts = gated_tts
-        self.conversation = Conversation(self.ai, self.wake, self.history, clock=self.clock)
+        self.conversation = Conversation(self.ai, self.wake, self.history, clock=self.clock, level=same)
         self.conversation.actions()
         self.addCleanup(gate.set)
 
@@ -655,3 +719,30 @@ class ConversationTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SpeakerLevelTests(unittest.TestCase):
+    def test_default_level_keeps_speaker_peak_without_flat_clipping(self):
+        # Firmware cắt cứng ở ±6000 để giữ loa nhỏ; TTS đỉnh gần 32767 phải được co trước, không bị xén thành sóng vuông.
+        import math
+        from conversation import Conversation
+        loud = b''.join(struct.pack('<h', int(27000 * math.sin(i * 2 * math.pi * 220 / 24000)))
+                        for i in range(24000))
+        ai = AI()
+        ai.tts = lambda text: loud
+        wake = Wake()
+        wake.detected = True
+        conversation = Conversation(ai, wake, [], clock=Clock(), executor=Executor())
+        conversation.actions()
+        conversation.feed(pcm(1000))
+        conversation.tick()
+        sayings = [a for a in conversation.actions() if a[0] == 'say']
+        self.assertEqual(len(sayings), 1)
+        samples = struct.unpack(f'<{len(sayings[0][2]) // 2}h', sayings[0][2])
+        self.assertLessEqual(max(abs(v) for v in samples), 6000)
+        run = longest = 0
+        for v in samples:
+            run = run + 1 if abs(v) >= 5999 else 0
+            longest = max(longest, run)
+        self.assertLessEqual(longest, 4)  # bị xén thì đỉnh phẳng hàng chục mẫu liền
+        self.assertGreater(max(abs(v) for v in samples), 5000)

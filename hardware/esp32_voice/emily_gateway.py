@@ -174,7 +174,7 @@ class EmilyGateway(Gateway):
                             mic_sequence = 0
                     elif kind == 'say':
                         await stop_audio()
-                        audio = AudioStream(ws, session, action[2], action[1])
+                        audio = AudioStream(ws, session, action[2], action[1], codec='pcm16')
                         audio_task = asyncio.create_task(stream_audio(audio))
                     elif kind == 'cancel':
                         if audio is not None and audio.turn == action[1]:

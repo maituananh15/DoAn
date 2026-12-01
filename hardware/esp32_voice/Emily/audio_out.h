@@ -7,6 +7,9 @@
 #include "volume.h"
 
 inline constexpr size_t AUDIO_WINDOW = 262144;
+// Mức cắt an toàn cho loa nhỏ: máy chủ đã co câu về đỉnh này (speaker_level.EMILY_PEAK), nên
+// bình thường không mẫu nào bị cắt. Loa đã chạy liên tục tiếng 440 Hz đỉnh 6000 mà không sao.
+inline constexpr int SPEAKER_PEAK = 6000;
 struct AudioStatus {
   bool active, complete, failed;
   uint32_t turn, consumed, total, lastData;
@@ -27,6 +30,8 @@ inline uint32_t sequence = 0, generation = 0, lastData = 0;
 inline uint16_t mouth = 0;
 inline uint8_t volume = 6;
 inline int16_t decoded[2048];  // Only the main loop decodes network packets.
+// Codec of the current network turn: PCM 16-bit (no ADPCM hiss) or IMA ADPCM.
+inline bool rawPcm = false;
 inline bool local = false, beep = false;
 inline const uint8_t* localData = nullptr;
 inline uint32_t localLength = 0, localOffset = 0, beepPosition = 0;
@@ -120,7 +125,7 @@ inline void worker(void*) {
 
     uint32_t sum = 0;
     for (size_t i = 0; i < samples; ++i) {
-      int16_t clipped = constrain(int(mono[i]), -1200, 1200);
+      int16_t clipped = constrain(int(mono[i]), -SPEAKER_PEAK, SPEAKER_PEAK);
       sum += abs(int(clipped));
       stereo[i * 2] = stereo[i * 2 + 1] = Volume(gain).apply(clipped);
     }
@@ -184,7 +189,7 @@ inline void audioAbort() {
   xSemaphoreGive(mutex);
 }
 
-inline bool audioBegin(uint32_t newTurn, uint32_t bytes) {
+inline bool audioBegin(uint32_t newTurn, uint32_t bytes, bool raw = false) {
   using namespace emily_audio;
   if (!mutex || !newTurn || !bytes || bytes % 2 || bytes > 24000u * 2 * 60) return false;
   xSemaphoreTake(mutex, portMAX_DELAY);
@@ -193,6 +198,7 @@ inline bool audioBegin(uint32_t newTurn, uint32_t bytes) {
     clear();
     turn = newTurn;
     total = bytes;
+    rawPcm = raw;
     consumed = received = sequence = 0;
     active = true;
     lastData = millis();
@@ -214,7 +220,12 @@ inline bool audioPush(uint32_t frameTurn, const uint8_t* bytes, size_t n, uint32
   if (!mutex) return false;
   xSemaphoreTake(mutex, portMAX_DELAY);
   if (frameTurn != turn || !active) { xSemaphoreGive(mutex); return true; }
-  size_t samples = decodeADPCM(bytes, n, decoded, 2048);
+  size_t samples = 0;
+  if (rawPcm) {
+    if (n && n % 2 == 0 && n <= sizeof(decoded)) { memcpy(decoded, bytes, n); samples = n / 2; }
+  } else {
+    samples = decodeADPCM(bytes, n, decoded, 2048);
+  }
   size_t pcmBytes = samples * 2;
   bool ok = samples && !ended && seq == sequence && pcmBytes <= total - received &&
             received - consumed + pcmBytes <= AUDIO_WINDOW &&

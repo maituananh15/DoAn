@@ -8,6 +8,9 @@ from queue import Empty, Queue
 from threading import Lock
 
 from persona import GREETING
+from functools import partial
+
+from speaker_level import EMILY_PEAK, prepare_audio
 
 
 REPEAT = 'M\u00ecnh nghe ch\u01b0a r\u00f5, b\u1ea1n n\u00f3i l\u1ea1i gi\u00fap m\u00ecnh nh\u00e9.'
@@ -15,6 +18,9 @@ GOODBYE = 'C\u1ea3m \u01a1n b\u1ea1n. Khi c\u1ea7n, c\u1ee9 g\u1ecdi Hi Emily nh
 TIMEOUT = ('Xin l\u1ed7i, m\u00ecnh ch\u01b0a l\u1ea5y \u0111\u01b0\u1ee3c th\u00f4ng tin l\u00fac n\u00e0y. '
            'B\u1ea1n h\u1ecfi l\u1ea1i sau nh\u00e9.')
 ERROR = 'Xin l\u1ed7i, h\u1ec7 th\u1ed1ng \u0111ang g\u1eb7p s\u1ef1 c\u1ed1. B\u1ea1n th\u1eed l\u1ea1i sau nh\u00e9.'
+# Lần thứ hai liền nhau không nghe ra câu hỏi (thường chỉ là tiếng nền): báo rồi tắt phiên, không hỏi lại mãi.
+NOT_HEARD = ('M\u00ecnh ch\u01b0a nghe \u0111\u01b0\u1ee3c c\u00e2u h\u1ecfi. '
+             'Khi c\u1ea7n, c\u1ee9 g\u1ecdi Hi Emily nh\u00e9.')
 
 FRAME_BYTES = 320 * 2
 # R3 (29/11): nghe + hỏi RAG + đọc mọi đoạn đo thật đã sát 20 giây; quá hạn thì bỏ câu trả lời đúng.
@@ -25,17 +31,22 @@ MAX_SAY_BYTES = 24000 * 2 * 60
 # Đọc xong một đoạn mà đoạn sau chưa có sau chừng này giây (TTS treo): thôi trả lời, nghe tiếp.
 CHUNK_GAP_S = 20
 BYTES_PER_SECOND = 16000 * 2
+# Dưới 0,2 giây tiếng nói (10 khung 20 ms) là tiếng động ngắn, không phải câu hỏi: bỏ qua, nghe tiếp.
+MIN_VOICED_FRAMES = 10
 
 
 class Conversation:
     def __init__(self, ai, wake, history, device_id='emily-01',
-                 clock=time.monotonic, executor=None, speech_rms=500):
+                 clock=time.monotonic, executor=None, speech_rms=500, level=partial(prepare_audio, peak=EMILY_PEAK)):
         self.ai = ai
         self.wake = wake
         self.history = history
         self.device_id = device_id
         self.clock = clock
         self.speech_rms = speech_rms
+        # Loa robot nhỏ, firmware cắt cứng ở ±EMILY_PEAK: co cả câu xuống trước khi gửi để khỏi bị xén gây rè.
+        self.level = level
+        self._unclear = 0
         self._executor = executor if executor is not None else ThreadPoolExecutor(max_workers=1)
         # Control audio must still run while the single AI worker is blocked.
         self._audio_executor = executor if executor is not None else ThreadPoolExecutor(max_workers=1)
@@ -157,8 +168,11 @@ class Conversation:
                 consumed += FRAME_BYTES
                 frame_end = at - (len(self._frames) - consumed) / BYTES_PER_SECOND
                 samples = struct.unpack('<320h', frame)
-                voiced = sum(s * s for s in samples) > 320 * self.speech_rms ** 2
+                # Bỏ DC của khung: mic robot có dao động tần số rất thấp ~600, lớn hơn ngưỡng dù không ai nói.
+                mean = sum(samples) / 320
+                voiced = sum((s - mean) ** 2 for s in samples) > 320 * self.speech_rms ** 2
                 if voiced:
+                    self._voiced_frames += 1
                     if self._speech_started is None:
                         self._speech_started = frame_end - 0.02
                     self._last_voice = frame_end
@@ -169,8 +183,8 @@ class Conversation:
                     self._utterance.extend(frame)
                     if (self._silent_frames >= 50 or
                             len(self._utterance) >= 15 * BYTES_PER_SECOND):
-                        self._start_answer()
-                        break
+                        if self._end_utterance():
+                            break
             del self._frames[:consumed]
 
     def _listen(self, seconds):
@@ -179,6 +193,7 @@ class Conversation:
         self._speech_started = None
         self._last_voice = None
         self._silent_frames = 0
+        self._voiced_frames = 0
         self._listen_until = self.clock() + seconds
         self._mic_changed(True)
         self._state_changed('listening')
@@ -188,7 +203,7 @@ class Conversation:
         self._state_changed('speaking')
         self._turn += 1
         self._playing = (self._turn, after)
-        self._emit(('say', self._turn, pcm))
+        self._emit(('say', self._turn, self.level(pcm) if pcm else pcm))
 
     def _prompt(self, text, after):
         self._mic_changed(False)
@@ -202,7 +217,7 @@ class Conversation:
             return
         _, after = self._playing
         self._playing = None
-        if after == 'goodbye':
+        if after in ('goodbye', 'not_heard'):
             self._go_idle()
         elif after == 'filler':
             if self._parts:
@@ -227,6 +242,18 @@ class Conversation:
         self._state_changed('idle')
         self._mic_changed(True)
 
+    def _end_utterance(self):
+        """Gửi câu vừa nghe đi trả lời; tiếng động quá ngắn thì bỏ và nghe tiếp. Trả True nếu đã gửi."""
+        if self._voiced_frames >= MIN_VOICED_FRAMES:
+            self._start_answer()
+            return True
+        self._utterance.clear()
+        self._speech_started = None
+        self._last_voice = None
+        self._silent_frames = 0
+        self._voiced_frames = 0
+        return False
+
     def _start_answer(self):
         pcm = bytes(self._utterance)
         self._utterance.clear()
@@ -238,12 +265,15 @@ class Conversation:
         self._streaming = False
         self._gap_since = None
         self._ai_job = job = self._new_job()
-        self._ai_future = self._submit(self._executor, 'answer', job, self._answer, pcm, job)
+        self._ai_future = self._submit(self._executor, 'answer', job, self._answer, pcm, job,
+                                       self._unclear >= 1)
 
-    def _answer(self, pcm, job):
+    def _answer(self, pcm, job, give_up=False):
         transcript = self.ai.transcribe(pcm)
         text = transcript.get('text', '').strip()
         if transcript.get('needs_repeat') or not text:
+            if give_up:
+                return ('not_heard', self.ai.tts(NOT_HEARD), None)
             return ('repeat', self.ai.tts(REPEAT), None)
         reply = self.ai.chat(text)
         chunks = reply.get('chunks') or [reply['answer']]
@@ -262,6 +292,7 @@ class Conversation:
     def _deliver_answer(self):
         after, pcm, record = self._parts.popleft()
         self._gap_since = None
+        self._unclear = self._unclear + 1 if after == 'repeat' else 0
         if record is not None:
             self.history.append({**record, 'device_id': self.device_id,
                                  'time': datetime.now().astimezone().isoformat(),
@@ -301,7 +332,7 @@ class Conversation:
                     self._prompt(GOODBYE, 'goodbye')
             elif (now - self._last_voice >= 1 - 1e-9 or
                   now - self._speech_started >= 15 - 1e-9):
-                self._start_answer()
+                self._end_utterance()
 
     def _result(self, kind, job, result, error, completed_at):
         if kind == 'wake' and job == self._wake_job:
@@ -309,6 +340,7 @@ class Conversation:
             self._wake_audio.clear()
             if error is None and result:
                 self._session_start = True
+                self._unclear = 0
                 self._prompt(GREETING, 'greeting')
             else:
                 self.wake.reset()

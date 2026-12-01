@@ -130,8 +130,9 @@ inline void event(WStype_t type, uint8_t* payload, size_t size) {
     if (!d["turn"].is<uint32_t>() || !d["total"].is<uint32_t>() ||
         !d["rate"].is<uint32_t>() || !d["window"].is<uint32_t>() ||
         d["rate"].as<uint32_t>() != 24000 || d["window"].as<uint32_t>() != AUDIO_WINDOW ||
-        strcmp(d["codec"] | "", "ima-adpcm") ||
-        !audioBegin(d["turn"].as<uint32_t>(), d["total"].as<uint32_t>())) { reject(); return; }
+        (strcmp(d["codec"] | "", "ima-adpcm") && strcmp(d["codec"] | "", "pcm16")) ||
+        !audioBegin(d["turn"].as<uint32_t>(), d["total"].as<uint32_t>(),
+                    !strcmp(d["codec"] | "", "pcm16"))) { reject(); return; }
     reported = 0;
     lastProgress = now;
     sendingMic = false;

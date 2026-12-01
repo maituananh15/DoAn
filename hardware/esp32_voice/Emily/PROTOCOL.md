@@ -18,7 +18,7 @@ bytes. Fields below omit `type` and `session`.
 | Server -> robot | `pong` | Echoes `seq` |
 | Server -> robot | `state` | `state`: `idle`, `listening`, `thinking`, `speaking` |
 | Server -> robot | `mic` | `on`: boolean; enabling resets expected mic sequence to zero |
-| Server -> robot | `audio_begin` | `turn, rate:24000, total, window:262144, codec:"ima-adpcm"` |
+| Server -> robot | `audio_begin` | `turn, rate:24000, total, window:262144, codec:"pcm16"` (gateway Emily; firmware vẫn nhận `"ima-adpcm"`) |
 | Robot -> server | `audio_ready` | `turn`; permits audio transmission |
 | Robot -> server | `audio_progress` | `turn, consumed`: cumulative **decoded PCM bytes** played |
 | Server -> robot | `audio_end` | `turn`; all frames sent, including the final partial block |
@@ -35,7 +35,7 @@ Binary frame layout (both directions):
 | 0 | 16 bytes | Raw session bytes |
 | 16 | 4 bytes | Unsigned big-endian `turn` |
 | 20 | 4 bytes | Unsigned big-endian `seq` |
-| 24 | Remaining | One independent IMA ADPCM block |
+| 24 | Remaining | `pcm16`: 2..4096 bytes of little-endian 16-bit mono PCM; `ima-adpcm`: one independent IMA ADPCM block |
 
 ADPCM starts with `<HhBB` (little-endian sample count, signed predictor, step
 index 0..88, reserved zero), then low nibble first. The predictor is the first

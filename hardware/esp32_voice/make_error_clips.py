@@ -5,6 +5,7 @@ from pathlib import Path
 
 from ai_client import AIClient
 import audio_codec
+from speaker_level import EMILY_PEAK, prepare_audio
 
 
 CLIPS = {
@@ -44,7 +45,7 @@ def build_header(tts, max_seconds=6.0, max_total=300_000) -> str:
     ]
     total = 0
     for code, text in CLIPS.items():
-        pcm = tts(text)
+        pcm = prepare_audio(tts(text), EMILY_PEAK)  # loa nhỏ: không để firmware xén
         seconds = len(pcm) / (SAMPLE_RATE * 2)
         if seconds > max_seconds:
             raise ValueError(f'E{code}: {seconds:.3f} s vượt giới hạn {max_seconds:g} s.')

@@ -182,7 +182,7 @@ class EmilyGatewayTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(begin, {
                 'type': 'audio_begin', 'session': session, 'turn': 3,
                 'rate': 24000, 'total': len(pcm), 'window': 262144,
-                'codec': 'ima-adpcm',
+                'codec': 'pcm16',
             })
             await self.ping(ws, session)
             await self.send(ws, session, 'audio_ready', turn=3)
@@ -196,8 +196,9 @@ class EmilyGatewayTests(unittest.IsolatedAsyncioTestCase):
                     break
                 self.assertEqual(raw[:16].hex(), session)
                 self.assertEqual(struct.unpack('!II', raw[16:24]), (3, sequence))
-                block = decode(raw[24:])
-                self.assertEqual(raw[24:], encode(pcm[consumed:consumed + 4096]))
+                # PCM 16 bit không nén: ADPCM làm giọng rè (SNR ~26 dB) trên loa robot.
+                block = raw[24:]
+                self.assertEqual(block, pcm[consumed:consumed + 4096])
                 sequence += 1
                 consumed += len(block)
                 await self.send(ws, session, 'audio_progress', turn=3, consumed=consumed)
@@ -219,7 +220,7 @@ class EmilyGatewayTests(unittest.IsolatedAsyncioTestCase):
             await self.send(ws, session, 'audio_ready', turn=3)
             consumed = 0
             while consumed < 262144:
-                consumed += len(decode((await self.receive(ws))[24:]))
+                consumed += len((await self.receive(ws))[24:])
             conversation.pending.append(('cancel', 3))
             self.assertEqual(await self.control(ws), {
                 'type': 'cancel', 'session': session, 'turn': 3,
