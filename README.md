@@ -21,7 +21,7 @@ Trình duyệt ─────────────── HTTPS ──> emily
   - Gemini viết câu trả lời ngắn để robot đọc.
   - Chuỗi khoá Gemini dự phòng: khoá chính, `GEMINI_API_KEY_2` đến `GEMINI_API_KEY_20`, rồi khoá trả phí. Khi hết
     lượt theo phút thì chờ rồi thử lại.
-- **emily-web** (`web_demo/emily_web`): Flask và Gunicorn. Có đăng ký bằng mã mời, đăng nhập, hỏi đáp có nhớ theo
+- **emily-web** (`web_demo/emily_web`): Flask và Gunicorn. Có đăng ký tài khoản, đăng nhập, hỏi đáp có nhớ theo
   từng cuộc trò chuyện, lịch sử, ghép đôi robot bằng mã 6 số. Giới hạn 50 câu mỗi ngày cho mỗi tài khoản.
 - **emily-gateway** (`hardware/esp32_voice/emily_gateway.py`): nối robot qua WebSocket bảo mật. Nhận âm thanh từ
   robot, chuyển cho emily-ai, gửi câu trả lời và âm thanh đọc về robot, lưu cuộc trò chuyện vào tài khoản đã ghép đôi.

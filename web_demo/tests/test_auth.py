@@ -55,14 +55,10 @@ class AuthTests(unittest.TestCase):
             "display_name": "Linh Nguyễn",
             "password": "mat-khau-moi",
             "password_confirm": "mat-khau-moi",
-            "invite_code": "nhom-emily",
             "csrf_token": self.csrf(path="/dang-ky"),
         }
         data.update(overrides)
         return self.client.post("/dang-ky", data=data)
-
-    def invite_file(self, content):
-        (self.root / "runtime" / "invite-codes.txt").write_text(content, encoding="utf-8")
 
     def test_pages_require_login(self):
         for path in ("/", "/chat", "/lich-su", "/ho-so", "/khong-co", "/lich-su?q=a"):
@@ -81,18 +77,10 @@ class AuthTests(unittest.TestCase):
             with self.client.get(path) as response:
                 self.assertEqual(response.status_code, 200)
 
-    def test_register_needs_invite(self):
-        response = self.register()
-        self.assertIn("Hiện chưa mở đăng ký.", response.get_data(as_text=True))
-        self.invite_file("\n # Ghi chú\n  \n")
-        response = self.register()
-        self.assertIn("Hiện chưa mở đăng ký.", response.get_data(as_text=True))
-        self.invite_file("\n # Ghi chú\n ma-cu\n nhom-emily \n\n")
-        for code in ("sai-ma", "# Ghi chú", "mã-sai"):
-            response = self.register(invite_code=code)
-            self.assertEqual(response.status_code, 200)
-            self.assertIn("Mã mời không đúng.", response.get_data(as_text=True))
-        self.assertIsNone(self.store.get_account(1))
+    def test_register_without_invite(self):
+        page = self.client.get("/dang-ky").get_data(as_text=True)
+        self.assertNotIn("invite_code", page)
+        self.assertNotIn("Mã mời", page)
         response = self.register()
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.location, "/chat")
@@ -102,7 +90,6 @@ class AuthTests(unittest.TestCase):
             self.assertTrue(session.permanent)
 
     def test_register_validation(self):
-        self.invite_file("nhom-emily\n")
         for overrides, message in (
             ({"password_confirm": "khong-khop"}, "Hai mật khẩu không khớp."),
             ({"password": "ngan", "password_confirm": "ngan"}, "Mật khẩu phải có từ 8 đến 128 ký tự."),
@@ -113,7 +100,6 @@ class AuthTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(message, response.get_data(as_text=True))
                 self.assertNotIn('value="mat-khau-moi"', response.get_data(as_text=True))
-                self.assertNotIn('value="nhom-emily"', response.get_data(as_text=True))
         self.create_account()
         response = self.register(username="minh")
         self.assertIn("Tên đăng nhập đã tồn tại.", response.get_data(as_text=True))

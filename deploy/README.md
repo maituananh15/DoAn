@@ -44,9 +44,8 @@ python3 -m unittest deploy/test_units.py -v
 
 ## Đăng ký tài khoản
 
-Đăng ký cần mã mời trong `web_demo/.runtime/invite-codes.txt` (quyền 0600,
-không đưa vào git; mỗi dòng một mã, dùng lại được, dòng `#` là ghi chú).
-Xoá hết mã để đóng đăng ký.
+Ai mở trang `/dang-ky` cũng tạo được tài khoản, không cần mã mời. Mỗi tài khoản
+hỏi tối đa 50 câu mỗi ngày.
 
 ## Nhật ký triển khai
 

@@ -1,9 +1,7 @@
-"""Đăng ký bằng mã mời, đăng nhập và kết thúc phiên Emily."""
+"""Đăng ký, đăng nhập và kết thúc phiên Emily."""
 
 import math
-import secrets
 import time
-from pathlib import Path
 
 from flask import Blueprint, current_app, redirect, render_template, request, session
 
@@ -19,15 +17,6 @@ def _start_session(account_id):
     session["account_id"] = account_id
     session.permanent = True
     csrf_token()
-
-
-def _invite_codes():
-    path = Path(current_app.config["EMILY_RUNTIME"]) / "invite-codes.txt"
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except FileNotFoundError:
-        return []
-    return [code for line in lines if (code := line.strip()) and not code.startswith("#")]
 
 
 @auth.route("/dang-nhap", methods=["GET", "POST"])
@@ -62,18 +51,8 @@ def register():
     display_name = request.form.get("display_name", "")
     error = None
     if request.method == "POST":
-        codes = _invite_codes()
-        supplied = request.form.get("invite_code", "").strip().encode("utf-8")
-        # Kiểm tra tất cả mã, không dừng sớm khi một mã khớp.
-        valid_invite = False
-        for code in codes:
-            valid_invite |= secrets.compare_digest(supplied, code.encode("utf-8"))
         password = request.form.get("password", "")
-        if not codes:
-            error = "Hiện chưa mở đăng ký."
-        elif not valid_invite:
-            error = "Mã mời không đúng."
-        elif password != request.form.get("password_confirm", ""):
+        if password != request.form.get("password_confirm", ""):
             error = "Hai mật khẩu không khớp."
         else:
             try:

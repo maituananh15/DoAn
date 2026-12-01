@@ -5,7 +5,6 @@
 <section class="card auth-card" aria-labelledby="page-title">
     <p class="eyebrow">Tài khoản Emily</p>
     <h1 id="page-title">Đăng ký</h1>
-    <p class="intro">Bạn cần mã mời từ nhóm Emily để tạo tài khoản.</p>
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
     <form class="auth-form" method="post" action="{{ url_for('auth.register') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -26,10 +25,6 @@
         <div class="field">
             <label for="password-confirm">Nhập lại mật khẩu</label>
             <input id="password-confirm" type="password" name="password_confirm" autocomplete="new-password" minlength="8" maxlength="128" required>
-        </div>
-        <div class="field">
-            <label for="invite-code">Mã mời</label>
-            <input id="invite-code" name="invite_code" autocomplete="off" autocapitalize="none" spellcheck="false" required>
         </div>
         <button type="submit">Tạo tài khoản</button>
     </form>
