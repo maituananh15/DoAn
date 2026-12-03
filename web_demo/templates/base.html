@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Emily{% endblock %} · Emily</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='emily.css') }}">
+</head>
+<body>
+    <a class="skip-link" href="#noi-dung">Đến nội dung chính</a>
+    <header class="topbar">
+        <a class="brand" href="{{ '/chat' if account else url_for('auth.login') }}">Emily</a>
+        {% if account %}
+        <nav class="navigation" aria-label="Điều hướng chính">
+            <a href="/chat"{% if request.path == '/chat' %} aria-current="page"{% endif %}>Chat</a>
+            <a href="/lich-su"{% if request.path == '/lich-su' %} aria-current="page"{% endif %}>Lịch sử</a>
+            <a href="/ho-so"{% if request.path == '/ho-so' %} aria-current="page"{% endif %}>Hồ sơ</a>
+        </nav>
+        <div class="account-menu">
+            <span class="display-name">{{ account.display_name }}</span>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button-secondary" type="submit">Đăng xuất</button>
+            </form>
+        </div>
+        {% endif %}
+    </header>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-messages" role="status" aria-label="Thông báo">
+        {% for category, message in messages %}
+        <p class="flash-message {{ 'error' if category == 'loi' else 'flash-ok' }}"{% if category == 'loi' %} role="alert"{% endif %}>{{ message }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+    <main id="noi-dung" class="{% block layout %}page-layout{% endblock %}">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

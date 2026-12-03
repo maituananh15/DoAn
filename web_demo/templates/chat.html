@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Chat{% endblock %}
+{% block layout %}chat-layout{% endblock %}
+{% block content %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<script src="{{ url_for('static', filename='chat.js') }}" defer></script>
+<button id="conversation-toggle" class="button-secondary conversation-toggle" type="button" aria-controls="conversation-drawer" aria-expanded="false">Các cuộc trò chuyện</button>
+<button id="drawer-backdrop" class="drawer-backdrop" type="button" aria-label="Đóng danh sách cuộc trò chuyện" hidden></button>
+<aside id="conversation-drawer" class="conversation-drawer" aria-labelledby="conversation-heading">
+    <div class="drawer-heading">
+        <h2 id="conversation-heading">Cuộc trò chuyện</h2>
+        <button id="drawer-close" class="button-secondary drawer-close" type="button">Đóng</button>
+    </div>
+    <a class="button new-conversation" href="{{ url_for('chat.page') }}">Cuộc trò chuyện mới</a>
+    <nav aria-label="Danh sách cuộc trò chuyện">
+        <ul id="conversation-list" class="conversation-list">
+            {% for item in conversations %}
+            <li data-conversation-id="{{ item.id }}">
+                <a href="{{ url_for('chat.page', id=item.id) }}"{% if conversation and conversation.id == item.id %} aria-current="page"{% endif %}>
+                    <span class="conversation-title">{{ item.title }}</span>
+                    <span class="conversation-meta"><span class="source-badge">{{ 'Robot' if item.source == 'robot' else 'Web' }}</span><time>{{ item.updated_at|gio_vn }}</time></span>
+                </a>
+            </li>
+            {% else %}
+            <li id="conversation-list-empty" class="empty-list">Những cuộc trò chuyện của bạn sẽ xuất hiện ở đây.</li>
+            {% endfor %}
+        </ul>
+    </nav>
+</aside>
+<section id="chat-panel" class="chat-panel" data-conversation-id="{{ conversation.id if conversation else '' }}" data-source="{{ conversation.source if conversation else 'web' }}" aria-labelledby="chat-heading">
+    <header class="chat-heading">
+        <p class="eyebrow">Trò chuyện cùng Emily</p>
+        <h1 id="chat-heading">{{ conversation.title if conversation else 'Bạn muốn tìm hiểu điều gì?' }}</h1>
+        <p class="chat-hint">Mỗi câu hỏi được trả lời riêng. Bạn hãy nêu đủ thông tin cần thiết nhé.</p>
+        <p id="robot-notice" class="robot-notice"{% if not conversation or conversation.source != 'robot' %} hidden{% endif %}>Cuộc trò chuyện với robot chỉ để xem lại. Câu hỏi mới sẽ mở cuộc trò chuyện mới.</p>
+    </header>
+    <div id="chat-messages" class="chat-messages" role="log" aria-label="Tin nhắn" aria-live="polite" aria-relevant="additions text" tabindex="0">
+        {% if conversation and conversation.messages %}
+        {% for message in conversation.messages %}
+        <article class="message message-question" aria-label="Bạn"><p class="message-label">Bạn</p><p class="message-text">{{ message.question }}</p></article>
+        <article class="message message-answer" aria-label="Emily">
+            <p class="message-label">Emily</p><p class="message-text">{{ message.answer }}</p>
+            {% if message.sources %}
+            <div class="message-sources"><p>Căn cứ</p><ul>{% for source in message.sources %}<li>{{ source if source is string else source|tojson }}</li>{% endfor %}</ul></div>
+            {% endif %}
+        </article>
+        {% endfor %}
+        {% else %}
+        <div id="chat-empty" class="chat-empty"><p class="eyebrow">Xin chào {{ account.display_name }}</p><p>Hỏi Emily về bảo hiểm xã hội, bảo hiểm y tế hoặc chính sách bạn quan tâm.</p></div>
+        {% endif %}
+    </div>
+    <form id="chat-form" class="chat-form">
+        <p id="chat-error" class="error" role="alert" hidden></p>
+        <label for="question">Câu hỏi của bạn</label>
+        <div class="compose-row"><textarea id="question" name="question" rows="3" maxlength="1000" required aria-describedby="compose-help remaining" placeholder="Nhập câu hỏi cho Emily…"></textarea><button id="send-question" type="submit">Gửi</button></div>
+        <div class="compose-footer"><small id="compose-help">Enter để gửi · Shift+Enter để xuống dòng</small><small id="remaining" role="status">Còn {{ remaining }}/50 câu hôm nay</small></div>
+    </form>
+    <noscript><p class="error">Bạn cần bật JavaScript để gửi câu hỏi cho Emily.</p></noscript>
+</section>
+{% endblock %}

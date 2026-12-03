@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Đăng ký{% endblock %}
+{% block layout %}auth-layout{% endblock %}
+{% block content %}
+<section class="card auth-card" aria-labelledby="page-title">
+    <p class="eyebrow">Tài khoản Emily</p>
+    <h1 id="page-title">Đăng ký</h1>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form class="auth-form" method="post" action="{{ url_for('auth.register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+            <label for="username">Tên đăng nhập</label>
+            <input id="username" name="username" value="{{ username }}" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" aria-describedby="username-hint" required>
+            <small id="username-hint">3–32 ký tự: a–z, 0–9, dấu chấm, gạch dưới hoặc gạch ngang.</small>
+        </div>
+        <div class="field">
+            <label for="display-name">Tên hiển thị</label>
+            <input id="display-name" name="display_name" value="{{ display_name }}" autocomplete="nickname" maxlength="50" required>
+        </div>
+        <div class="field">
+            <label for="password">Mật khẩu</label>
+            <input id="password" type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="password-hint" required>
+            <small id="password-hint">Từ 8 đến 128 ký tự.</small>
+        </div>
+        <div class="field">
+            <label for="password-confirm">Nhập lại mật khẩu</label>
+            <input id="password-confirm" type="password" name="password_confirm" autocomplete="new-password" minlength="8" maxlength="128" required>
+        </div>
+        <button type="submit">Tạo tài khoản</button>
+    </form>
+    <p class="auth-switch">Đã có tài khoản? <a href="{{ url_for('auth.login') }}">Đăng nhập</a></p>
+</section>
+{% endblock %}

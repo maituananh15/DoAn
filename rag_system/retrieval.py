@@ -43,6 +43,7 @@ query
 import re
 import logging
 import time
+import config
 
 from dataclasses import dataclass, field
 from typing import Optional
@@ -70,7 +71,7 @@ log = logging.getLogger(__name__)
 # CONFIG
 # ═══════════════════════════════════════════════════════════════════════════════
 
-COLLECTION_NAME = "BHXH"
+COLLECTION_NAME = config.COLLECTION_NAME
 
 DEFAULT_TOP_K = 5
 

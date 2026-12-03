@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101820"><title>Emily · Trò chuyện trên PC</title><link rel="icon" type="image/svg+xml" href="/emily-face.svg"><link rel="stylesheet" href="/styles.css"><script defer src="/face.js"></script><script defer src="/voice_mode.js"></script><script defer src="/app.js"></script></head>
+<body><main>
+<header><a class="wordmark" href="/" aria-label="Emily, trang chính">emily<span>●</span></a><span class="edition">BẢN THỬ TRÊN MÁY TÍNH</span></header>
+<section class="hero" aria-label="Mặt và trò chuyện với Emily">
+<div class="face-shell"><canvas id="face" width="640" height="360" role="img" aria-label="Mặt Emily: mắt chớp và miệng chuyển động theo giọng nói"></canvas><div class="face-caption"><span>EMILY / 01</span><a href="/emily-face.svg" download="emily-face.svg">Tải mặt robot ↗</a></div></div>
+<div class="intro"><p class="eyebrow">MỘT LỜI CHÀO ĐỂ BẮT ĐẦU</p><h1>“Hi Emily”</h1><p class="pronunciation">Đọc là <strong>“hai e mi ly”</strong></p><p>Bật trò chuyện, gọi tên Emily rồi đợi lời chào. Sau đó nói câu hỏi và ngừng khoảng một giây để Emily trả lời.</p><button id="voiceToggle" aria-pressed="false">Bật trò chuyện ↗</button><p id="micNote" class="hint">Mic đang tắt · Bấm Bật trò chuyện để bắt đầu.</p></div>
+</section>
+<div class="layout"><section class="conversation" aria-label="Thử hỏi đáp">
+<div class="toolbar"><span id="health" role="status">Đang kiểm tra AI…</span><button id="refresh" class="quiet">Kiểm tra lại</button></div>
+<div class="section-label"><span>01 / BẠN NÓI</span><span>MIC HOẶC BÀN PHÍM</span></div>
+<label for="question">Câu hỏi của bạn</label><p class="hint">Lời nhận dạng hiện tại đây. Khi tắt trò chuyện, bạn có thể sửa và gửi thủ công.</p>
+<textarea id="question" rows="3" maxlength="1200" placeholder="Ví dụ: Lao động nữ sinh con được nghỉ thai sản bao nhiêu tháng?"></textarea>
+<div class="actions"><button id="record" class="secondary">Thu bằng mic</button><button id="ask">Gửi câu hỏi</button><span id="recordTime"></span></div>
+<p id="status" role="status" aria-live="polite">Bật trò chuyện để gọi Emily, hoặc thu / nhập câu hỏi bên trên.</p>
+<p id="error" role="alert" hidden></p>
+<div class="answer-head"><div><div class="section-label">02 / EMILY TRẢ LỜI</div><h2>Nội dung và căn cứ</h2></div><button id="replay" class="quiet" disabled>Đọc lại ↻</button></div>
+<div id="answer" class="answer">Câu trả lời sẽ xuất hiện ở đây, kèm giọng nữ của Emily.</div>
+<audio id="player" controls preload="none" aria-label="Giọng đọc của Emily"></audio><button id="stop" class="quiet" disabled>Dừng đọc</button>
+</section>
+<aside><section><div class="section-label">KIỂM TRA LOA</div><h2>Làm quen với Emily</h2><p>Nghe thử giọng nữ trước khi bật mic. Dùng tai nghe nếu loa bị vọng vào mic.</p><button id="preview" class="secondary">Nghe Emily chào</button></section>
+<section><div class="section-label">ĐO TRỰC TIẾP</div><h2>Thời gian xử lý</h2><dl><div><dt>Nhận dạng lời nói</dt><dd id="asrTime">—</dd></div><div><dt>Tìm và trả lời</dt><dd id="ragTime">—</dd></div><div><dt>Tạo đoạn giọng đầu</dt><dd id="ttsTime">—</dd></div><div><dt>Tới tiếng trả lời đầu</dt><dd id="firstTime">—</dd></div></dl><p class="hint">Đo từ lúc gửi câu hỏi; chưa tính thời gian bạn nói.</p></section>
+<section><div class="section-label">THỬ MỘT VÒNG</div><h2>Bạn có thể hỏi</h2><ol><li>“Bạn tên là gì?”</li><li>“Lao động nữ sinh con được nghỉ thai sản bao nhiêu tháng? Nêu căn cứ.”</li><li>“Lao động nữ sinh đôi được nghỉ thai sản bao lâu?”</li></ol><p class="hint">Hãy nói đủ nội dung từng câu. Bản thử chưa giữ ngữ cảnh câu hỏi trước.</p></section></aside></div>
+<footer><span>EMILY · TRỢ LÝ TƯ VẤN BẢO HIỂM XÃ HỘI</span><p>Trả lời xong, Emily nghe tiếp 10 giây rồi về chờ gọi tên. Bấm Tắt trò chuyện để ngắt mic. Bản thử cần đối chiếu căn cứ pháp luật trước khi sử dụng.</p></footer>
+</main></body></html>

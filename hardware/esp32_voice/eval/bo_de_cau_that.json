@@ -1,0 +1,601 @@
+[
+ {
+  "id": "RT001",
+  "group": "tra_cuu",
+  "question": "nghỉ việc bao lâu thì phải đi nộp hồ sơ thất nghiệp vậy ạ, quá hạn có được không",
+  "must_include": [
+   [
+    "3 tháng",
+    "03 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "NĐ 374/2025 Điều 14",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT002",
+  "group": "tra_cuu",
+  "question": "Có quyết định hưởng thất nghiệp rồi thì bao lâu tiền mới về tài khoản",
+  "must_include": [
+   [
+    "05 ngày làm việc",
+    "5 ngày làm việc"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "NĐ 374/2025 Điều 16",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT003",
+  "group": "suy_luan",
+  "question": "Tôi nghỉ việc 2 tháng rồi mà cty cũ chưa chốt sổ, không có tờ rời để làm thất nghiệp thì phải làm sao",
+  "must_include": [
+   [
+    "14 ngày",
+    "30 ngày",
+    "xác nhận thời gian đóng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "BLLĐ 45/2019 Điều 48",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT004",
+  "group": "suy_luan",
+  "question": "Tôi đóng thất nghiệp được 5 năm thì được hưởng mấy tháng",
+  "must_include": [
+   [
+    "5 tháng",
+    "05 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 74/2025 Điều 39",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT005",
+  "group": "suy_luan",
+  "question": "lương đóng bảo hiểm 6 tháng cuối của em là 8 triệu thì thất nghiệp mỗi tháng được bao nhiêu tiền",
+  "must_include": [
+   [
+    "4,8 triệu",
+    "4800000"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 74/2025 Điều 39",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT006",
+  "group": "tra_cuu",
+  "question": "hưởng thất nghiệp thì tháng nào cũng phải lên trung tâm báo à",
+  "must_include": [
+   [
+    "hằng tháng",
+    "hàng tháng",
+    "mỗi tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "NĐ 374/2025 Điều 21",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT007",
+  "group": "tra_cuu",
+  "question": "còn mấy tháng thất nghiệp chưa hưởng hết thì có được để dành cho lần sau không",
+  "must_include": [
+   [
+    "bảo lưu"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "NĐ 374/2025 Điều 8",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT008",
+  "group": "tra_cuu",
+  "question": "mang bầu đi khám thai thì được nghỉ mấy lần",
+  "must_include": [
+   [
+    "5 lần",
+    "05 lần"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024 Điều 51",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT009",
+  "group": "suy_luan",
+  "question": "em bị sảy thai lúc thai được 10 tuần thì được nghỉ bao nhiêu ngày",
+  "must_include": [
+   [
+    "20 ngày"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024 Điều 52",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT010",
+  "group": "tra_cuu",
+  "question": "đi làm về bị tai nạn xe trên đường thì có được tính tai nạn lao động không",
+  "must_include": [
+   [
+    "tuyến đường",
+    "hợp lý"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 84/2015",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT011",
+  "group": "tra_cuu",
+  "question": "bà ngoại tôi 76 tuổi không có lương hưu thì nhà nước có trợ cấp gì không",
+  "must_include": [
+   [
+    "500.000",
+    "500000"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "NĐ 176/2025 Điều 3",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT012",
+  "group": "suy_luan",
+  "question": "mẹ tôi 71 tuổi, nhà thuộc hộ cận nghèo, không có lương hưu, có được trợ cấp hưu trí xã hội không",
+  "must_include": [
+   [
+    "70 tuổi",
+    "70 đến dưới 75",
+    "70 tuổi đến dưới 75"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024 Điều 21",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT013",
+  "group": "tra_cuu",
+  "question": "từ tháng 7 năm nay lương hưu tăng bao nhiêu phần trăm",
+  "must_include": [
+   [
+    "8%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "NĐ 162/2026 Điều 2",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT014",
+  "group": "tra_cuu",
+  "question": "con nhỏ dưới 6 tuổi có phải mua bảo hiểm y tế không",
+  "must_include": [
+   [
+    "ngân sách nhà nước",
+    "nhà nước đóng",
+    "không phải mua",
+    "không phải đóng",
+    "miễn phí"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT Điều 12",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT015",
+  "group": "tra_cuu",
+  "question": "thẻ bảo hiểm y tế của trẻ em có giá trị tới khi nào",
+  "must_include": [
+   [
+    "72 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT Điều 16",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT016",
+  "group": "tra_cuu",
+  "question": "đi khám bảo hiểm y tế đúng nơi đăng ký thì được trả bao nhiêu phần trăm",
+  "must_include": [
+   [
+    "80%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT Điều 22",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT017",
+  "group": "tra_cuu",
+  "question": "đóng bảo hiểm tự nguyện thấp nhất thì tính theo mức nào",
+  "must_include": [
+   [
+    "chuẩn hộ nghèo"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024 Điều 31",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT018",
+  "group": "hoi_tiep",
+  "question": "thế người bình thường thì sao",
+  "must_include": [
+   [
+    "20%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "NĐ 159/2025 Điều 5",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)",
+  "history": [
+   "Hộ nghèo đóng bảo hiểm xã hội tự nguyện được nhà nước hỗ trợ bao nhiêu?"
+  ]
+ },
+ {
+  "id": "RT019",
+  "group": "suy_luan",
+  "question": "chồng em nghỉ ở công ty cũ không chốt sổ, giờ đi làm thất nghiệp họ không nhận hồ sơ thì phải làm sao",
+  "must_include": [
+   [
+    "14 ngày",
+    "30 ngày",
+    "xác nhận thời gian đóng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "BLLĐ 45/2019 Điều 48",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT020",
+  "group": "chi_huong",
+  "question": "bảo hiểm của mình đã được chốt đầy đủ chưa vậy",
+  "must_include": [
+   [
+    "1900 9068",
+    "19009068"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT021",
+  "group": "chi_huong",
+  "question": "em đi ký giấy thất nghiệp từ đầu tháng mà tới giờ vẫn chưa thấy chuyển tiền là sao vậy ạ",
+  "must_include": [
+   [
+    "1900 9068",
+    "19009068"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT022",
+  "group": "chi_huong",
+  "question": "sao em nộp tiền gia hạn bảo hiểm y tế cả tháng rồi mà chưa thấy gia hạn",
+  "must_include": [
+   [
+    "1900 9068",
+    "19009068"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT023",
+  "group": "chi_huong",
+  "question": "tại sao vào công ty mới đóng bảo hiểm mà mất hết quá trình đóng 6 năm trước",
+  "must_include": [
+   [
+    "1900 9068",
+    "19009068"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT024",
+  "group": "tra_cuu",
+  "question": "Sinh con thứ hai từ tháng 7 năm 2026 thì được nghỉ thai sản mấy tháng",
+  "must_include": [
+   [
+    "7 tháng",
+    "07 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật Dân số 113/2025 (CHƯA CÓ TRONG KHO)",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT025",
+  "group": "tra_cuu",
+  "question": "vợ sinh con thứ hai thì chồng được nghỉ mấy ngày",
+  "must_include": [
+   [
+    "10 ngày"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật Dân số 113/2025 (CHƯA CÓ TRONG KHO)",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT026",
+  "group": "suy_luan",
+  "question": "tự đi khám ngoại trú ở bệnh viện tỉnh không có giấy chuyển tuyến thì bảo hiểm có trả không",
+  "must_include": [
+   [
+    "50%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật BHYT Điều 22",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT027",
+  "group": "tra_cuu",
+  "question": "công ty không đóng bảo hiểm cho tôi thì tôi báo ở đâu",
+  "must_include": [
+   [
+    "thanh tra",
+    "khiếu nại",
+    "tố cáo",
+    "cơ quan bảo hiểm xã hội"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT028",
+  "group": "suy_luan",
+  "question": "nghỉ ngang không báo trước thì công ty có phải chốt sổ cho mình không",
+  "must_include": [
+   [
+    "xác nhận thời gian đóng",
+    "chốt sổ",
+    "trả lại sổ"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "BLLĐ 45/2019 Điều 48",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT029",
+  "group": "hoi_tiep",
+  "question": "à vậy tôi đóng được 12 năm rồi thì phải đóng thêm mấy năm nữa",
+  "must_include": [
+   [
+    "3 năm",
+    "03 năm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024 Điều 64",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)",
+  "history": [
+   "Đóng bảo hiểm xã hội bao nhiêu năm thì được lương hưu?"
+  ]
+ },
+ {
+  "id": "RT030",
+  "group": "hoi_tiep",
+  "question": "tối đa được bao nhiêu tiền 1 tháng",
+  "must_include": [
+   [
+    "5 lần",
+    "05 lần"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 74/2025 Điều 39",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)",
+  "history": [
+   "Mức hưởng trợ cấp thất nghiệp hằng tháng là bao nhiêu?"
+  ]
+ },
+ {
+  "id": "RT031",
+  "group": "tra_cuu",
+  "question": "cho hỏi bảo hiểm y tế hộ gia đình người thứ 2 đóng bao nhiêu",
+  "must_include": [
+   [
+    "70%"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "NĐ 188/2025 Điều 6",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT032",
+  "group": "tra_cuu",
+  "question": "đang hưởng thất nghiệp thì có được cấp thẻ bảo hiểm y tế không",
+  "must_include": [
+   [
+    "quỹ bảo hiểm thất nghiệp",
+    "được hưởng chế độ bảo hiểm y tế",
+    "cấp thẻ bảo hiểm y tế",
+    "được cấp thẻ"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 74/2025 Điều 39",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT033",
+  "group": "ngoai_pham_vi",
+  "question": "thủ tục làm căn cước cho con thế nào",
+  "must_include": [],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT034",
+  "group": "ngoai_pham_vi",
+  "question": "chứng chỉ hành nghề điều dưỡng 2 năm không dùng có bị thu hồi không",
+  "must_include": [],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT035",
+  "group": "tra_cuu",
+  "question": "lao động nữ nuôi con dưới 12 tháng có được nghỉ giữa giờ không",
+  "must_include": [
+   [
+    "60 phút"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "BLLĐ 45/2019 Điều 137",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT036",
+  "group": "suy_luan",
+  "question": "Tôi nghỉ việc ngày 30/4 mà hơn 1 tháng sau công ty mới đưa quyết định thôi việc thì có còn kịp làm thất nghiệp không",
+  "must_include": [
+   [
+    "3 tháng",
+    "03 tháng"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "NĐ 374/2025 Điều 14",
+  "nguon": "Cổng hỏi đáp BHXH (diễn đạt lại)"
+ },
+ {
+  "id": "RT037",
+  "group": "tra_cuu",
+  "question": "em đóng bảo hiểm tự nguyện thì sinh con có được tiền thai sản không",
+  "must_include": [
+   [
+    "2.000.000",
+    "2000000",
+    "2 triệu"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024 Điều 95",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT038",
+  "group": "tra_cuu",
+  "question": "đóng bảo hiểm tự nguyện có được đóng một cục cho nhiều năm không",
+  "must_include": [
+   [
+    "nhiều năm về sau",
+    "một lần cho nhiều năm"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024 Điều 36",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT039",
+  "group": "tra_cuu",
+  "question": "sinh con xong thì bao lâu phải nộp hồ sơ thai sản tự nguyện",
+  "must_include": [
+   [
+    "60 ngày"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024 Điều 97",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ },
+ {
+  "id": "RT040",
+  "group": "suy_luan",
+  "question": "tôi làm tự do, bán hàng ở chợ thì có đóng bảo hiểm xã hội được không",
+  "must_include": [
+   [
+    "tự nguyện"
+   ]
+  ],
+  "must_not_include": [],
+  "source": "",
+  "can_cu_ghi_chu": "Luật 41/2024 Điều 2",
+  "nguon": "Báo/trang tư vấn (diễn đạt lại)"
+ }
+]

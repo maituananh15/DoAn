@@ -1,0 +1,12 @@
+.runtime/
+.venv/
+models/
+build/
+Astrobot_WiFi/wifi_config.h
+build-wifi/
+Astrobot_WiFi/pairing.h
+
+/build-check/
+
+WSS_Check/pairing.h
+Emily/pairing.h

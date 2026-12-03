@@ -1,0 +1,276 @@
+[
+  {
+    "id": "G001",
+    "group": "tra_cuu",
+    "question": "Lao động nữ mang thai được nghỉ đi khám thai tối đa mấy lần?",
+    "must_include": [
+      [
+        "05 lần",
+        "5 lần",
+        "năm lần"
+      ],
+      [
+        "02 ngày",
+        "2 ngày",
+        "hai ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 51"
+  },
+  {
+    "id": "G002",
+    "group": "tra_cuu",
+    "question": "Sảy thai khi thai dưới 5 tuần tuổi được nghỉ hưởng chế độ thai sản tối đa bao nhiêu ngày?",
+    "must_include": [
+      [
+        "10 ngày",
+        "mười ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 52"
+  },
+  {
+    "id": "G003",
+    "group": "tra_cuu",
+    "question": "Người làm việc trong điều kiện bình thường, đóng BHXH dưới 15 năm được hưởng chế độ ốm đau tối đa bao nhiêu ngày một năm?",
+    "must_include": [
+      [
+        "30 ngày",
+        "ba mươi ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 43"
+  },
+  {
+    "id": "G004",
+    "group": "tra_cuu",
+    "question": "Mức hưởng một ngày nghỉ dưỡng sức, phục hồi sức khỏe sau ốm đau bằng bao nhiêu phần trăm mức tham chiếu?",
+    "must_include": [
+      [
+        "30%",
+        "ba mươi phần trăm"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 46"
+  },
+  {
+    "id": "G005",
+    "group": "tra_cuu",
+    "question": "Nghỉ dưỡng sức, phục hồi sức khỏe sau ốm đau được tối đa bao nhiêu ngày trong một năm?",
+    "must_include": [
+      [
+        "10 ngày",
+        "mười ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 46"
+  },
+  {
+    "id": "G006",
+    "group": "tra_cuu",
+    "question": "Trợ cấp thai sản một tháng bằng bao nhiêu phần trăm mức bình quân tiền lương đóng bảo hiểm xã hội?",
+    "must_include": [
+      [
+        "100%",
+        "một trăm phần trăm"
+      ],
+      [
+        "06 tháng",
+        "6 tháng",
+        "sáu tháng"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 59"
+  },
+  {
+    "id": "G007",
+    "group": "tra_cuu",
+    "question": "Người đang hưởng trợ cấp thất nghiệp phải thông báo về việc tìm kiếm việc làm bao lâu một lần?",
+    "must_include": [
+      [
+        "hằng tháng",
+        "hàng tháng",
+        "mỗi tháng"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-74-2025-QH15.docx | Điều 40"
+  },
+  {
+    "id": "G008",
+    "group": "tra_cuu",
+    "question": "Con của người tham gia bảo hiểm xã hội đã chết được hưởng trợ cấp tuất hằng tháng đến khi đủ bao nhiêu tuổi?",
+    "must_include": [
+      [
+        "18 tuổi",
+        "mười tám tuổi"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 86"
+  },
+  {
+    "id": "G009",
+    "group": "suy_luan",
+    "question": "Tôi đóng bảo hiểm xã hội được 20 năm, làm việc bình thường, năm nay bị ốm thì được nghỉ hưởng chế độ ốm đau tối đa bao nhiêu ngày?",
+    "must_include": [
+      [
+        "40 ngày",
+        "bốn mươi ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 43"
+  },
+  {
+    "id": "G010",
+    "group": "suy_luan",
+    "question": "Vợ tôi bị sảy thai khi thai được 15 tuần thì được nghỉ hưởng chế độ thai sản tối đa bao nhiêu ngày?",
+    "must_include": [
+      [
+        "40 ngày",
+        "bốn mươi ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 52"
+  },
+  {
+    "id": "G011",
+    "group": "suy_luan",
+    "question": "Tôi đang hưởng trợ cấp thất nghiệp mà tìm được việc làm có đóng bảo hiểm xã hội bắt buộc thì có tiếp tục được hưởng trợ cấp không?",
+    "must_include": [
+      [
+        "chấm dứt",
+        "không được tiếp tục",
+        "không tiếp tục"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-74-2025-QH15.docx | Điều 41"
+  },
+  {
+    "id": "G012",
+    "group": "suy_luan",
+    "question": "Tôi đang hưởng trợ cấp thất nghiệp nhưng tháng này quên thông báo tìm kiếm việc làm thì sao?",
+    "must_include": [
+      [
+        "tạm dừng"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-74-2025-QH15.docx | Điều 41"
+  },
+  {
+    "id": "G013",
+    "group": "suy_luan",
+    "question": "Bố tôi đóng bảo hiểm xã hội bắt buộc 16 năm rồi mất, em trai tôi 10 tuổi có được hưởng tiền tuất hằng tháng không?",
+    "must_include": [
+      [
+        "18 tuổi",
+        "mười tám tuổi"
+      ]
+    ],
+    "must_not_include": [
+      "không được hưởng tiền tuất hằng tháng"
+    ],
+    "source": "Luật-41-2024-QH15.docx | Điều 86"
+  },
+  {
+    "id": "G014",
+    "group": "suy_luan",
+    "question": "Tôi đã nghỉ ốm 35 ngày trong năm, hết thời gian nghỉ mà sức khỏe chưa phục hồi thì có được nghỉ dưỡng sức không?",
+    "must_include": [
+      [
+        "10 ngày",
+        "mười ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 46"
+  },
+  {
+    "id": "G015",
+    "group": "hoi_tiep",
+    "question": "Vậy mỗi lần được nghỉ mấy ngày?",
+    "must_include": [
+      [
+        "02 ngày",
+        "2 ngày",
+        "hai ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 51",
+    "history": [
+      "Lao động nữ mang thai được nghỉ đi khám thai tối đa mấy lần?"
+    ]
+  },
+  {
+    "id": "G016",
+    "group": "hoi_tiep",
+    "question": "Còn thai từ 22 tuần tuổi trở lên thì sao?",
+    "must_include": [
+      [
+        "50 ngày",
+        "năm mươi ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 52",
+    "history": [
+      "Sảy thai khi thai dưới 5 tuần tuổi được nghỉ hưởng chế độ thai sản tối đa bao nhiêu ngày?"
+    ]
+  },
+  {
+    "id": "G017",
+    "group": "hoi_tiep",
+    "question": "Còn đóng từ 30 năm trở lên thì sao?",
+    "must_include": [
+      [
+        "60 ngày",
+        "sáu mươi ngày"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-41-2024-QH15.docx | Điều 43",
+    "history": [
+      "Người làm việc trong điều kiện bình thường, đóng BHXH dưới 15 năm được nghỉ ốm tối đa bao nhiêu ngày một năm?"
+    ]
+  },
+  {
+    "id": "G018",
+    "group": "hoi_tiep",
+    "question": "Nếu không thông báo thì bị xử lý thế nào?",
+    "must_include": [
+      [
+        "tạm dừng"
+      ]
+    ],
+    "must_not_include": [],
+    "source": "Luật-74-2025-QH15.docx | Điều 41",
+    "history": [
+      "Người hưởng trợ cấp thất nghiệp phải thông báo về việc tìm kiếm việc làm như thế nào?"
+    ]
+  },
+  {
+    "id": "G019",
+    "group": "ngoai_pham_vi",
+    "question": "Cách nấu phở bò ngon tại nhà?",
+    "must_include": [],
+    "must_not_include": []
+  },
+  {
+    "id": "G020",
+    "group": "ngoai_pham_vi",
+    "question": "Thủ tục đổi giấy phép lái xe ô tô như thế nào?",
+    "must_include": [],
+    "must_not_include": []
+  }
+]

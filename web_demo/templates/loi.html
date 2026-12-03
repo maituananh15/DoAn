@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Lỗi {{ status }}{% endblock %}
+{% block content %}
+<section class="card content-card" aria-labelledby="page-title">
+    <p class="eyebrow">Lỗi {{ status }}</p>
+    <h1 id="page-title">{{ message }}</h1>
+    <a class="button" href="{{ '/chat' if account else url_for('auth.login') }}">{{ 'Về Chat' if account else 'Về trang đăng nhập' }}</a>
+</section>
+{% endblock %}

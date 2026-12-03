@@ -48,6 +48,7 @@ import re
 import logging
 import time
 import math
+import unicodedata
 
 from dataclasses import dataclass, field
 from typing import Optional
@@ -755,6 +756,53 @@ def _matches_any_scope_pattern(
     )
 
 
+def _chunk_scope_heading(chunk: RetrievedChunk) -> str:
+    """Use document and section headings, never the clause or body."""
+    article = (chunk.dieu or "").strip()
+    if not article:
+        article = next(
+            (
+                line.strip()
+                for line in (chunk.raw_text or "").splitlines()
+                if line.strip() and not line.strip().startswith("[BẢNG]")
+            ),
+            "",
+        )[:200]
+
+    return " ".join([chunk.source_file or "", chunk.chuong or "", article])
+
+
+def _strip_scope_accents(text: str) -> str:
+    return "".join(
+        char for char in unicodedata.normalize("NFD", text)
+        if not unicodedata.combining(char)
+    ).replace("đ", "d").replace("Đ", "D")
+
+
+def _chunk_special_scopes(chunk: RetrievedChunk) -> list[str]:
+    heading = _chunk_scope_heading(chunk)
+    # Only filenames get accent folding; section headings retain distinctions.
+    filename = re.sub(r"[-_.]", " ", _strip_scope_accents(chunk.source_file or ""))
+
+    return [
+        scope_name
+        for scope_name, rule in SCOPE_RULES.items()
+        if _matches_any_scope_pattern(heading, rule["chunk_patterns"])
+        or _matches_any_scope_pattern(
+            filename,
+            [_strip_scope_accents(pattern) for pattern in rule["chunk_patterns"]],
+        )
+    ]
+
+
+def _unasked_scopes(query: str, chunk: RetrievedChunk) -> list[str]:
+    return [
+        scope_name
+        for scope_name in _chunk_special_scopes(chunk)
+        if not _matches_any_scope_pattern(query, SCOPE_RULES[scope_name]["query_patterns"])
+    ]
+
+
 def scope_consistency_check(
     query: str,
     chunks: list[RetrievedChunk],
@@ -817,38 +865,10 @@ def scope_consistency_check(
 
 
         # ==================================================
-        # 2. LOGIC SCOPE_RULES CŨ CỦA BẠN
+        # 2. SCOPE_RULES: classify by heading
         # ==================================================
 
-        mismatched_scopes = []
-
-        for scope_name, rule in SCOPE_RULES.items():
-
-            chunk_scope_text = " ".join([
-                chunk.source_file or "",
-                chunk.chuong or "",
-                chunk.dieu or "",
-                chunk.khoan or "",
-                chunk.raw_text or "",
-            ])
-
-            chunk_has_scope = _matches_any_scope_pattern(
-                chunk_scope_text,
-                rule["chunk_patterns"],
-            )
-
-            if not chunk_has_scope:
-                continue
-
-            query_has_scope = _matches_any_scope_pattern(
-                query,
-                rule["query_patterns"],
-            )
-
-            if not query_has_scope:
-                mismatched_scopes.append(
-                    scope_name
-                )
+        mismatched_scopes = _unasked_scopes(query, chunk)
 
         if mismatched_scopes:
 
@@ -1494,6 +1514,9 @@ def select_query_critical_chunks(
 
     for chunk in chunks:
 
+        if _unasked_scopes(query, chunk):
+            continue
+
         coverage, matched = (
             _chunk_dimension_coverage(
                 chunk,
@@ -1586,6 +1609,40 @@ def select_query_critical_chunks(
 
     return pinned, remaining
 
+def _mmr_relevance(chunk: RetrievedChunk) -> float:
+    """Keep reranker probabilities and clamp scores reduced by penalties."""
+    score = chunk.rerank_score
+    if score != 0.0:
+        if score > 1.0:
+            return 1.0 / (1.0 + math.exp(-score))
+        return min(1.0, max(0.0, score))
+    return chunk.vector_score
+
+
+def _redundancy_text(chunk: RetrievedChunk) -> str:
+    """Remove only shared leading structure from the redundancy comparison."""
+    lines = chunk.raw_text.splitlines(keepends=True)
+    article = (chunk.dieu or "").strip()
+    after_article = False
+
+    for index, line in enumerate(lines):
+        text = line.strip()
+        if not text:
+            continue
+        if text.startswith("[BẢNG]"):
+            after_article = False
+            continue
+        if text == article or re.match(r"Điều\s+\d+\b", text, re.IGNORECASE):
+            after_article = True
+            continue
+        if after_article and re.match(r"\d+\.\s+", text) and text.endswith(":"):
+            after_article = False
+            continue
+        return "".join(lines[index:])
+
+    return chunk.raw_text
+
+
 def mmr_select(
     chunks: list[RetrievedChunk],
     top_k: int,
@@ -1616,31 +1673,6 @@ def mmr_select(
         ]
 
 
-    def relevance(
-        chunk: RetrievedChunk
-    ) -> float:
-
-        if chunk.rerank_score != 0.0:
-
-            # CrossEncoder score
-            # khoảng -10 → 10
-            #
-            # normalize sang 0 → 1
-            return (
-                1
-                /
-                (
-                    1
-                    + math.exp(
-                        -chunk.rerank_score
-                        * 0.3
-                    )
-                )
-            )
-
-        return chunk.vector_score
-
-
     remaining = list(
         chunks
     )
@@ -1662,7 +1694,7 @@ def mmr_select(
 
         for candidate in remaining:
 
-            rel = relevance(
+            rel = _mmr_relevance(
                 candidate
             )
 
@@ -1675,8 +1707,8 @@ def mmr_select(
                 max_similarity = max(
 
                     _cosine_sim_texts(
-                        candidate.raw_text,
-                        selected_chunk.raw_text,
+                        _redundancy_text(candidate),
+                        _redundancy_text(selected_chunk),
                     )
 
                     for selected_chunk

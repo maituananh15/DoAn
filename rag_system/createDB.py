@@ -6,6 +6,8 @@ import shutil
 import logging
 import subprocess
 import tempfile
+import torch
+import config
 from dataclasses import dataclass, field
 from typing import Optional
 from docx import Document
@@ -18,6 +20,7 @@ from qdrant_client.models import (
     VectorParams,
     SparseVectorParams,
     SparseIndexParams,
+    Modifier,
     PointStruct,
     SparseVector,
 )
@@ -37,12 +40,11 @@ except ImportError:
 # =============================================================================
 # CONFIG
 # =============================================================================
-DATA_DIR = "data_bhxh"
-COLLECTION_NAME = "BHXH"
+DATA_DIR = os.path.join(os.path.dirname(__file__), config.DATA_DIR)
+COLLECTION_NAME = os.getenv("COLLECTION_NAME", config.COLLECTION_NAME)
 
 # Dense embedding
-DENSE_MODEL = "truro7/vn-law-embedding"
-DENSE_DIM = 768
+DENSE_MODEL = os.getenv("DENSE_EMBED_MODEL", config.DENSE_EMBED_MODEL)
 
 # Sparse retrieval
 SPARSE_MODEL = "Qdrant/bm25"
@@ -1266,6 +1268,24 @@ def chunk_text(
 # =============================================================================
 # 3. EMBEDDING
 # =============================================================================
+# File trong data_bhxh có tiền tố mã băm lặp lại: "75b0e2eecb14__75b0e2eecb14__Luật.doc".
+RE_HASH_PREFIX = re.compile(r"^(?:[0-9a-f]{12}__)+")
+
+
+def clean_source_name(name: str) -> str:
+    """Tên file hiển thị/trích dẫn: bỏ tiền tố mã băm, chuẩn hoá Unicode NFC."""
+    import unicodedata
+    return unicodedata.normalize("NFC", RE_HASH_PREFIX.sub("", os.path.basename(name)))
+
+
+def load_file_chunks(path: str) -> list[Chunk]:
+    return chunk_text(read_file(os.fspath(path)), clean_source_name(os.fspath(path)))
+
+
+def embedding_device() -> str:
+    return os.getenv("EMBED_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
+
+
 def embed_chunks(
     chunks: list[Chunk],
     dense_model: SentenceTransformer,
@@ -1278,12 +1298,34 @@ def embed_chunks(
     log.info(
         f"Encoding {len(texts)} chunks (dense)..."
     )
-    dense_vecs = dense_model.encode(
-        texts,
-        batch_size=64,
-        show_progress_bar=True,
-        normalize_embeddings=True,
-    )
+    batch_size = int(os.getenv("EMBED_BATCH_SIZE", "16"))
+    if batch_size <= 0:
+        raise ValueError("EMBED_BATCH_SIZE must be positive")
+    device = embedding_device()
+    if getattr(dense_model, "_createdb_cpu_fallback", False) is True:
+        device = "cpu"
+    dense_vecs = []
+    for start in range(0, len(texts), batch_size):
+        batch = texts[start:start + batch_size]
+        try:
+            vectors = dense_model.encode(
+                batch, batch_size=batch_size, device=device,
+                show_progress_bar=False, normalize_embeddings=True,
+            )
+        except torch.OutOfMemoryError:
+            if not device.startswith("cuda"):
+                raise
+            torch.cuda.empty_cache()
+            log.warning("CUDA hết bộ nhớ; chuyển lô hiện tại và các lô sau sang CPU.")
+            dense_model.to("cpu")
+            # Persist the fallback across separate upsert batches.
+            dense_model._createdb_cpu_fallback = True
+            device = "cpu"
+            vectors = dense_model.encode(
+                batch, batch_size=batch_size, device=device,
+                show_progress_bar=False, normalize_embeddings=True,
+            )
+        dense_vecs.extend(vectors)
     sparse_vecs = None
     if sparse_model is not None:
         log.info(
@@ -1312,14 +1354,18 @@ def embed_chunks(
 def ensure_collection(
     client: QdrantClient,
     use_sparse: bool,
+    dim: int,
+    *,
+    collection_name: Optional[str] = None,
 ):
+    collection_name = collection_name or COLLECTION_NAME
     existing = {
         c.name
         for c in client.get_collections().collections
     }
-    if COLLECTION_NAME in existing:
+    if collection_name in existing:
         info = client.get_collection(
-            COLLECTION_NAME
+            collection_name
         )
         vectors = (
             info.config.params.vectors
@@ -1329,31 +1375,22 @@ def ensure_collection(
             info.config.params.sparse_vectors
             or {}
         )
-        has_dense = (
-            "dense" in vectors
-        )
+        dense = vectors.get("dense") if isinstance(vectors, dict) else None
+        existing_dim = dense.size if dense is not None else None
         has_sparse = (
             "sparse" in sparse_vectors
         )
         if (
-            has_dense
-            and has_sparse == use_sparse
+            existing_dim == dim
+            and (not use_sparse or has_sparse)
         ):
-            log.warning(
-                f"Collection '{COLLECTION_NAME}' "
-                f"đã tồn tại."
-            )
-            log.warning(
-                "Nếu vừa đổi embedding/chunking, "
-                "hãy xóa collection trước khi chạy."
-            )
+            log.info(f"Collection '{collection_name}' có schema phù hợp.")
             return
-        log.warning(
-            "Schema cũ không hợp lệ "
-            "→ xóa collection."
-        )
-        client.delete_collection(
-            COLLECTION_NAME
+        raise RuntimeError(
+            f"Collection '{collection_name}' không khớp schema: "
+            f"dense.size hiện có={existing_dim}, size model={dim}; "
+            f"sparse hiện có={has_sparse}, yêu cầu={use_sparse}. "
+            "Hãy chọn collection đích mới; collection hiện có được giữ nguyên."
         )
     sparse_cfg = {}
     if use_sparse:
@@ -1361,22 +1398,24 @@ def ensure_collection(
             "sparse": SparseVectorParams(
                 index=SparseIndexParams(
                     on_disk=False
-                )
+                ),
+                # BM25 của fastembed chỉ có tần suất; IDF do Qdrant tính.
+                modifier=Modifier.IDF,
             )
         }
     client.create_collection(
-        collection_name=COLLECTION_NAME,
+        collection_name=collection_name,
         vectors_config={
             "dense": VectorParams(
-                size=DENSE_DIM,
+                size=dim,
                 distance=Distance.COSINE,
             )
         },
         sparse_vectors_config=sparse_cfg,
     )
     log.info(
-        f"Đã tạo collection '{COLLECTION_NAME}' "
-        f"(dense={DENSE_DIM}, sparse={use_sparse})"
+        f"Đã tạo collection '{collection_name}' "
+        f"(dense={dim}, sparse={use_sparse})"
     )
 
 def build_point(
@@ -1593,18 +1632,13 @@ def main():
         f"{DENSE_MODEL}"
     )
     dense_model = SentenceTransformer(
-        DENSE_MODEL
+        DENSE_MODEL,
+        device=embedding_device(),
     )
     actual_dim = (
         dense_model
         .get_sentence_embedding_dimension()
     )
-    if actual_dim != DENSE_DIM:
-        raise RuntimeError(
-            f"DENSE_DIM sai! "
-            f"Config={DENSE_DIM}, "
-            f"model={actual_dim}"
-        )
     log.info(
         f"Dense dimension: {actual_dim}"
     )
@@ -1640,6 +1674,7 @@ def main():
     ensure_collection(
         client,
         use_sparse,
+        actual_dim,
     )
 
     # -------------------------------------------------------------------------
@@ -1699,18 +1734,7 @@ def main():
         log.info(
             f"▶ {fname}"
         )
-        content = read_file(
-            path
-        )
-        if not content:
-            log.warning(
-                "   Không đọc được nội dung."
-            )
-            continue
-        chunks = chunk_text(
-            content,
-            fname,
-        )
+        chunks = load_file_chunks(path)
         if not chunks:
             log.warning(
                 "   Không tạo được chunk."

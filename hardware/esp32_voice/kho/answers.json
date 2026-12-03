@@ -1,0 +1,206 @@
+[
+  {
+    "id": "thai-san-lao-dong-nu-sinh-con",
+    "cau_hoi_mau": [
+      "Lao động nữ sinh con được nghỉ thai sản bao nhiêu tháng?",
+      "Sinh con được nghỉ bao lâu?",
+      "Nghỉ thai sản mấy tháng?",
+      "Lao động nữ sinh con được nghỉ bao lâu?"
+    ],
+    "tra_loi": "Lao động nữ sinh con được nghỉ thai sản sáu tháng, trong đó thời gian nghỉ trước khi sinh tối đa hai tháng. Nếu sinh đôi trở lên thì từ con thứ hai, mỗi con được nghỉ thêm một tháng. Căn cứ: Luật Bảo hiểm xã hội năm 2024.",
+    "can_cu": [
+      {
+        "van_ban": "Luật Bảo hiểm xã hội số 41/2024/QH15",
+        "dieu": ""
+      }
+    ],
+    "trang_thai": "nhap",
+    "nguoi_duyet": "",
+    "ngay_duyet": "",
+    "ghi_chu": "Nháp soạn từ kiến thức chung; đối chiếu nội dung và số Điều với văn bản gốc trước khi duyệt."
+  },
+  {
+    "id": "thai-san-chong-khi-vo-sinh",
+    "cau_hoi_mau": [
+      "Chồng được nghỉ bao nhiêu ngày khi vợ sinh con?",
+      "Lao động nam được nghỉ bao nhiêu ngày khi vợ sinh?",
+      "Vợ sinh con thì chồng được nghỉ mấy ngày?"
+    ],
+    "tra_loi": "Chồng đang đóng bảo hiểm xã hội được nghỉ năm ngày làm việc khi vợ sinh thường, bảy ngày nếu vợ sinh phải phẫu thuật hoặc sinh con dưới ba mươi hai tuần tuổi. Sinh đôi được nghỉ mười ngày, từ con thứ ba mỗi con thêm ba ngày; sinh đôi trở lên phải phẫu thuật được nghỉ mười bốn ngày. Thời gian nghỉ nằm trong sáu mươi ngày đầu kể từ ngày vợ sinh. Căn cứ: Luật Bảo hiểm xã hội năm 2024.",
+    "can_cu": [
+      {
+        "van_ban": "Luật Bảo hiểm xã hội số 41/2024/QH15",
+        "dieu": ""
+      }
+    ],
+    "trang_thai": "nhap",
+    "nguoi_duyet": "",
+    "ngay_duyet": "",
+    "ghi_chu": "Nháp soạn từ kiến thức chung; đối chiếu nội dung và số Điều với văn bản gốc trước khi duyệt."
+  },
+  {
+    "id": "luong-huu-so-nam-dong-toi-thieu",
+    "cau_hoi_mau": [
+      "Cần đóng bảo hiểm xã hội tối thiểu bao nhiêu năm để được hưởng lương hưu?",
+      "Đóng bảo hiểm bao nhiêu năm thì có lương hưu?",
+      "Điều kiện hưởng lương hưu là gì?"
+    ],
+    "tra_loi": "Theo Luật Bảo hiểm xã hội năm 2024, người lao động cần đủ tuổi nghỉ hưu và có ít nhất mười lăm năm đóng bảo hiểm xã hội để được hưởng lương hưu. Căn cứ: Luật Bảo hiểm xã hội năm 2024.",
+    "can_cu": [
+      {
+        "van_ban": "Luật Bảo hiểm xã hội số 41/2024/QH15",
+        "dieu": ""
+      }
+    ],
+    "trang_thai": "nhap",
+    "nguoi_duyet": "",
+    "ngay_duyet": "",
+    "ghi_chu": "Nháp soạn từ kiến thức chung; đối chiếu nội dung và số Điều với văn bản gốc trước khi duyệt."
+  },
+  {
+    "id": "tuoi-nghi-huu-nam-2026",
+    "cau_hoi_mau": [
+      "Tuổi nghỉ hưu năm 2026 là bao nhiêu?",
+      "Tuổi nghỉ hưu của lao động nam năm 2026 là bao nhiêu?",
+      "Tuổi nghỉ hưu của lao động nữ năm 2026 là bao nhiêu?",
+      "Năm 2026 bao nhiêu tuổi thì được nghỉ hưu?"
+    ],
+    "tra_loi": "Năm 2026, tuổi nghỉ hưu trong điều kiện lao động bình thường là sáu mươi mốt tuổi sáu tháng đối với nam và năm mươi bảy tuổi đối với nữ. Căn cứ: Bộ luật Lao động năm 2019 và Nghị định 135 năm 2020.",
+    "can_cu": [
+      {
+        "van_ban": "Bộ luật Lao động số 45/2019/QH14",
+        "dieu": "Điều 169"
+      },
+      {
+        "van_ban": "Nghị định 135/2020/NĐ-CP",
+        "dieu": "Điều 4"
+      }
+    ],
+    "trang_thai": "nhap",
+    "nguoi_duyet": "",
+    "ngay_duyet": "",
+    "ghi_chu": "Nháp tính theo lộ trình NĐ 135/2020 (nam +3 tháng/năm từ 60 tuổi 3 tháng năm 2021; nữ +4 tháng/năm từ 55 tuổi 4 tháng năm 2021); kiểm tra bảng phụ lục trước khi duyệt."
+  },
+  {
+    "id": "muc-dong-bhxh-tu-nguyen",
+    "cau_hoi_mau": [
+      "Mức đóng bảo hiểm xã hội tự nguyện hiện nay là bao nhiêu phần trăm?",
+      "Bảo hiểm xã hội tự nguyện đóng bao nhiêu một tháng?",
+      "Đóng bảo hiểm tự nguyện bao nhiêu tiền?"
+    ],
+    "tra_loi": "Mức đóng bảo hiểm xã hội tự nguyện hằng tháng bằng hai mươi hai phần trăm mức thu nhập do người tham gia tự chọn. Thu nhập chọn đóng thấp nhất bằng chuẩn nghèo khu vực nông thôn, và Nhà nước hỗ trợ một phần tiền đóng. Căn cứ: Luật Bảo hiểm xã hội năm 2024.",
+    "can_cu": [
+      {
+        "van_ban": "Luật Bảo hiểm xã hội số 41/2024/QH15",
+        "dieu": ""
+      }
+    ],
+    "trang_thai": "nhap",
+    "nguoi_duyet": "",
+    "ngay_duyet": "",
+    "ghi_chu": "Nháp soạn từ kiến thức chung; đối chiếu nội dung, số Điều và mức hỗ trợ hiện hành trước khi duyệt."
+  },
+  {
+    "id": "thu-viec-bhxh-bat-buoc",
+    "cau_hoi_mau": [
+      "Người lao động trong thời gian thử việc có bắt buộc tham gia bảo hiểm xã hội không?",
+      "Thử việc có phải đóng bảo hiểm xã hội không?",
+      "Thử việc có được đóng bảo hiểm xã hội không?",
+      "Đang thử việc có đóng bảo hiểm không?",
+      "Hợp đồng thử việc có đóng bảo hiểm xã hội không?",
+      "Thời gian thử việc có tính đóng bảo hiểm xã hội không?"
+    ],
+    "tra_loi": "Tùy hình thức thử việc. Nếu hai bên ký hợp đồng thử việc riêng thì trong thời gian thử việc người lao động không thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc. Nếu nội dung thử việc được ghi ngay trong hợp đồng lao động có thời hạn từ đủ một tháng trở lên thì người lao động thuộc diện tham gia bảo hiểm xã hội bắt buộc theo hợp đồng lao động đó. Căn cứ: khoản 5 Điều 3 Nghị định 158 năm 2025, điểm a khoản 1 Điều 2 Luật Bảo hiểm xã hội năm 2024 và khoản 1 Điều 24 Bộ luật Lao động năm 2019.",
+    "can_cu": [
+      {
+        "van_ban": "Nghị định số 158/2025/NĐ-CP",
+        "dieu": "Điều 3 khoản 5"
+      },
+      {
+        "van_ban": "Luật Bảo hiểm xã hội số 41/2024/QH15 (VBHN 19/VBHN-VPQH)",
+        "dieu": "Điều 2 khoản 1 điểm a"
+      },
+      {
+        "van_ban": "Bộ luật Lao động số 45/2019/QH14",
+        "dieu": "Điều 24 khoản 1"
+      }
+    ],
+    "trang_thai": "da_duyet",
+    "nguoi_duyet": "Chủ dự án (duyệt qua chat 26/11/2026)",
+    "ngay_duyet": "2026-11-26",
+    "ghi_chu": "Nháp soạn ngày 26/11/2026, đã đối chiếu nguyên văn: NĐ 158/2025 Điều 3 khoản 5 (hợp đồng thử việc không thuộc đối tượng); BLLĐ 2019 Điều 24 khoản 1 (thử việc ghi trong HĐLĐ hoặc hợp đồng thử việc riêng); Luật BHXH Điều 2 khoản 1 điểm a (HĐLĐ từ đủ 01 tháng). Ý 'thử việc ghi trong HĐLĐ thì đóng ngay' là suy ra từ hai điều trên, cần người duyệt xác nhận."
+  },
+  {
+    "id": "nguoi-quan-ly-doanh-nghiep-bhxh-bat-buoc",
+    "cau_hoi_mau": [
+      "Giám đốc, người quản lý doanh nghiệp có bắt buộc phải đóng bảo hiểm xã hội không?",
+      "Giám đốc doanh nghiệp có phải đóng bảo hiểm xã hội không?",
+      "Người quản lý doanh nghiệp có phải đóng bảo hiểm xã hội bắt buộc không?",
+      "Giám đốc không hưởng lương có phải đóng bảo hiểm xã hội không?",
+      "Chủ doanh nghiệp không nhận lương có phải đóng bảo hiểm không?"
+    ],
+    "tra_loi": "Có. Từ ngày 1 tháng 7 năm 2025, người quản lý doanh nghiệp, giám đốc, kiểm soát viên, người đại diện phần vốn đều thuộc diện tham gia bảo hiểm xã hội bắt buộc, dù có hưởng tiền lương hay không hưởng tiền lương. Riêng người quản lý không hưởng tiền lương mà đã đủ tuổi nghỉ hưu thì không thuộc diện bắt buộc, trừ trường hợp còn thiếu tối đa sáu tháng đóng để đủ điều kiện hưởng lương hưu. Căn cứ: điểm i và điểm n khoản 1, điểm c khoản 7 Điều 2 Luật Bảo hiểm xã hội năm 2024.",
+    "can_cu": [
+      {
+        "van_ban": "Luật Bảo hiểm xã hội số 41/2024/QH15 (VBHN 19/VBHN-VPQH)",
+        "dieu": "Điều 2 khoản 1 điểm i, điểm n; khoản 7 điểm c"
+      }
+    ],
+    "trang_thai": "da_duyet",
+    "nguoi_duyet": "Chủ dự án (duyệt qua chat 26/11/2026)",
+    "ngay_duyet": "2026-11-26",
+    "ghi_chu": "Nháp soạn 26/11/2026, đối chiếu nguyên văn VBHN 19/VBHN-VPQH Điều 2 (điểm i: có hưởng tiền lương; điểm n: không hưởng tiền lương; khoản 7 điểm c: điểm m, n đã đủ tuổi nghỉ hưu)."
+  },
+  {
+    "id": "thoi-gian-toi-da-huong-om-dau",
+    "cau_hoi_mau": [
+      "Người lao động bị ốm được nghỉ hưởng chế độ ốm đau tối đa bao nhiêu ngày một năm?",
+      "Nghỉ ốm được tối đa bao nhiêu ngày một năm?",
+      "Một năm được nghỉ ốm hưởng bảo hiểm bao nhiêu ngày?",
+      "Chế độ ốm đau được nghỉ tối đa mấy ngày?"
+    ],
+    "tra_loi": "Thời gian tối đa hưởng chế độ ốm đau trong một năm tính theo ngày làm việc, không kể ngày nghỉ lễ, tết và nghỉ hằng tuần. Làm việc trong điều kiện bình thường: 30 ngày nếu đóng bảo hiểm xã hội bắt buộc dưới 15 năm, 40 ngày nếu đóng từ đủ 15 năm đến dưới 30 năm, 60 ngày nếu đóng từ đủ 30 năm trở lên. Làm nghề nặng nhọc, độc hại, nguy hiểm hoặc ở vùng kinh tế xã hội đặc biệt khó khăn: lần lượt 40, 50 và 70 ngày. Mắc bệnh cần chữa trị dài ngày thì hết thời hạn trên vẫn được hưởng tiếp. Căn cứ: khoản 1 và khoản 2 Điều 43 Luật Bảo hiểm xã hội năm 2024.",
+    "can_cu": [
+      {
+        "van_ban": "Luật Bảo hiểm xã hội số 41/2024/QH15 (VBHN 19/VBHN-VPQH)",
+        "dieu": "Điều 43 khoản 1, khoản 2"
+      }
+    ],
+    "trang_thai": "da_duyet",
+    "nguoi_duyet": "Chủ dự án (duyệt qua chat 26/11/2026)",
+    "ngay_duyet": "2026-11-26",
+    "ghi_chu": "Nháp soạn 26/11/2026, số ngày chép từ nguyên văn VBHN 19/VBHN-VPQH Điều 43 khoản 1 điểm a, b và khoản 2."
+  },
+  {
+    "id": "mat-so-bhxh-cap-lai",
+    "cau_hoi_mau": [
+      "Mất sổ bảo hiểm xã hội thì làm lại thế nào?",
+      "Mất sổ bảo hiểm xã hội phải làm sao?",
+      "Mất sổ BHXH, cấp lại thế nào?",
+      "Làm mất sổ bảo hiểm thì làm sao?",
+      "Sổ bảo hiểm xã hội bị mất có làm lại được không?",
+      "Cấp lại sổ bảo hiểm xã hội như thế nào?",
+      "Xin cấp lại sổ bảo hiểm xã hội bị mất ở đâu?",
+      "Làm lại sổ bảo hiểm xã hội cần giấy tờ gì?"
+    ],
+    "tra_loi": "Theo Luật Bảo hiểm xã hội số 41/2024/QH15, sổ bản điện tử có giá trị như sổ giấy. Mất sổ giấy, bạn vẫn xem và dùng sổ điện tử trên ứng dụng VssID hoặc VNeID. Theo Quyết định 366/QĐ-BHXH năm 2026, nếu cần cấp lại sổ giấy, bạn kê khai tờ khai mẫu TK1-TS, nộp cho đơn vị đang làm việc hoặc cơ quan bảo hiểm xã hội. Bạn muốn biết thêm gì không?",
+    "can_cu": [
+      {
+        "van_ban": "Luật Bảo hiểm xã hội số 41/2024/QH15",
+        "dieu": "Điều 25 khoản 2"
+      },
+      {
+        "van_ban": "Nghị định số 164/2025/NĐ-CP",
+        "dieu": "Điều 8 khoản 5"
+      },
+      {
+        "van_ban": "Quyết định số 366/QĐ-BHXH ngày 29/4/2026 (Quy trình ban hành kèm theo)",
+        "dieu": "Điều 4 khoản 1 điểm a, điểm c, điểm đ"
+      }
+    ],
+    "trang_thai": "da_duyet",
+    "nguoi_duyet": "Chủ dự án (duyệt qua chat 30/11/2026)",
+    "ngay_duyet": "2026-11-30",
+    "ghi_chu": "Nháp soạn 30/11/2026, đã đối chiếu nguyên văn: Luật 41/2024 Điều 25 khoản 2 (bản điện tử, bản giấy giá trị pháp lý như nhau; chậm nhất 01/01/2026 cấp bản điện tử; bản giấy cấp khi người tham gia yêu cầu); NĐ 164/2025 Điều 8 khoản 5 (sổ điện tử giá trị pháp lý như bản giấy); QĐ 366 Quy trình Điều 4 khoản 1 điểm a (Mẫu TK1-TS), điểm c (cấp lại sổ: kê khai hồ sơ kèm bản sao giấy tờ liên quan nếu có, nộp cho đơn vị hoặc cơ quan BHXH), điểm đ (nhận sổ điện tử qua VNeID mức độ 2, VssID, Email). Ý 'mất sổ giấy vẫn dùng sổ điện tử' là suy ra từ các điều trên, cần người duyệt xác nhận. Kho không có thời hạn giải quyết, lệ phí; phụ lục mẫu biểu QĐ 366 là tệp nén nhúng, chưa đọc được."
+  }
+]

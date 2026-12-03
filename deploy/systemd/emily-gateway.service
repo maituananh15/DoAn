@@ -1,0 +1,18 @@
+[Unit]
+Description=Emily robot gateway
+After=emily-ai.service
+Wants=emily-ai.service
+Conflicts=bao-gateway.service
+
+[Service]
+WorkingDirectory=/home/huyphung/DoAn/hardware/esp32_voice
+ExecStart=/home/huyphung/DoAn/hardware/esp32_voice/start_emily_gateway.sh --store /home/huyphung/DoAn/web_demo/emily.db
+Restart=on-failure
+# Máy thiếu bộ nhớ thì systemd-oomd ngắt ứng dụng khác trước, chỉ ngắt Emily khi không còn lựa chọn.
+ManagedOOMPreference=avoid
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
