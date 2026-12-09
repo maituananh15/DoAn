@@ -29,6 +29,32 @@ class EvalRagTests(unittest.TestCase):
             del item['can_cu']
             self.assertEqual(check_data([item]), 1)
 
+    def test_number_must_match_whole_number(self):
+        item = {'group': 'tra_cuu', 'must_include': [['15 năm']], 'must_not_include': []}
+        self.assertFalse(score_item(item, 'Phải đóng 115 năm.')['correct'])
+        self.assertTrue(score_item(item, 'Phải đóng đủ 15 năm.')['correct'])
+        months = {'group': 'tra_cuu', 'must_include': [['8 tháng']], 'must_not_include': []}
+        self.assertFalse(score_item(months, 'Được nghỉ 18 tháng.')['correct'])
+        self.assertFalse(score_item(months, 'Được nghỉ 1,8 tháng.')['correct'])
+        self.assertTrue(score_item(months, 'Được nghỉ 8 tháng.')['correct'])
+
+    def test_negated_phrase_does_not_count(self):
+        item = {'group': 'tra_cuu', 'must_include': [['được hưởng']], 'must_not_include': []}
+        self.assertFalse(score_item(item, 'Bạn không được hưởng chế độ này.')['correct'])
+        self.assertFalse(score_item(item, 'Bạn chưa được hưởng chế độ này.')['correct'])
+        self.assertTrue(score_item(item, 'Bạn được hưởng chế độ này.')['correct'])
+        no = {'group': 'tra_cuu', 'must_include': [['không được hưởng']], 'must_not_include': []}
+        self.assertTrue(score_item(no, 'Bạn không được hưởng chế độ này.')['correct'])
+
+    def test_ask_skips_answer_bank_by_default(self):
+        from eval_rag import ask
+        with patch('eval_rag.requests.post') as post:
+            post.return_value.json.return_value = {'success': True, 'answer': 'A'}
+            ask('http://x/api/chat', 'Câu hỏi?', 'S')
+            self.assertTrue(post.call_args.kwargs['json']['bo_qua_kho'])
+            ask('http://x/api/chat', 'Câu hỏi?', 'S', use_bank=True)
+            self.assertFalse(post.call_args.kwargs['json']['bo_qua_kho'])
+
     def test_refusal_markers_detected(self):
         self.assertTrue(is_refusal(REFUSAL_TEXT))
         self.assertTrue(is_refusal('Mình chỉ hỗ trợ các câu hỏi về bảo hiểm xã hội thôi.'))

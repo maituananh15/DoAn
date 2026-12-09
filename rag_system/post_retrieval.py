@@ -44,6 +44,7 @@ RetrievalResult.chunks
     → PostRetrievalResult
 """
 
+import os
 import re
 import logging
 import time
@@ -63,6 +64,9 @@ from retrieval import RetrievedChunk, RetrievalResult
 # CONFIG
 # ═══════════════════════════════════════════════════════════════════════════════
 
+# Điểm rerank là xác suất (CrossEncoder bge-reranker-v2-m3 qua sigmoid).
+# Ngưỡng, khoảng cách và mức trừ điểm dưới đây tính trên thang logit:
+# -3.0 logit ứng với xác suất 0,047; trừ 3,5 logit đưa 0,9 xuống 0,21.
 # PR1
 RERANK_SCORE_THRESHOLD = -3.0
 VECTOR_SCORE_THRESHOLD = 0.30
@@ -82,6 +86,16 @@ CC_PENALTY = 2.0
 # Scope consistency
 SCOPE_PENALTY = 3.5 
 HISTORICAL_PENALTY = 3.0
+def _logit(probability: float) -> float:
+    p = min(max(float(probability), 1e-6), 1 - 1e-6)
+    return math.log(p / (1 - p))
+
+
+def penalize_score(probability: float, penalty: float) -> float:
+    """Trừ điểm trên thang logit rồi đổi lại xác suất: điểm luôn nằm trong (0, 1)."""
+    return 1.0 / (1.0 + math.exp(-(_logit(probability) - penalty)))
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # PROMPT — CONTEXTUAL COMPRESSION
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -181,7 +195,7 @@ def relevance_filter(
     for chunk in chunks:
         if chunk.rerank_score != 0.0:
             passes = (
-                chunk.rerank_score
+                _logit(chunk.rerank_score)
                 >= rerank_threshold
             )
         else:
@@ -592,7 +606,7 @@ def constraint_consistency_check(
             old_score = chunk.rerank_score
 
             if chunk.rerank_score != 0.0:
-                chunk.rerank_score -= penalty
+                chunk.rerank_score = penalize_score(chunk.rerank_score, penalty)
 
             n_penalized += 1
 
@@ -850,7 +864,7 @@ def scope_consistency_check(
 
             old_score = chunk.rerank_score
 
-            chunk.rerank_score -= penalty
+            chunk.rerank_score = penalize_score(chunk.rerank_score, penalty)
 
             n_penalized += 1
 
@@ -874,7 +888,7 @@ def scope_consistency_check(
 
             old_score = chunk.rerank_score
 
-            chunk.rerank_score -= penalty
+            chunk.rerank_score = penalize_score(chunk.rerank_score, penalty)
 
             n_penalized += 1
 
@@ -964,7 +978,7 @@ def relative_relevance_filter(
             kept.append(chunk)
             continue
 
-        gap = top_score - chunk.rerank_score
+        gap = _logit(top_score) - _logit(chunk.rerank_score)
 
         if gap <= max_score_gap:
             kept.append(chunk)
@@ -1090,7 +1104,7 @@ def topic_consistency_check(
 
             old_score = chunk.rerank_score
 
-            chunk.rerank_score -= penalty
+            chunk.rerank_score = penalize_score(chunk.rerank_score, penalty)
 
             log.info(
                 f"[TOPIC] Penalty | "
@@ -1159,7 +1173,7 @@ def historical_scope_check(
         if not is_historical:
             continue
 
-        chunk.rerank_score -= penalty
+        chunk.rerank_score = penalize_score(chunk.rerank_score, penalty)
         penalized += 1
 
         log.info(
@@ -1610,12 +1624,9 @@ def select_query_critical_chunks(
     return pinned, remaining
 
 def _mmr_relevance(chunk: RetrievedChunk) -> float:
-    """Keep reranker probabilities and clamp scores reduced by penalties."""
-    score = chunk.rerank_score
-    if score != 0.0:
-        if score > 1.0:
-            return 1.0 / (1.0 + math.exp(-score))
-        return min(1.0, max(0.0, score))
+    """Điểm rerank đã là xác suất; chưa rerank thì dùng điểm vector."""
+    if chunk.rerank_score != 0.0:
+        return min(1.0, max(0.0, chunk.rerank_score))
     return chunk.vector_score
 
 
@@ -1792,7 +1803,7 @@ def compress_chunks(
     chunks: list[ProcessedChunk],
     query: str,
     llm_client,
-    llm_model: str = "gpt-4o-mini",
+    llm_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
     min_chars: int = 80,
 ) -> list[ProcessedChunk]:
 
@@ -2066,7 +2077,7 @@ class PostRetriever:
     def __init__(
         self,
         llm_client=None,
-        llm_model: str = "gpt-4o-mini",
+        llm_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         use_compression: bool = False,
         rerank_threshold: float = RERANK_SCORE_THRESHOLD,
         vector_threshold: float = VECTOR_SCORE_THRESHOLD,

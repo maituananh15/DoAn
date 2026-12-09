@@ -109,7 +109,7 @@ class FilteringTests(unittest.TestCase):
         self.assertEqual(report['off_topic'], {'LUAT HON NHÂN.docx': 1})
 
     def test_payload_contains_validity_clause_and_origin(self):
-        item = chunk('01_VBHN-19-2026_Luat-BHXH-hop-nhat.docx')
+        item = chunk('Luật-41-2024-QH15.docx')
         item.dense_vector = [0.1, 0.2]
         point = rebuild_kb.build_point(item, False, 'kho_cu')
         self.assertEqual(set(point.payload), {
@@ -118,7 +118,7 @@ class FilteringTests(unittest.TestCase):
         })
         self.assertEqual(point.payload['nguon'], 'kho_cu')
         self.assertEqual(point.payload['loai_tl'], 'van_ban')
-        self.assertEqual(point.payload['hl_tu'], 20260212)
+        self.assertEqual(point.payload['hl_tu'], 20250701)
         self.assertEqual(point.payload['hl_den'], 99991231)
 
 

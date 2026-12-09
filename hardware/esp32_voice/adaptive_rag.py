@@ -1,5 +1,7 @@
 """Choose retrieval size and thinking level without importing the RAG backend."""
 import logging
+import threading
+from contextlib import nullcontext
 import re
 from dataclasses import dataclass, replace
 from datetime import date
@@ -31,7 +33,6 @@ from unemployment_fact import unemployment_fact
 K_BY_KIND = {'lookup': 5, 'reasoning': 8, 'follow_up': 8}
 THINKING_BY_KIND = {'lookup': 'minimal', 'reasoning': 'low', 'follow_up': 'low'}
 RETRIEVE_TOP_K = 16
-SECONDARY_TOP_K = 8
 RETRY_MIN_SCORE = 0.5
 RETRY_K = 10
 RETRY_THINKING = 'medium'
@@ -102,7 +103,8 @@ class Plan:
 
 class AdaptiveRAG:
     def __init__(self, pre, retriever, post, generator, assemble_context, thinking_ctx,
-                 memory: ConversationMemory = None, llm=None, today=date.today):
+                 memory: ConversationMemory = None, llm=None, today=date.today,
+                 local_lock=None, retrieve_top_k: int = RETRIEVE_TOP_K):
         self.pre = pre
         self.retriever = retriever
         self.post = post
@@ -113,6 +115,13 @@ class AdaptiveRAG:
         self.llm = llm
         self.today = today
         self.last_plan = None
+        # Embedding, BM25 và reranker dùng chung một tokenizer/GPU: chỉ một luồng chạy cùng lúc.
+        # Gọi Gemini nằm ngoài khóa để người hỏi sau không phải chờ câu trả lời của người trước.
+        self.local_lock = local_lock if local_lock is not None else nullcontext()
+        self.retrieve_top_k = retrieve_top_k
+        # Nguồn của câu trả lời gần nhất, riêng từng luồng (mỗi yêu cầu HTTP một luồng).
+        self._local = threading.local()
+        self.secondary_top_k = max(1, retrieve_top_k // 2)
 
     def plan(self, question: str, session: str) -> Plan:
         history = self.memory.get(session)
@@ -138,7 +147,7 @@ class AdaptiveRAG:
     def _carried(self, previous: str, template):
         """Các đoạn khớp chắc nhất với câu hỏi lượt trước, đã qua bước hậu xử lý."""
         pr_result = self.pre.run(query=previous, use_hyde=False, use_expand=False)
-        found = self.retriever.retrieve(pr_result=pr_result, top_k=SECONDARY_TOP_K).chunks
+        found = self.retriever.retrieve(pr_result=pr_result, top_k=self.secondary_top_k).chunks
         best = sorted((chunk for chunk in found if chunk.rerank_score >= CARRY_MIN_SCORE),
                       key=lambda chunk: chunk.rerank_score, reverse=True)[:CARRY_K]
         if not best:
@@ -147,12 +156,16 @@ class AdaptiveRAG:
         return self.post.process(ret_result=carried, final_top_k=len(best)).chunks
 
     def _retrieve(self, queries: list[str], final_k: int, carry_from: str | None = None):
+        with self.local_lock:
+            return self._retrieve_locked(queries, final_k, carry_from)
+
+    def _retrieve_locked(self, queries: list[str], final_k: int, carry_from: str | None):
         first_result = None
         merged = {}
         for index, query in enumerate(queries[:3]):
             pr_result = self.pre.run(query=query, use_hyde=False, use_expand=False)
             ret_result = self.retriever.retrieve(
-                pr_result=pr_result, top_k=RETRIEVE_TOP_K if index == 0 else SECONDARY_TOP_K,
+                pr_result=pr_result, top_k=self.retrieve_top_k if index == 0 else self.secondary_top_k,
             )
             if first_result is None:
                 first_result = ret_result
@@ -252,7 +265,26 @@ class AdaptiveRAG:
         with self.thinking_ctx(thinking):
             return drop_fact_label(''.join(token for token in self.generator.stream(post_result) if token).strip())
 
+    def reset_sources(self):
+        self._local.sources = []
+
+    def sources(self) -> list[dict]:
+        return list(getattr(self._local, 'sources', []))
+
+    def _remember_sources(self, post_result):
+        seen, sources = set(), []
+        for chunk in post_result.chunks:
+            original = getattr(chunk, 'original', chunk)
+            item = {'van_ban': document_name(getattr(original, 'source_file', '') or ''),
+                    'dieu': getattr(original, 'dieu', '') or '', 'khoan': getattr(original, 'khoan', '') or ''}
+            key = (item['van_ban'], item['dieu'], item['khoan'])
+            if item['van_ban'] and key not in seen:
+                seen.add(key)
+                sources.append(item)
+        self._local.sources = sources
+
     def answer(self, question: str, session: str = 'robot') -> str:
+        self.reset_sources()
         history = self.memory.get(session)
         if history and is_rephrase_request(question):
             # Nói lại câu trước cho dễ hiểu: không tìm kiếm lại; giữ câu hỏi cũ làm chủ đề hội thoại.
@@ -273,6 +305,7 @@ class AdaptiveRAG:
         if post_result is None:
             return REFUSAL_TEXT
         answer = self._generate(post_result, plan.thinking)
+        used = post_result
         # Hỏi "bao nhiêu" mà trả lời không có con số (chỉ "theo quy định") cũng là chưa trả lời.
         vague = asks_quantity(question) and not is_refusal(answer) and not states_quantity(answer)
         if is_refusal(answer) or vague:
@@ -298,8 +331,11 @@ class AdaptiveRAG:
                 # Lần thử lại từ chối thì giữ câu đầu (còn có căn cứ) thay vì đổi sang từ chối.
                 if not (vague and is_refusal(retry_answer)):
                     answer = retry_answer
+                    used = post_result
         answer = reader_wording(answer)
         if not is_refusal(answer) and not answer.startswith(SYSTEM_ERROR_PREFIX):
             answer = add_missing_results(answer, pension_projection_results(question, self.today()))
             self.memory.add(session, plan.queries[0], answer)
+            if used is not None:
+                self._remember_sources(used)
         return answer

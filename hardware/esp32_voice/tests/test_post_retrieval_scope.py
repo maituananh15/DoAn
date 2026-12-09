@@ -97,7 +97,7 @@ class ScopeConsistencyTests(unittest.TestCase):
             RETIREMENT_QUERY, [special, normal, *generic_chunks(2)],
         )
 
-        self.assertAlmostEqual(special.rerank_score, 0.99 - post.SCOPE_PENALTY)
+        self.assertAlmostEqual(special.rerank_score, post.penalize_score(0.99, post.SCOPE_PENALTY))
         self.assertNotIn(special, kept)
         self.assertIn(normal, kept)
         self.assertEqual(normal.rerank_score, 0.95)
@@ -122,7 +122,7 @@ class ScopeConsistencyTests(unittest.TestCase):
 
         kept = post.scope_consistency_check(RETIREMENT_QUERY, [chunk, *generic_chunks()])
 
-        self.assertAlmostEqual(chunk.rerank_score, 0.95 - post.SCOPE_PENALTY)
+        self.assertAlmostEqual(chunk.rerank_score, post.penalize_score(0.95, post.SCOPE_PENALTY))
         self.assertNotIn(chunk, kept)
 
     def test_negative_scope_still_penalizes_body_exactly_once(self):
@@ -133,7 +133,7 @@ class ScopeConsistencyTests(unittest.TestCase):
         kept = post.scope_consistency_check(query, [chunk, *generic_chunks()])
 
         self.assertIn(chunk, kept)
-        self.assertAlmostEqual(chunk.rerank_score, 0.95 - post.SCOPE_PENALTY)
+        self.assertAlmostEqual(chunk.rerank_score, post.penalize_score(0.95, post.SCOPE_PENALTY))
 
     def test_multiple_unasked_scopes_apply_one_penalty(self):
         chunk = military_table()
@@ -141,7 +141,7 @@ class ScopeConsistencyTests(unittest.TestCase):
 
         post.scope_consistency_check(RETIREMENT_QUERY, [chunk])
 
-        self.assertAlmostEqual(chunk.rerank_score, 0.99 - post.SCOPE_PENALTY)
+        self.assertAlmostEqual(chunk.rerank_score, post.penalize_score(0.99, post.SCOPE_PENALTY))
 
 
 class ScopeHeadingTests(unittest.TestCase):
@@ -231,7 +231,7 @@ class CoverageScopeTests(unittest.TestCase):
         other = make_chunk("other")
         kept = post.scope_consistency_check(RETIREMENT_QUERY, [special, general, other])
         self.assertIn(special, kept)
-        self.assertAlmostEqual(special.rerank_score, 0.99 - post.SCOPE_PENALTY)
+        self.assertAlmostEqual(special.rerank_score, post.penalize_score(0.99, post.SCOPE_PENALTY))
 
         pinned, remaining = post.select_query_critical_chunks(RETIREMENT_QUERY, kept)
 
@@ -283,13 +283,11 @@ class FinalTopKTests(unittest.TestCase):
 
 
 class MmrRelevanceTests(unittest.TestCase):
-    def test_probability_penalty_logit_and_vector_fallback(self):
+    def test_probability_kept_and_vector_fallback(self):
         for score, expected in (
             (0.98, 0.98),
-            (-2.52, 0.0),
+            (0.21, 0.21),
             (1.0, 1.0),
-            (1.7, 0.8455347349164652),
-            (1000.0, 1.0),
             (0.0, 0.4),
         ):
             with self.subTest(score=score):
@@ -507,5 +505,96 @@ class MmrSelectionTests(unittest.TestCase):
         self.assertEqual(post.mmr_select([], top_k=3, mmr_lambda=0.65), [])
 
 
+class ScoreScaleTests(unittest.TestCase):
+    """bge-reranker-v2-m3 qua CrossEncoder trả xác suất (0, 1); ngưỡng và mức trừ điểm tính trên logit."""
+
+    def test_penalty_is_applied_on_logit_and_stays_a_probability(self):
+        import math
+        value = post.penalize_score(0.9, 3.5)
+        self.assertGreater(value, 0.0)
+        self.assertLess(value, 0.9)
+        self.assertAlmostEqual(math.log(value / (1 - value)), math.log(0.9 / 0.1) - 3.5, places=6)
+
+    def test_relevance_filter_drops_probability_below_threshold(self):
+        good = make_chunk("good", rerank_score=0.8)
+        weak = make_chunk("weak", rerank_score=0.01)
+        kept, rejected = post.relevance_filter([good, weak])
+        self.assertEqual([c.chunk_id for c in kept], ["good"])
+        self.assertEqual([c.chunk_id for c in rejected], ["weak"])
+
+    def test_relative_gate_drops_chunk_far_below_top_after_penalty(self):
+        top = make_chunk("top", rerank_score=0.99)
+        hit = make_chunk("hit", rerank_score=post.penalize_score(0.9, post.SCOPE_PENALTY))
+        near = make_chunk("near", rerank_score=0.8)
+        kept = post.relative_relevance_filter([top, hit, near], max_score_gap=4.0)
+        self.assertEqual([c.chunk_id for c in kept], ["top", "near"])
+
+    def test_scope_penalty_keeps_score_positive(self):
+        special = military_table()
+        post.scope_consistency_check(RETIREMENT_QUERY, [special, *generic_chunks()])
+        self.assertGreater(special.rerank_score, 0.0)
+        self.assertLess(special.rerank_score, 0.99)
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class SparseQueryTests(unittest.TestCase):
+    """Câu hỏi mã hóa bằng query_embed (trọng số 1 mỗi từ, IDF do Qdrant tính) và chuẩn NFC."""
+
+    def test_query_uses_query_embed_on_nfc_text(self):
+        import unicodedata
+        import retrieval
+        from types import SimpleNamespace
+        calls = []
+
+        class Model:
+            def query_embed(self, text):
+                calls.append(('query', text))
+                yield SimpleNamespace(indices=SimpleNamespace(tolist=lambda: [1]),
+                                      values=SimpleNamespace(tolist=lambda: [1.0]))
+
+            def embed(self, texts):
+                calls.append(('embed', texts))
+                yield SimpleNamespace(indices=SimpleNamespace(tolist=lambda: [1]),
+                                      values=SimpleNamespace(tolist=lambda: [2.0]))
+
+        with patch.object(retrieval, '_sparse_model', Model(), create=True), \
+                patch.object(retrieval, 'SPARSE_AVAILABLE', True):
+            vector = retrieval._encode_sparse(unicodedata.normalize('NFD', 'tuổi nghỉ hưu'))
+        self.assertEqual(calls, [('query', 'tuổi nghỉ hưu')])
+        self.assertEqual(vector.values, [1.0])
+
+
+class RerankScoreTests(unittest.TestCase):
+    def test_zero_probability_is_kept_distinct_from_not_reranked(self):
+        # rerank_score == 0.0 nghĩa là "chưa rerank"; xác suất tràn về 0 (fp16) phải còn dương.
+        import retrieval
+        reranker = object.__new__(retrieval.Reranker)
+        reranker.model = type('M', (), {'predict': lambda self, pairs, **kw: [0.0, 0.7]})()
+        chunks = [make_chunk('a', rerank_score=0.0), make_chunk('b', rerank_score=0.0)]
+        ranked = reranker.rerank('câu hỏi', chunks)
+        self.assertEqual([c.chunk_id for c in ranked], ['b', 'a'])
+        self.assertGreater(ranked[1].rerank_score, 0.0)
+
+
+class ArticleExpansionFilterTests(unittest.TestCase):
+    def test_siblings_keep_the_caller_filter(self):
+        import retrieval
+        from qdrant_client.models import FieldCondition, Filter, MatchValue
+        seen = []
+
+        class Client:
+            def scroll(self, **kwargs):
+                seen.append(kwargs['scroll_filter'])
+                return [], None
+
+        base = Filter(must=[FieldCondition(key='loai_tl', match=MatchValue(value='van_ban'))],
+                      must_not=[FieldCondition(key='loai_tl', match=MatchValue(value='du_thao'))])
+        retrieval.expand_same_article(Client(), [make_chunk('a', dieu='Điều 64. Lương hưu')], base_filter=base)
+        keys = [c.key for c in seen[0].must]
+        self.assertIn('loai_tl', keys)
+        self.assertIn('source_file', keys)
+        self.assertIn('dieu', keys)
+        self.assertEqual([c.key for c in seen[0].must_not], ['loai_tl'])

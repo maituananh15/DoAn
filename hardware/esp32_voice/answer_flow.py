@@ -89,7 +89,7 @@ def wrap_answerer(process, bank=None, log=None, memory=None):
         except Exception as exc:
             LOG.warning('Không ghi được nhật ký câu hỏi: %s', type(exc).__name__)
 
-    def answer(query_raw: str, session: str = 'robot') -> str:
+    def answer(query_raw: str, session: str = 'robot', use_bank: bool = True) -> str:
         question = clean_question(query_raw)
         if INJECTION.search(question):
             record({'tier': 'chan', 'question': question})
@@ -104,7 +104,7 @@ def wrap_answerer(process, bank=None, log=None, memory=None):
             return reply
         # Câu hỏi tiếp ("còn chồng thì sao") phải hiểu theo câu trước, kho không biết câu trước.
         follow_up = bool(history) and classify(question, True) == 'follow_up'
-        if bank is not None and not is_personal_case(question) and not follow_up:
+        if use_bank and bank is not None and not is_personal_case(question) and not follow_up:
             hit = bank.lookup(question)
             if hit:
                 record({'tier': 'kho', 'question': question, 'kho_id': hit.id, 'score': hit.score})

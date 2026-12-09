@@ -36,8 +36,8 @@ if not GEMINI_API_KEY:
 
 # ─── MODELS ──────────────────────────────────────────────────────
 DENSE_EMBED_MODEL = os.getenv("DENSE_EMBED_MODEL", "truro7/vn-law-embedding")
-RERANKER_MODEL    = os.getenv("RERANKER_MODEL",    "cross-encoder/ms-marco-MiniLM-L-6-v2")
-GEMINI_MODEL      = os.getenv("GEMINI_MODEL",      "gemini-2.5-flash-lite")
+RERANKER_MODEL    = os.getenv("RERANKER_MODEL",    "BAAI/bge-reranker-v2-m3")
+GEMINI_MODEL      = os.getenv("GEMINI_MODEL",      "gemini-3.5-flash-lite")
 
 # ─── QDRANT ──────────────────────────────────────────────────────
 QDRANT_HOST       = os.getenv("QDRANT_HOST",       "localhost")
@@ -57,7 +57,7 @@ RETRIEVAL_TOP_K   = int(os.getenv("RETRIEVAL_TOP_K", "8"))
 USE_RERANKER      = _bool("USE_RERANKER",      True)
 FINAL_TOP_K       = int(os.getenv("FINAL_TOP_K",     "5"))
 USE_COMPRESSION   = _bool("USE_COMPRESSION",   False)
-MMR_LAMBDA        = float(os.getenv("MMR_LAMBDA",    "0.80"))
+MMR_LAMBDA        = float(os.getenv("MMR_LAMBDA",    "0.65"))
 
 # ─── GENERATION ──────────────────────────────────────────────────
 USE_COT           = _bool("USE_COT",           False)

@@ -45,6 +45,7 @@ Cách dùng:
     ev.save_report(report, "eval_report.json")
 """
 
+import os
 import re
 import json
 import math
@@ -61,7 +62,7 @@ log = logging.getLogger(__name__)
 
 # ─── CONFIG ──────────────────────────────────────────────────────────────────
 
-DEFAULT_LLM_MODEL   = "gpt-4o-mini"
+DEFAULT_LLM_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 EVAL_TEMPERATURE    = 0.0       # deterministic cho evaluation
 EVAL_MAX_TOKENS     = 512
 

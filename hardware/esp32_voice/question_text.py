@@ -3,6 +3,7 @@
 Chỉ sửa cụm từ chuyên ngành và lỗi ASR đã gặp; không đoán các từ thường.
 """
 import re
+import unicodedata
 from datetime import date
 
 # Lỗi ASR đã gặp khi đọc câu hỏi BHXH.
@@ -124,7 +125,7 @@ def _dates(text):
 
 
 def clean_question(text, today=None):
-    text = ' '.join(text.split())
+    text = unicodedata.normalize('NFC', ' '.join(text.split()))
     unaccented = _mostly_unaccented(text)
     text = _replace(text, ASR_FIXES)
     text = _replace(text, ABBREVIATIONS, after_number=False)

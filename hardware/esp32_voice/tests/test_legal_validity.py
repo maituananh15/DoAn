@@ -20,24 +20,31 @@ class ClassifyTests(unittest.TestCase):
                      'Du thao TT sua  TT59.docx', '4-9-2014 du thao BC  ve tiep thu giai trinh Luat bhxh.doc'):
             self.check(name, loai_tl='du_thao')
 
-    def test_old_social_insurance_documents_end_when_the_2024_law_starts(self):
-        self.check('1.Luật BHXH số 58.doc', loai_tl='van_ban', hl_den=20250701, xac_dinh='uoc_tinh')
-        self.check('ND 115- 2015 Luat BHXH.docx', loai_tl='van_ban', hl_tu=20150101, hl_den=20250701)
+    def test_current_kb_documents_are_in_force_from_their_own_effect_clause(self):
+        # Ngày lấy từ điều "Hiệu lực thi hành" của chính văn bản trong kho.
+        self.check('Luật-41-2024-QH15.docx', loai_tl='van_ban', hl_tu=20250701, hl_den=IN_FORCE,
+                   xac_dinh='chinh_thuc')
+        self.check('Luật-74-2025-QH15.docx', hl_tu=20260101, hl_den=IN_FORCE)
+        self.check('Bộ-luật-45-2019-QH14.docx', hl_tu=20210101, hl_den=IN_FORCE)
+        self.check('Văn-bản-hợp-nhất-40-VBHN-VPQH.docx', hl_den=IN_FORCE)
+        self.check('Nghị-định-158-2025-NĐ-CP.docx', hl_tu=20250701, hl_den=IN_FORCE)
+        self.check('Nghị-định-188-2025-NĐ-CP.docx', hl_tu=20250815, hl_den=IN_FORCE)
+        self.check('Nghị-định-283-2026-NĐ-CP.docx', hl_tu=20260910, hl_den=IN_FORCE)
+        self.check('Nghị-định-164-2025-NĐ-CP-.docx', hl_tu=20250701)
+        self.check('Thông-tư-88-2025-TT-BCA.docx', hl_tu=20251001)
+        self.check('Nội-dung-hợp-nhất-Thông-tư-15-2016-TT-BYT.docx', hl_tu=20160701, hl_den=IN_FORCE)
 
-    def test_old_unemployment_rules_end_with_the_2025_employment_law(self):
-        self.check('2. nghị định số 28 huong dan Luat VL - BHTN.doc', hl_den=20260101)
+    def test_every_document_in_the_kb_folder_is_in_force(self):
+        from legal_validity import classify
+        kb = Path(__file__).resolve().parents[3] / 'rag_system' / 'db_bhxh'
+        names = [p.name for p in kb.rglob('*') if p.is_file()]
+        self.assertGreater(len(names), 50)
+        expired = [n for n in names if classify(n)['hl_den'] != IN_FORCE]
+        self.assertEqual(expired, [])
 
-    def test_known_documents_still_in_force(self):
-        self.check('BO LUA LAO DONG so 45-2019.docx', hl_tu=20210101, hl_den=IN_FORCE, xac_dinh='chinh_thuc')
-        self.check('ND 135-20 Tuổi nghỉ hưu.docx', hl_tu=20210101, hl_den=IN_FORCE)
-
-    def test_new_official_documents_have_exact_dates(self):
-        self.check('03_ND-158-2025_BHXH-bat-buoc.doc', hl_tu=20250701, hl_den=IN_FORCE, xac_dinh='chinh_thuc')
-        self.check('06_ND-274-2025_cham-dong-tron-dong.doc', hl_tu=20251130)
-        self.check('09_Luat-74-2025-QH15_Viec-lam-BHTN.doc', hl_tu=20260101)
-        # Bản gốc nhường chỗ cho bản hợp nhất để không trả hai bản trùng.
-        self.check('02_Luat-41-2024-QH15_BHXH.doc', hl_tu=20250701, hl_den=20260212)
-        self.check('01_VBHN-19-2026_Luat-BHXH-hop-nhat.docx', hl_tu=20260212, hl_den=IN_FORCE)
+    def test_unknown_document_is_unknown_not_expired(self):
+        self.check('Công-văn-144-BHXH-QLT-PTNTG.docx', loai_tl='van_ban', hl_den=IN_FORCE, xac_dinh='chua_ro')
+        self.check('Thông-tư-05-2007-TT-BLĐTBXH.doc', hl_tu=20070101, hl_den=IN_FORCE, xac_dinh='chua_ro')
 
 
 class QuestionDateTests(unittest.TestCase):
@@ -81,10 +88,10 @@ class FilterTests(unittest.TestCase):
 class TagPlanTests(unittest.TestCase):
     def test_plan_has_one_payload_per_file_and_counts(self):
         from legal_validity import plan_tags
-        plan = plan_tags({'1.Luật BHXH số 58.doc': 10, 'Du thao TT sua  TT59.docx': 2})
-        self.assertEqual([p['source_file'] for p in plan], ['1.Luật BHXH số 58.doc', 'Du thao TT sua  TT59.docx'])
-        self.assertEqual(plan[0]['payload'], {'loai_tl': 'van_ban', 'hl_tu': 0, 'hl_den': 20250701})
-        self.assertEqual(plan[1]['chunks'], 2)
+        plan = plan_tags({'Luật-41-2024-QH15.docx': 10, 'Du thao TT sua  TT59.docx': 2})
+        self.assertEqual([p['source_file'] for p in plan], ['Du thao TT sua  TT59.docx', 'Luật-41-2024-QH15.docx'])
+        self.assertEqual(plan[1]['payload'], {'loai_tl': 'van_ban', 'hl_tu': 20250701, 'hl_den': IN_FORCE})
+        self.assertEqual(plan[0]['chunks'], 2)
 
 
 if __name__ == '__main__':

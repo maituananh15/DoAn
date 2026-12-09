@@ -283,6 +283,27 @@ class PCHTTPTests(unittest.TestCase):
                 with self.assertRaises(HTTPError) as error:
                     self.post('/api/chat',json.dumps(payload).encode())
                 self.assertEqual(error.exception.code,400)
+    def test_reply_is_sent_after_the_lock_is_released(self):
+        # Gửi phản hồi trước khi nhả khoá: client hỏi tiếp ngay sau câu lỗi 400 nhận nhầm 429 "AI đang xử lý".
+        states = []
+        handler_type = self.server.RequestHandlerClass
+        original = handler_type.reply
+
+        def reply(handler, code, *args, **kwargs):
+            states.append((code, self.server.work_lock.locked(), self.server.tts_lock.locked()))
+            return original(handler, code, *args, **kwargs)
+
+        handler_type.reply = reply
+        try:
+            with self.assertRaises(HTTPError):
+                self.post('/api/chat', json.dumps({'text': '   '}).encode())
+            with self.post('/api/chat', b'{"text":"hello"}') as response:
+                self.assertEqual(response.status, 200)
+            with self.post('/api/tts', b'{"text":"hello"}') as response:
+                self.assertEqual(response.status, 200)
+        finally:
+            handler_type.reply = original
+        self.assertEqual(states, [(400, False, False), (200, False, False), (200, False, False)])
     def test_cross_origin_and_rebound_hosts_are_rejected(self):
         for headers in ({'Origin':'https://example.com'},{'Host':'example.com'}):
             with self.assertRaises(HTTPError) as error:

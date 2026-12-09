@@ -9,5 +9,5 @@ echo '== .venv: bộ chính'
 .venv/bin/python -m unittest discover -s tests -t . "$@" || rc=1
 echo '== .runtime/rag-venv: test RAG'
 .runtime/rag-venv/bin/python -m unittest tests.test_createdb_safety tests.test_rebuild_kb \
-    tests.test_post_retrieval_scope tests.test_scope_fix tests.test_add_kb_source tests.test_rag_env "$@" || rc=1
+    tests.test_post_retrieval_scope tests.test_scope_fix tests.test_add_kb_source tests.test_rag_env tests.test_generation_prompt "$@" || rc=1
 exit $rc

@@ -37,6 +37,32 @@ def normalize(text: str) -> str:
     return ' '.join(text.split())
 
 
+NEGATIONS = ('không', 'chưa', 'chẳng', 'chả')
+_NEGATED_BEFORE = re.compile(r'(?:^|\s)(?:' + '|'.join(NEGATIONS) + r')\s+$')
+
+
+def contains(text: str, option: str, skip_negated: bool = True) -> bool:
+    """Đáp án có trong câu trả lời (text đã normalize) theo đúng biên từ và số.
+
+    "15 năm" không khớp "115 năm"; "8 tháng" không khớp "18 tháng" hay "1,8 tháng".
+    Cụm đứng ngay sau "không/chưa/chẳng/chả" không tính (trừ khi đáp án tự mở đầu bằng từ phủ định).
+    """
+    option = normalize(option)
+    if not option:
+        return False
+    pattern = re.escape(option)
+    if option[0].isalnum():
+        pattern = r'(?<!\w)(?<!\d[.,])' + pattern
+    if option[-1].isalnum():
+        pattern += r'(?!\w)(?![.,]\d)'
+    negated_option = option.split()[0] in NEGATIONS
+    for match in re.finditer(pattern, text):
+        if skip_negated and not negated_option and _NEGATED_BEFORE.search(text[max(0, match.start() - 12):match.start()]):
+            continue
+        return True
+    return False
+
+
 def cites_law(answer: str) -> bool:
     return bool(_CITE.search(answer or ''))
 
@@ -49,17 +75,17 @@ def score_item(item: dict, answer: str) -> dict:
     elif item['group'] == 'chi_huong':
         # Đạt khi chỉ đúng nơi hỏi; câu "chưa tìm thấy" đi kèm chỉ hướng không tính là từ chối.
         correct = bool(text) and all(
-            any(normalize(option) in text for option in alternatives)
+            any(contains(text, option) for option in alternatives)
             for alternatives in item.get('must_include', [])
         )
         refused = refused and not correct
     else:
         correct = bool(text) and not refused and all(
-            any(normalize(option) in text for option in alternatives)
+            any(contains(text, option) for option in alternatives)
             for alternatives in item.get('must_include', [])
         )
     correct = correct and not any(
-        normalize(option) in text for option in item.get('must_not_include', [])
+        contains(text, option, skip_negated=False) for option in item.get('must_not_include', [])
     )
     return {'correct': correct, 'refused': refused, 'cites_law': cites_law(answer)}
 
@@ -168,9 +194,11 @@ def check_data(items: list[dict]) -> int:
     return int(bool(failed))
 
 
-def ask(url: str, question: str, session: str) -> str:
+def ask(url: str, question: str, session: str, use_bank: bool = False) -> str:
+    # Mặc định bỏ qua kho câu trả lời đã duyệt: câu đề trùng câu mẫu của kho sẽ không đo được RAG.
     try:
-        response = requests.post(url, json={'text': question, 'session': session}, timeout=60)
+        response = requests.post(url, json={'text': question, 'session': session, 'bo_qua_kho': not use_bank},
+                                 timeout=60)
         response.raise_for_status()
         data = response.json()
         answer = data.get('answer', '')
@@ -217,6 +245,8 @@ def main() -> int:
     parser.add_argument('--delay', type=float, default=1.0, help='nghỉ giữa request, tối thiểu 1 giây')
     parser.add_argument('--prev', type=Path, help='file kết quả lần trước')
     parser.add_argument('--check-data', action='store_true', help='kiểm tra đáp án với Qdrant')
+    parser.add_argument('--dung-kho', action='store_true',
+                        help='cho phép trả từ kho câu trả lời đã duyệt (mặc định bỏ qua để đo RAG)')
     parser.add_argument('--rescore', type=Path, nargs='+', help='chấm lại file kết quả theo --bo-de hiện tại')
     args = parser.parse_args()
     if args.rescore:
@@ -234,12 +264,13 @@ def main() -> int:
     if args.check_data:
         return check_data(items)
 
-    results = run_items(items, args.url, args.label, args.delay)
+    results = run_items(items, args.url, args.label, args.delay,
+                        ask=lambda url, question, session: ask(url, question, session, use_bank=args.dung_kho))
 
     summary = summarize(results)
     report = {
         'label': args.label, 'time': datetime.now(timezone.utc).isoformat(),
-        'url': args.url, 'summary': summary, 'items': results,
+        'url': args.url, 'dung_kho': args.dung_kho, 'summary': summary, 'items': results,
     }
     output = BASE_DIR / '.runtime' / 'eval' / f'{args.label}.json'
     output.parent.mkdir(parents=True, exist_ok=True)

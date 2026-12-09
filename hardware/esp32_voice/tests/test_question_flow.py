@@ -5,6 +5,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 class CleanQuestionTests(unittest.TestCase):
+    def test_decomposed_unicode_is_composed(self):
+        # Bàn phím macOS/iOS gửi chữ tổ hợp (NFD); BM25, regex dữ kiện và kho câu trả lời đều so dạng NFC.
+        import unicodedata
+        from question_text import clean_question
+        nfd = unicodedata.normalize('NFD', 'Tuổi nghỉ hưu của lao động nữ năm 2026')
+        self.assertEqual(clean_question(nfd), 'Tuổi nghỉ hưu của lao động nữ năm 2026')
+
     def test_common_asr_misspellings_of_domain_words_are_fixed(self):
         from question_text import clean_question
         self.assertEqual(clean_question('bảo hiễm sã hội tự nguyện đóng bao nhiu một tháng'),
@@ -350,7 +357,7 @@ if __name__ == '__main__':
 
 
 class BankFlowTests(unittest.TestCase):
-    def flow(self, question, hit=None, memory=None, session='robot'):
+    def flow(self, question, hit=None, memory=None, session='robot', use_bank=True):
         from answer_flow import wrap_answerer
         from answer_bank import Hit
         calls, logged, looked = [], [], []
@@ -366,8 +373,14 @@ class BankFlowTests(unittest.TestCase):
                 calls.append(text)
                 self.last_plan = SimpleNamespace(kind='lookup')
                 return 'từ AI'
-        answer = wrap_answerer(Engine().answer, bank=Bank(), log=logged.append, memory=memory)(question, session)
+        answerer = wrap_answerer(Engine().answer, bank=Bank(), log=logged.append, memory=memory)
+        answer = answerer(question, session) if use_bank else answerer(question, session, use_bank=False)
         return answer, calls, logged, looked
+
+    def test_evaluation_can_skip_the_bank(self):
+        # Đo RAG: câu đề trùng câu mẫu của kho thì không được trả thẳng từ kho.
+        answer, calls, _, looked = self.flow('Sinh con nghỉ mấy tháng?', hit=True, use_bank=False)
+        self.assertEqual((answer, calls, looked), ('từ AI', ['Sinh con nghỉ mấy tháng?'], []))
 
     def test_bank_answer_saved_to_memory(self):
         from conversation_memory import ConversationMemory

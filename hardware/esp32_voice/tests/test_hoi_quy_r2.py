@@ -304,6 +304,6 @@ class R2RegressionTests(unittest.TestCase):
                 item = {'id': 'R2', 'question': last, 'history': history, 'group': 'suy_luan'}
                 with patch('eval_rag.requests.post', side_effect=post):
                     result = run_one(item, 'http://unused.invalid/api/chat', 'r2', [], False)
-                self.assertEqual(sent, [{'text': first, 'session': 'r2-R2'},
-                                        {'text': last, 'session': 'r2-R2'}])
+                self.assertEqual(sent, [{'text': first, 'session': 'r2-R2', 'bo_qua_kho': True},
+                                        {'text': last, 'session': 'r2-R2', 'bo_qua_kho': True}])
                 self.assertIn('49%', result['answer'])

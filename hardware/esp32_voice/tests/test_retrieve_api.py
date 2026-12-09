@@ -68,7 +68,9 @@ class RetrieveHandlerTests(unittest.TestCase):
         self.calls = []
 
         def retrieve(queries, final_k):
-            self.assertFalse(self.semaphore.acquire(blocking=False))
+            # Khóa nằm trong engine._retrieve; handler không khóa thêm (khóa lồng sẽ treo).
+            self.assertTrue(self.semaphore.acquire(blocking=False))
+            self.semaphore.release()
             self.calls.append((queries, final_k))
             return None
 
@@ -86,13 +88,30 @@ class RetrieveHandlerTests(unittest.TestCase):
         self.handler.rfile = io.BytesIO(raw)
         self.handler.do_POST()
 
-    def test_retrieve_duoi_semaphore_va_tra_json(self):
+    def test_retrieve_khong_khoa_long_va_tra_json(self):
         self.request({'text': 'Lương hưu là gì?'})
         self.assertEqual(len(self.calls), 1)
         self.handler._send_json.assert_called_once_with({
             'question': 'Lương hưu là gì?', 'kind': 'lookup', 'chunks': []})
         self.assertTrue(self.semaphore.acquire(blocking=False))
         self.semaphore.release()
+
+    def test_chat_tra_nguon_cua_cau_tra_loi(self):
+        sources = [{'van_ban': 'Luật Bảo hiểm xã hội số 41/2024/QH15', 'dieu': 'Điều 64', 'khoan': '1.'}]
+        state = {}
+        self.engine.reset_sources = lambda: state.update(reset=True)
+        self.engine.sources = lambda: sources if state.get('answered') else []
+        self.handler.server = None
+        namespace_rag = self.handler.__class__.__dict__['do_POST'].__globals__['rag']
+        namespace_rag.process_web_query = lambda text, session, use_bank=True: state.update(answered=True) or 'Trả lời.'
+        raw = json.dumps({'text': 'Điều kiện hưởng lương hưu?'}).encode('utf-8')
+        self.handler.path = '/api/chat'
+        self.handler.headers = {'Content-Length': str(len(raw))}
+        self.handler.rfile = io.BytesIO(raw)
+        self.handler.do_POST()
+        self.assertTrue(state['reset'])
+        self.handler._send_json.assert_called_once_with(
+            {'success': True, 'answer': 'Trả lời.', 'sources': sources, 'user_id': ''})
 
     def test_thieu_text_tra_400(self):
         for body in ({}, {'text': ''}, {'text': '  '}, {'text': None}, {'text': 12}, []):
@@ -113,6 +132,17 @@ class RetrieveHandlerTests(unittest.TestCase):
             {'success': False, 'error': 'Lỗi truy xuất'}, status=500)
         self.assertTrue(self.semaphore.acquire(blocking=False))
         self.semaphore.release()
+
+
+class HybridLockWiringTests(unittest.TestCase):
+    def test_chat_retrieve_and_answer_bank_share_one_local_lock(self):
+        source = (Path(__file__).resolve().parents[1] / 'rag_hybrid.py').read_text(encoding='utf-8')
+        self.assertIn('local_lock=LOCAL_LOCK', source)
+        self.assertIn('rag.LOCAL_RAG_SEMAPHORE = LOCAL_LOCK', source)
+        self.assertNotIn('with rag.LOCAL_RAG_SEMAPHORE:', source)
+        self.assertIn('with LOCAL_LOCK:', source.split('def embed_locked')[1].split('bank = AnswerBank')[0])
+        self.assertIn('embed=embed_locked', source)
+        self.assertNotIn('candidate_mult = 3', source)
 
 
 if __name__ == '__main__':

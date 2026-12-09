@@ -3,10 +3,10 @@
 Ngày lưu dạng số yyyymmdd. hl_tu: bắt đầu hiệu lực (0 = không rõ),
 hl_den: hết hiệu lực (99991231 = còn hiệu lực). loai_tl: van_ban | du_thao.
 
-Văn bản cũ không có trong danh sách chính thức được *ước tính*: văn bản BHXH
-hết hiệu lực khi Luật BHXH 2024 có hiệu lực (01/7/2025); văn bản bảo hiểm thất
-nghiệp theo Luật Việc làm 2013 hết khi Luật Việc làm 2025 có hiệu lực (01/01/2026).
-Danh sách và lý do được xuất ra báo cáo để người phụ trách rà soát.
+Kho chỉ giữ văn bản đang áp dụng (rag_system/db_bhxh, xếp theo loại văn bản).
+Ngày bắt đầu lấy từ điều "Hiệu lực thi hành" của chính văn bản; văn bản không
+có điều đó (công văn, quyết định nghiệp vụ) ghi xac_dinh='chua_ro' và vẫn coi là
+còn hiệu lực, để bộ lọc không bỏ nhầm văn bản đang dùng.
 """
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -15,33 +15,36 @@ import re
 import unicodedata
 
 IN_FORCE = 99991231
-LAW_2024_START = 20250701
-EMPLOYMENT_2025_START = 20260101
 
-# Văn bản tải chính thức ngày 14/11 và 26/11/2026 (rag_system/data_luat_moi, xem NGUON.json).
-OFFICIAL = {
-    '01_vbhn-19-2026': (20260212, IN_FORCE, 'Luật BHXH hợp nhất 19/VBHN-VPQH'),
-    '02_luat-41-2024': (20250701, 20260212, 'Bản gốc Luật 41/2024; đọc bản hợp nhất từ 12/02/2026'),
-    '03_nd-158-2025': (20250701, IN_FORCE, ''), '04_nd-159-2025': (20250701, IN_FORCE, ''),
-    '05_nd-176-2025': (20250701, IN_FORCE, ''), '06_nd-274-2025': (20251130, IN_FORCE, ''),
-    '07_nq-78-2025': (20250701, IN_FORCE, ''),
-    '08_nd-157-2025': (20250701, IN_FORCE, ''), '09_luat-74-2025': (20260101, IN_FORCE, ''),
-    '10_nd-374-2025': (20260101, IN_FORCE, ''), '11_tt-11-2025': (20250701, IN_FORCE, ''),
-    # Bổ sung ngày 26/11/2026.
-    '12_vbhn-40-2026': (20260316, IN_FORCE, 'Luật BHYT hợp nhất 40/VBHN-VPQH'),
-    '13_tt-12-2025': (20250701, IN_FORCE, ''), '14_nd-188-2025': (20250815, IN_FORCE, ''),
-    '15_tt-25-2025': (20250701, IN_FORCE, ''), '16_nd-293-2025': (20260101, IN_FORCE, 'Lương tối thiểu vùng'),
-    '17_nd-161-2026': (20260701, IN_FORCE, 'Lương cơ sở'),
-}
-# Văn bản cũ trong kho vẫn còn hiệu lực.
-STILL_IN_FORCE = {
-    'bo lua lao dong so 45-2019': (20210101, 'Bộ luật Lao động 2019'),
-    'nd 135-20 tuoi nghi huu': (20210101, 'NĐ 135/2020 tuổi nghỉ hưu'),
-    'cv 362-21 hd tuoi nghi huu 135': (20210101, 'Công văn hướng dẫn NĐ 135/2020'),
-    'thong tu so 15.2016.tt-byt': (20160701, 'TT 15/2016/TT-BYT bệnh nghề nghiệp (sửa đổi bởi TT 02/2023)'),
+# Khóa: tên tệp bỏ dấu, viết thường. Giá trị: (hl_tu, ghi chú).
+EFFECTIVE = {
+    'bo-luat-45-2019': (20210101, 'Bộ luật Lao động 2019'),
+    'luat-35-2018': (20190101, ''), 'luat-41-2024': (20250701, 'Luật BHXH 2024'),
+    'luat-74-2025': (20260101, 'Luật Việc làm 2025'), 'luat-84-2015': (20160701, 'Luật An toàn, vệ sinh lao động'),
+    'luat-113-2025': (20260701, 'Luật Dân số; điểm c, d khoản 1 Điều 14 từ 01/01/2027'),
+    'nghi-quyet-78-2025': (20250701, ''),
+    'nghi-dinh-158-2025': (20250701, ''), 'nghi-dinh-159-2025': (20250701, ''),
+    'nghi-dinh-161-2026': (20260701, 'Lương cơ sở'), 'nghi-dinh-162-2026': (20260701, 'Điều chỉnh lương hưu'),
+    'nghi-dinh-164-2025': (20250701, ''), 'nghi-dinh-176-2025': (20250701, ''),
+    'nghi-dinh-188-2025': (20250815, 'Một số điều áp dụng từ 01/7/2025'),
+    'nghi-dinh-197-2025': (20250707, ''), 'nghi-dinh-233-2025': (20250701, 'Áp dụng từ 01/7/2025'),
+    'nghi-dinh-274-2025': (20251130, ''), 'nghi-dinh-283-2026': (20260910, ''),
+    'nghi-dinh-374-2025': (20260101, ''), 'nghi-dinh-85-2026': (20260510, ''),
+    'noi-dung-hop-nhat-thong-tu-01-2020-tt-btc': (20200220, ''),
+    'noi-dung-hop-nhat-thong-tu-15-2016-tt-byt': (20160701, 'Sửa đổi bởi TT 02/2023/TT-BYT'),
+    'noi-dung-hop-nhat-thong-tu-37-2021': (20220315, ''),
+    'van-ban-hop-nhat-40-vbhn-vpqh': (20090701, 'Luật BHYT hợp nhất, gồm các lần sửa đổi tới 2026'),
+    'quyet-dinh-313-qd-bhxh': (20260401, ''), 'quyet-dinh-613-qd-ttg': (20100701, ''),
+    'quyet-dinh-688-qd-bhxh': (20210701, ''),
+    'thong-tu-01-2025-tt-byt': (20250101, ''), 'thong-tu-02-2023-tt-byt': (20230401, ''),
+    'thong-tu-102-2018-tt-btc': (20190101, ''), 'thong-tu-11-2025-tt-bnv': (20250701, ''),
+    'thong-tu-12-2025-tt-bnv': (20250701, ''), 'thong-tu-19-2018': (20181215, ''),
+    'thong-tu-19-2021': (20220130, ''), 'thong-tu-20-2020-tt-btc': (20200520, ''),
+    'thong-tu-24-2020-tt-btc': (20200530, ''), 'thong-tu-25-2025-tt-byt': (20250701, ''),
+    'thong-tu-28-2021': (20220301, ''), 'thong-tu-30-2019': (20200212, ''),
+    'thong-tu-88-2025-tt-bca': (20251001, ''), 'thong-tu-lien-tich-11-2014': (20140419, ''),
 }
 DRAFT = re.compile(r'du ?thao|so sanh|bc tong hop|y kien thao luan|tiep thu giai trinh|\bdt luat')
-UNEMPLOYMENT = re.compile(r'luat vl|bhtn|that nghiep|viec lam')
 YEAR_WORDS = r'(?:năm|trong năm|vào năm|từ năm|đến năm)'
 
 _as_of = ContextVar('astrobot_as_of', default=None)
@@ -54,22 +57,16 @@ def _plain(text):
 
 def classify(source_file):
     name = _plain(source_file)
-    for key, (start, end, note) in OFFICIAL.items():
-        if name.startswith(key):
-            return dict(loai_tl='van_ban', hl_tu=start, hl_den=end, xac_dinh='chinh_thuc', ghi_chu=note)
     if DRAFT.search(name):
         return dict(loai_tl='du_thao', hl_tu=0, hl_den=0, xac_dinh='chinh_thuc',
                     ghi_chu='Dự thảo/so sánh/báo cáo: không dùng để trả lời')
-    for key, (start, note) in STILL_IN_FORCE.items():
+    for key, (start, note) in EFFECTIVE.items():
         if name.startswith(key):
             return dict(loai_tl='van_ban', hl_tu=start, hl_den=IN_FORCE, xac_dinh='chinh_thuc', ghi_chu=note)
     years = re.findall(r'(?<!\d)(19[4-9]\d|20[0-2]\d)(?!\d)', name)
-    start = int(years[-1]) * 10000 + 101 if years else 0
-    if UNEMPLOYMENT.search(name):
-        return dict(loai_tl='van_ban', hl_tu=start, hl_den=EMPLOYMENT_2025_START, xac_dinh='uoc_tinh',
-                    ghi_chu='Bảo hiểm thất nghiệp theo luật cũ; thay bởi Luật Việc làm 2025')
-    return dict(loai_tl='van_ban', hl_tu=start, hl_den=LAW_2024_START, xac_dinh='uoc_tinh',
-                ghi_chu='Văn bản BHXH trước Luật 2024; ước tính hết hiệu lực 01/7/2025')
+    start = int(years[0]) * 10000 + 101 if years else 0
+    return dict(loai_tl='van_ban', hl_tu=start, hl_den=IN_FORCE, xac_dinh='chua_ro',
+                ghi_chu='Văn bản không có điều hiệu lực thi hành; coi là đang áp dụng, cần người rà soát')
 
 
 def question_date(text, today=None):

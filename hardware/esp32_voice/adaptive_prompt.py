@@ -159,7 +159,7 @@ ANSWER_INSTRUCTION = ('Hãy trả lời câu hỏi dựa trên ngữ cảnh trê
                       'không dùng dấu chấm phẩy hay dấu ngoặc. '
                       # Hồi quy moi9: câu ngắn làm mất Điều và mất bớt mức.
                       'Câu ngắn nhưng không bớt nội dung: câu "Theo ..." giữ đủ điểm, khoản, Điều và số hiệu văn bản; quy định có nhiều mức hay nhiều điều kiện cho điều được hỏi thì nêu đủ từng mức, từng điều kiện, mỗi cái một câu ngắn.')
-USER_TEMPLATE = '[NGỮ CẢNH]\n{context}\n\n[CÂU HỎI]\n{query}'
+USER_TEMPLATE = 'Hôm nay là ngày {today}.\n\n[NGỮ CẢNH]\n{context}\n\n[CÂU HỎI]\n{query}'
 
 
 def cot_suffix(original: str) -> str:

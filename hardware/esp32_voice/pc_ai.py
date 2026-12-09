@@ -253,6 +253,12 @@ def make_server(service, port=8877):
             host = self.headers.get('Host', '')
             return host in hosts and self.headers.get('Origin', 'http://' + host) == 'http://' + host
 
+        def _send_pending(self, pending):
+            code, data, *rest = pending
+            content_type = rest[0] if rest else 'application/json'
+            headers = rest[1] if len(rest) > 1 else {}
+            self.reply(code, data, content_type, **headers)
+
         def reply(self, code, data, content_type='application/json', **headers):
             if content_type == 'application/json':
                 data = json.dumps(data, ensure_ascii=False).encode('utf-8')
@@ -294,6 +300,8 @@ def make_server(service, port=8877):
             if not lock.acquire(blocking=False):
                 self.reply(429, {'error': 'AI đang xử lý lượt trước. Hãy đợi rồi thử lại.'}); return
             started = time.monotonic()
+            # Phản hồi gửi sau khi nhả khoá: client hỏi tiếp ngay sau câu lỗi không bị 429 oan.
+            pending = (500, {'error': 'Xử lý chưa hoàn tất. Hãy thử lại hoặc xem log dịch vụ.'})
             try:
                 length = int(self.headers.get('Content-Length', '0'))
                 if not 0 < length <= MAX_BODY:
@@ -313,22 +321,22 @@ def make_server(service, port=8877):
                         raise ValueError(f'Hãy nhập nội dung từ 1 đến {limit} ký tự.')
                     if self.path == '/api/tts':
                         audio = service.speak(text.strip())
-                        self.reply(200, audio, 'audio/wav', **{'X-Elapsed-Seconds': f'{time.monotonic()-started:.3f}'})
+                        pending = (200, audio, 'audio/wav', {'X-Elapsed-Seconds': f'{time.monotonic()-started:.3f}'})
                         return
                     result = service.chat(text.strip())
                 result['elapsed_seconds'] = round(time.monotonic() - started, 3)
-                self.reply(200, result)
+                pending = (200, result)
             except requests.RequestException:
-                self.reply(502, {'error': 'Dịch vụ AI/giọng nói chưa phản hồi. Có thể thử lại; câu trả lời đã hiện vẫn được giữ.'})
+                pending = (502, {'error': 'Dịch vụ AI/giọng nói chưa phản hồi. Có thể thử lại; câu trả lời đã hiện vẫn được giữ.'})
             except BackendError as exc:
-                self.reply(502, {'error': str(exc)})
+                pending = (502, {'error': str(exc)})
             except (ValueError, UnicodeError) as exc:
-                self.reply(400, {'error': str(exc)})
+                pending = (400, {'error': str(exc)})
             except Exception as exc:
                 logging.error('PC test failed: %s', type(exc).__name__)
-                self.reply(500, {'error': 'Xử lý chưa hoàn tất. Hãy thử lại hoặc xem log dịch vụ.'})
             finally:
                 lock.release()
+                self._send_pending(pending)
 
         def log_message(self, *args): pass
 

@@ -4,11 +4,12 @@ DATABASE_DOWN_MESSAGE = ('Mất kết nối cơ sở dữ liệu luật (Qdrant)
                          'Hãy chạy "docker start qdrant" rồi hỏi lại.')
 
 PROFILES = {
-    # Máy chỉ có CPU: ít ứng viên rerank, không mở rộng Điều (bỏ lần rerank thứ hai).
-    'laptop': {'name': 'laptop', 'top_k': 5, 'candidate_mult': 2,
-               'article_expansion': False, 'rerank_max_length': 512},
-    'gpu': {'name': 'gpu', 'top_k': 8, 'candidate_mult': 4,
-            'article_expansion': True, 'rerank_max_length': 1024},
+    # retrieve_top_k: số đoạn giữ sau rerank (AdaptiveRAG); ứng viên rerank = retrieve_top_k × candidate_mult.
+    # Máy chỉ có CPU: ít ứng viên, không mở rộng Điều (bỏ lần rerank thứ hai).
+    'laptop': {'name': 'laptop', 'retrieve_top_k': 16, 'candidate_mult': 2,
+               'article_expansion': False, 'rerank_max_length': 512, 'rerank_batch': 8},
+    'gpu': {'name': 'gpu', 'retrieve_top_k': 16, 'candidate_mult': 4,
+            'article_expansion': True, 'rerank_max_length': 1024, 'rerank_batch': 8},
 }
 
 

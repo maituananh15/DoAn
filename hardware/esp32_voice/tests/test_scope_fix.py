@@ -82,6 +82,7 @@ class ScopeFixTests(unittest.TestCase):
         c = chunk('Điều 64. Đối tượng và điều kiện hưởng lương hưu', DIEU_64)
         post_retrieval.topic_consistency_check(query='Lao động nữ sinh con được nghỉ thai sản bao lâu?', chunks=[c])
         self.assertLess(c.rerank_score, 0.9)
+        self.assertGreater(c.rerank_score, 0.0)
 
     def test_original_module_penalizes_article_64(self):
         importlib.reload(post_retrieval)

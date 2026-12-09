@@ -59,24 +59,35 @@ else:
 reranker.model.eval()
 # Laptop chỉ CPU: ít ứng viên, bỏ mở rộng Điều + rerank lần hai. GPU: cấu hình đầy đủ.
 profile = choose_profile(torch.cuda.is_available(), os.getenv('ASTROBOT_PROFILE', ''))
-rag.RETRIEVAL_TOP_K = profile['top_k']
+rag.RETRIEVAL_TOP_K = profile['retrieve_top_k']
 rag.retriever.candidate_mult = profile['candidate_mult']
-rag.retriever.candidate_mult = 3
 retrieval.USE_ARTICLE_EXPANSION = profile['article_expansion']
 # Rerank từng cặp, giới hạn đoạn dùng chấm điểm; context gốc vẫn được giữ.
 reranker.max_length = profile['rerank_max_length']
-rag.log.info('Profile %s: top_k=%s, candidates=%s, article_expansion=%s, rerank_max_length=%s',
-             profile['name'], profile['top_k'], profile['top_k'] * profile['candidate_mult'],
-             profile['article_expansion'], profile['rerank_max_length'])
+rag.log.info('Profile %s: retrieve_top_k=%s, candidates=%s, article_expansion=%s, rerank_max_length=%s, '
+             'rerank_batch=%s', profile['name'], profile['retrieve_top_k'],
+             profile['retrieve_top_k'] * profile['candidate_mult'], profile['article_expansion'],
+             profile['rerank_max_length'], profile['rerank_batch'])
 # /api/chat: làm sạch câu → câu xã giao → kho đã duyệt → mức suy nghĩ theo loại câu → RAG + Gemini.
 VOICE_DIR = Path(__file__).resolve().parent
-bank = AnswerBank(VOICE_DIR / 'kho' / 'answers.json',
-                  embed=lambda texts: rag.embedder.encode(texts, normalize_embeddings=True).tolist())
+# Một khóa cho mọi phần chạy mô hình cục bộ (embedding, BM25, reranker): tokenizer nhanh của HuggingFace
+# báo "Already borrowed" khi hai luồng dùng cùng lúc. Gọi Gemini nằm ngoài khóa.
+LOCAL_LOCK = threading.RLock()
+rag.LOCAL_RAG_SEMAPHORE = LOCAL_LOCK
+
+
+def embed_locked(texts):
+    with LOCAL_LOCK:
+        return rag.embedder.encode(texts, normalize_embeddings=True).tolist()
+
+
+bank = AnswerBank(VOICE_DIR / 'kho' / 'answers.json', embed=embed_locked)
 question_log = QuestionLog(VOICE_DIR / '.runtime' / 'nhat_ky_cau_hoi.jsonl')
 memory = ConversationMemory()
 engine = AdaptiveRAG(rag.pre_retriever, rag.retriever, rag.post_retriever, rag.generator,
                      post_retrieval.assemble_context, use_thinking,
-                     memory=memory, llm=rag.gemini_client)
+                     memory=memory, llm=rag.gemini_client,
+                     local_lock=LOCAL_LOCK, retrieve_top_k=profile['retrieve_top_k'])
 rag.process_web_query = wrap_answerer(engine.answer, bank=bank, log=question_log.append, memory=memory)
 
 
@@ -91,8 +102,7 @@ class AdaptiveHandler(rag.RAGHandler):
                 if not isinstance(text, str) or not text.strip():
                     self._send_json({'success': False, 'error': 'Thiếu text'}, status=400)
                     return
-                with rag.LOCAL_RAG_SEMAPHORE:
-                    payload = retrieve_payload(engine, text)
+                payload = retrieve_payload(engine, text)
                 self._send_json(payload)
             except Exception as exc:
                 rag.log.exception('Lỗi /api/retrieve')
@@ -118,15 +128,20 @@ class AdaptiveHandler(rag.RAGHandler):
                     isinstance(turn, list) and len(turn) == 2 and all(isinstance(part, str) for part in turn)
                     for turn in history):
                 memory.replace(session, [tuple(turn) for turn in history])
-            answer = rag.process_web_query(text, session)
-            self._send_json({'success': True, 'answer': answer, 'sources': [], 'user_id': user_id})
+            engine.reset_sources()
+            # Bộ chấm gửi bo_qua_kho=true để đo RAG, không đo kho câu trả lời đã duyệt.
+            answer = rag.process_web_query(text, session, use_bank=body.get('bo_qua_kho') is not True)
+            # Văn bản, Điều, khoản đã đưa vào ngữ cảnh của câu trả lời; câu từ kho đã duyệt hoặc câu xã giao: rỗng.
+            self._send_json({'success': True, 'answer': answer, 'sources': engine.sources(), 'user_id': user_id})
         except Exception as exc:
             rag.log.exception('Lỗi /api/chat')
             self._send_json({'success': False, 'error': str(exc)}, status=500)
 
 
 # Lọc theo hiệu lực: chỉ lấy văn bản còn hiệu lực vào ngày được hỏi, bỏ dự thảo.
-# Bật bằng ASTROBOT_VALIDITY_FILTER=1 sau khi đã chạy tag_validity.py --apply và index luật mới.
+# Mặc định TẮT: kho chỉ giữ văn bản đang áp dụng (nhãn đã gắn bằng tag_validity.py --apply ngày 10/12/2026),
+# nên lọc theo hôm nay không bỏ gì; câu hỏi năm cũ ("năm 2020") thì lọc bỏ Luật 41/2024 mà kho không có
+# luật cũ thay thế. Chỉ bật khi kho có thêm văn bản cũ hoặc dự thảo.
 if os.getenv('ASTROBOT_VALIDITY_FILTER', '0') == '1':
     from qdrant_client.models import FieldCondition, Filter, MatchValue, Range
     original_build_filter = retrieval.build_filter
@@ -148,11 +163,10 @@ rag.retriever.retrieve = guard_retrieve(rag.retriever.retrieve,
                                         lambda: qdrant_ping(rag.retriever.client))
 original_predict = reranker.predict
 def bounded_predict(*args, **kwargs):
-    kwargs['batch_size'] = 1
+    kwargs['batch_size'] = profile['rerank_batch']
     return original_predict(*args, **kwargs)
 reranker.predict = bounded_predict
 torch.cuda.empty_cache()
-rag.LOCAL_RAG_SEMAPHORE = threading.Semaphore(1)
 rag.log.info('Hybrid: embedding=%s, reranker=%s/%s, Gemini=%s',
              rag.embedder.device, next(reranker.model.parameters()).device,
              next(reranker.model.parameters()).dtype, rag.GEMINI_MODEL)
