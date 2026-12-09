@@ -151,6 +151,16 @@ RE_TABLE = re.compile(
 )
 # Tiêu đề phụ lục đứng riêng một dòng: "Phụ lục I", "PHỤ LỤC II: DANH MỤC ...".
 # Câu "Phụ lục I ban hành kèm theo ..." trong thân Điều không khớp (sau số hiệu là chữ thường).
+# Phần sau khối chữ ký ("Nơi nhận:") là mẫu biểu, quy trình đính kèm: không thuộc Điều cuối của văn bản.
+ATTACHED_LABEL = "Nội dung kèm theo văn bản"
+RE_NOI_NHAN = re.compile(r"Nơi\s+nhận\s*:")
+RE_MAU_SO = re.compile(r"^(Mẫu\s+số\s+[\w.\-]*\w)")
+# Số mẫu ở một ô bất kỳ của dòng đầu bảng: "Cột 2: Mẫu số 14B-HSB"
+RE_MAU_SO_CELL = re.compile(r"(?:^|\|\s*)(?:Cột\s+\d+:\s*)?(Mẫu\s+số\s+[\w.\-]*\w)")
+
+
+def is_form_title(line: str) -> bool:
+    return bool(RE_MAU_SO.match(line)) or (line.startswith("MẪU") and line == line.upper())
 RE_PHU_LUC = re.compile(
     r"^(?:PHỤ\s+LỤC|Phụ\s+lục)(?:\s+(?:số\s+)?[IVXLC\d]+)?\s*(?:[.:–-]\s*(?P<title>[^a-zđà-ỹ].*))?$"
 )
@@ -1043,6 +1053,14 @@ def chunk_text(
     # Đánh dấu Điều này đã gặp khoản chưa
     has_khoan = False
 
+    # Khoản hiện tại đã ghi ra (trước một bảng) mà chưa có nội dung mới: không ghi lại
+    khoan_emitted = False
+
+    # Đang ở phụ lục (dòng "Điều N" trong mẫu biểu là nội dung, không phải Điều của văn bản)
+    in_appendix = False
+    # Đã qua khối chữ ký, chưa gặp tiêu đề mới: nhãn lấy theo mẫu biểu
+    after_signature = False
+
 
     def add_chunk(
         raw_text: str,
@@ -1093,10 +1111,11 @@ def chunk_text(
 
         nonlocal body_lines
         nonlocal current_khoan
+        nonlocal khoan_emitted
 
         if (
             not body_lines
-            and not current_khoan
+            and (not current_khoan or khoan_emitted)
         ):
             return
 
@@ -1115,6 +1134,7 @@ def chunk_text(
             )
 
         body_lines = []
+        khoan_emitted = True
 
 
     def flush_article_without_khoan():
@@ -1147,6 +1167,37 @@ def chunk_text(
 
         body_lines = []
 
+
+    def signature_ends_here(table_lines, next_line, after_next) -> bool:
+        """Bảng chữ ký đứng riêng; sau đó mỗi mẫu biểu mới (tên mẫu, bảng mở đầu bằng số mẫu) là một mục riêng."""
+        if len(table_lines) < 2:
+            return False
+        starts_form = is_form_title(next_line) or (
+            bool(RE_TABLE.match(next_line)) and bool(RE_MAU_SO_CELL.search(after_next)))
+        if after_signature:
+            return starts_form
+        if starts_form or RE_TABLE.match(next_line):
+            return signature_starts("\n".join(table_lines))
+        return False
+
+    def signature_starts(table_raw: str) -> bool:
+        return (
+            not in_appendix
+            and not after_signature
+            and bool(RE_NOI_NHAN.search(table_raw))
+            and bool(RE_DIEU.match(current_dieu) or current_dieu == "Chưa xác định")
+        )
+
+    def start_section(label: str):
+        nonlocal current_dieu, current_khoan, body_lines, has_khoan
+        if has_khoan:
+            flush_legal()
+        else:
+            flush_article_without_khoan()
+        current_dieu = re.sub(r"\s+", " ", label).strip()
+        current_khoan = ""
+        body_lines = []
+        has_khoan = False
 
     lines = text.splitlines()
 
@@ -1189,6 +1240,9 @@ def chunk_text(
                     RE_CHUONG.match(next_line)
                     or RE_DIEU.match(next_line)
                     or RE_PHU_LUC.match(next_line)
+                    or signature_ends_here(
+                        table_lines, next_line,
+                        lines[i + 1].strip() if i + 1 < len(lines) else "")
                 ):
                     break
 
@@ -1202,6 +1256,11 @@ def chunk_text(
                 table_lines
             )
 
+            if after_signature:
+                form = RE_MAU_SO_CELL.search(table_lines[1] if len(table_lines) > 1 else "")
+                if form:
+                    start_section(form.group(1))
+
             table_chunks = split_long_table(
                 table_raw
             )
@@ -1213,6 +1272,10 @@ def chunk_text(
                     chunk_type="table",
                     khoan_value=current_khoan,
                 )
+
+            if signature_starts(table_raw):
+                start_section(ATTACHED_LABEL)
+                after_signature = True
 
             continue
 
@@ -1226,6 +1289,8 @@ def chunk_text(
             else:
                 flush_article_without_khoan()
             current_chuong = line
+            in_appendix = False
+            after_signature = False
             current_dieu = "Chưa xác định"
             current_khoan = ""
             body_lines = []
@@ -1254,11 +1319,27 @@ def chunk_text(
             current_khoan = ""
             body_lines = []
             has_khoan = False
+            in_appendix = True
+            after_signature = False
+            continue
+        # ============================================================
+        # TÊN MẪU BIỂU sau khối chữ ký: "Mẫu số 01 ...", "MẪU PHIẾU THANH TOÁN ..."
+        # ============================================================
+        if after_signature and is_form_title(line):
+            form = RE_MAU_SO.match(line)
+            start_section(form.group(1) if form else line)
+            if current_dieu != line:
+                body_lines.append(line)
             continue
         # ============================================================
         # ĐIỀU
         # ============================================================
+        if RE_DIEU.match(line) and in_appendix:
+            # Điều trong mẫu hợp đồng, mẫu quyết định của phụ lục
+            body_lines.append(line)
+            continue
         if RE_DIEU.match(line):
+            after_signature = False
             if has_khoan:
                 flush_legal()
             else:
@@ -1277,6 +1358,7 @@ def chunk_text(
             else:
                 pass
             current_khoan = line
+            khoan_emitted = False
             has_khoan = True
             if body_lines:
                 intro = body_lines
