@@ -9,14 +9,18 @@ elif [[ $# -ne 0 ]]; then
     exit 2
 fi
 
-deploy_dir=/home/huyphung/DoAn/deploy
+deploy_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+repo_dir=$(dirname -- "$deploy_dir")
 unit_dir="$HOME/.config/systemd/user"
 units=(emily-rag.service emily-tts.service emily-ai.service emily-gateway.service emily-web.service)
 
 mkdir -p -- "$unit_dir"
 for unit in "${units[@]}"; do
     printf 'Chep %s (0644)\n' "$unit"
-    install -m 0644 -- "$deploy_dir/systemd/$unit" "$unit_dir/$unit"
+    # Tệp unit trong git ghi @REPO@; điền đường dẫn thật của repo khi cài.
+    sed "s#@REPO@#$repo_dir#g" -- "$deploy_dir/systemd/$unit" > "$unit_dir/$unit.tmp"
+    chmod 0644 -- "$unit_dir/$unit.tmp"
+    mv -- "$unit_dir/$unit.tmp" "$unit_dir/$unit"
 done
 printf 'Nap lai cau hinh systemd user\n'
 systemctl --user daemon-reload

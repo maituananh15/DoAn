@@ -71,3 +71,10 @@ python3 -m unittest deploy/test_units.py
 - `eval_moc.py`: chấm theo tiêu chí câu trả lời mốc. Đúng đáp án, mở đầu bằng điều luật có số hiệu, có câu
   "Như vậy,", ngắn, dễ nghe, kết thúc bằng một câu hỏi lại.
 - `eval/sinh_de/tang_a.py`: kiểm dữ kiện tính sẵn trên hàng chục nghìn câu sinh tự động, không gọi Gemini.
+
+## Mã và mô hình bên thứ ba
+
+- `tts_system/TTS`: Coqui TTS 0.22.0, giấy phép MPL-2.0.
+- Mô hình giọng đọc XTTS-v2 tiếng Việt (anhnh2002/vnTTS): giấy phép Coqui Public Model License 1.0.0, chỉ dùng phi thương mại.
+
+Chi tiết ở `tts_system/NOTICE.txt`.

@@ -4,10 +4,10 @@ After=emily-rag.service emily-tts.service
 Wants=emily-rag.service emily-tts.service
 
 [Service]
-WorkingDirectory=/home/huyphung/DoAn/hardware/esp32_voice
+WorkingDirectory=@REPO@/hardware/esp32_voice
 # pc_ai prepares filler clips once at start, so wait until TTS has loaded.
-ExecStartPre=/home/huyphung/DoAn/deploy/wait-port.py 127.0.0.1 3636 240
-ExecStart=/home/huyphung/DoAn/hardware/esp32_voice/start_pc.sh
+ExecStartPre=@REPO@/deploy/wait-port.py 127.0.0.1 3636 240
+ExecStart=@REPO@/hardware/esp32_voice/start_pc.sh
 TimeoutStartSec=300
 Restart=on-failure
 # Máy thiếu bộ nhớ thì systemd-oomd ngắt ứng dụng khác trước, chỉ ngắt Emily khi không còn lựa chọn.

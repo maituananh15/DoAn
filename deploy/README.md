@@ -1,6 +1,6 @@
 # Dịch vụ Emily
 
-Các unit dành cho systemd user, dùng đường dẫn cố định `/home/huyphung/DoAn`.
+Các unit dành cho systemd user. Tệp trong `systemd/` ghi `@REPO@`; `install-services.sh` điền đường dẫn thật của repo khi chép vào `~/.config/systemd/user`.
 Các cổng nội bộ dùng `127.0.0.1`:
 
 ```text
@@ -17,7 +17,7 @@ có thể mất 90 giây. Access log không ghi nội dung câu hỏi gửi tron
 
 ## Cài và kiểm tra
 
-Chạy từ `/home/huyphung/DoAn` khi sẵn sàng triển khai:
+Chạy từ thư mục gốc của repo khi sẵn sàng triển khai:
 
 ```bash
 deploy/install-services.sh --start

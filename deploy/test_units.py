@@ -4,11 +4,12 @@ from pathlib import Path
 import shlex
 import socket
 import subprocess
+import tempfile
 import time
 import unittest
 
 
-REPO = Path('/home/huyphung/DoAn')
+REPO = Path(__file__).resolve().parents[1]
 DEPLOY = REPO / 'deploy'
 VOICE = REPO / 'hardware/esp32_voice'
 SERVICES = ('rag', 'tts', 'ai', 'gateway', 'web')
@@ -27,8 +28,37 @@ class UnitTests(unittest.TestCase):
         self.assertTrue(path.is_file(), str(path))
         parser = configparser.ConfigParser(strict=False, interpolation=None)
         parser.optionxform = str
-        parser.read(path)
+        parser.read_string(path.read_text().replace('@REPO@', str(REPO)))
         return parser
+
+    def test_units_have_no_machine_paths(self):
+        # Đường dẫn repo được điền khi cài; tệp trong git không gắn với máy hay tên người dùng nào.
+        for name in SERVICES:
+            with self.subTest(service=name):
+                text = (DEPLOY / 'systemd' / f'emily-{name}.service').read_text()
+                self.assertNotIn('/home/', text)
+                self.assertIn('@REPO@', text)
+        for script in ('install-services.sh', 'emily-status.sh'):
+            self.assertNotIn('/home/', (DEPLOY / script).read_text())
+
+    def test_installer_fills_in_repo_path(self):
+        with tempfile.TemporaryDirectory() as home:
+            bin_dir = Path(home) / 'bin'
+            bin_dir.mkdir()
+            fake = bin_dir / 'systemctl'
+            fake.write_text('#!/bin/sh\nexit 0\n')
+            fake.chmod(0o755)
+            env = {**os.environ, 'HOME': home, 'PATH': f'{bin_dir}:{os.environ["PATH"]}'}
+            result = subprocess.run([str(DEPLOY / 'install-services.sh')], env=env,
+                                    capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for name in SERVICES:
+                with self.subTest(service=name):
+                    installed = Path(home) / '.config/systemd/user' / f'emily-{name}.service'
+                    text = installed.read_text()
+                    self.assertNotIn('@REPO@', text)
+                    self.assertIn(f'WorkingDirectory={REPO}/', text)
+                    self.assertEqual(oct(installed.stat().st_mode & 0o777), '0o644')
 
     def test_service_defaults(self):
         for name in SERVICES:
