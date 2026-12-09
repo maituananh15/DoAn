@@ -96,3 +96,14 @@ class TagPlanTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class NewDecreeTests(unittest.TestCase):
+    def test_retirement_age_and_minimum_wage_decrees_have_verified_dates(self):
+        from legal_validity import classify
+        for name, start in (('Nghị-định-135-2020-NĐ-CP.docx', 20210101),
+                            ('Nghị-định-293-2025-NĐ-CP.docx', 20260101)):
+            with self.subTest(name=name):
+                tags = classify(name)
+                self.assertEqual((tags['hl_tu'], tags['xac_dinh']), (start, 'chinh_thuc'))
+        self.assertIn('158/2025', classify('Nghị-định-135-2020-NĐ-CP.docx')['ghi_chu'])

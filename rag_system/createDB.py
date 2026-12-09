@@ -149,6 +149,11 @@ RE_DIEM = re.compile(
 RE_TABLE = re.compile(
     r"^\[BẢNG\]"
 )
+# Tiêu đề phụ lục đứng riêng một dòng: "Phụ lục I", "PHỤ LỤC II: DANH MỤC ...".
+# Câu "Phụ lục I ban hành kèm theo ..." trong thân Điều không khớp (sau số hiệu là chữ thường).
+RE_PHU_LUC = re.compile(
+    r"^(?:PHỤ\s+LỤC|Phụ\s+lục)(?:\s+(?:số\s+)?[IVXLC\d]+)?\s*(?:[.:–-]\s*(?P<title>[^a-zđà-ỹ].*))?$"
+)
 
 # =============================================================================
 # HELPER
@@ -246,12 +251,25 @@ def serialize_table(table: Table) -> str:
 
         return numeric < len(non_empty) / 2
 
+    # Tiêu đề nhiều tầng (ô gộp lặp lại: "Lao động nam" > "Thời điểm sinh" > "Tháng"): ghép các tầng
+    # cho từng cột. Chỉ áp dụng khi sau 2-3 dòng tiêu đề có dòng số liệu; bảng toàn chữ giữ cách cũ.
+    first_data = next((k for k, row in enumerate(rows) if not is_header(row)), None)
     has_header = (
         len(rows) > 1
         and is_header(rows[0])
     )
 
-    if has_header:
+    if first_data in (2, 3):
+        headers = []
+        for col in range(max(len(row) for row in rows[:first_data])):
+            parts = []
+            for row in rows[:first_data]:
+                part = row[col] if col < len(row) else ""
+                if part and (not parts or parts[-1] != part):
+                    parts.append(part)
+            headers.append(" - ".join(parts) or f"Cột {col + 1}")
+        data_rows = rows[first_data:]
+    elif has_header:
         headers = rows[0]
         data_rows = rows[1:]
     else:
@@ -1166,10 +1184,11 @@ def chunk_text(
                     i += 1
                     break
 
-                # Table kết thúc khi sang Chương/Điều
+                # Table kết thúc khi sang Chương/Điều/Phụ lục
                 if (
                     RE_CHUONG.match(next_line)
                     or RE_DIEU.match(next_line)
+                    or RE_PHU_LUC.match(next_line)
                 ):
                     break
 
@@ -1208,6 +1227,30 @@ def chunk_text(
                 flush_article_without_khoan()
             current_chuong = line
             current_dieu = "Chưa xác định"
+            current_khoan = ""
+            body_lines = []
+            has_khoan = False
+            continue
+        # ============================================================
+        # PHỤ LỤC: bảng, danh mục sau phần Điều không thuộc Điều cuối cùng
+        # ============================================================
+        appendix = RE_PHU_LUC.match(line)
+        if appendix:
+            if has_khoan:
+                flush_legal()
+            else:
+                flush_article_without_khoan()
+            heading = line.rstrip(" .:")
+            if not appendix.group("title"):
+                # Dòng kế tiếp viết hoa toàn bộ là tên phụ lục.
+                j = i
+                while j < len(lines) and not lines[j].strip():
+                    j += 1
+                if (j < len(lines) and lines[j].strip() == lines[j].strip().upper()
+                        and re.search(r"[A-ZĐ]", lines[j]) and not RE_TABLE.match(lines[j].strip())):
+                    heading = f"{heading}. {lines[j].strip()}"
+                    i = j + 1
+            current_dieu = re.sub(r"\s+", " ", heading).strip()
             current_khoan = ""
             body_lines = []
             has_khoan = False

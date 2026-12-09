@@ -95,6 +95,72 @@ class ChunkTests(unittest.TestCase):
         self.assertIn('[Nguồn: original.doc |', chunks[0].text)
 
 
+class AppendixAndTableHeaderTests(unittest.TestCase):
+    def test_appendix_gets_its_own_heading(self):
+        text = ('Điều 9. Trách nhiệm hướng dẫn thi hành\n'
+                'Các Bộ trưởng chịu trách nhiệm thi hành Nghị định này và hướng dẫn cụ thể.\n'
+                'Phụ lục I\n'
+                'THỜI ĐIỂM HƯỞNG   LƯƠNG HƯU THEO THÁNG NĂM SINH \t \n'
+                '[BẢNG]\n'
+                'Tháng sinh: 1 | Năm sinh: 1961 | Tuổi nghỉ hưu: 60 tuổi 3 tháng | Tháng hưởng: 5\n')
+        chunks = createDB.chunk_text(text, 'nd.docx')
+        table = [c for c in chunks if c.chunk_type == 'table']
+        self.assertEqual(len(table), 1)
+        self.assertEqual(table[0].dieu, 'Phụ lục I. THỜI ĐIỂM HƯỞNG LƯƠNG HƯU THEO THÁNG NĂM SINH')
+        self.assertEqual({c.dieu for c in chunks if c.chunk_type == 'legal'},
+                         {'Điều 9. Trách nhiệm hướng dẫn thi hành'})
+
+    def test_appendix_right_after_a_table_starts_a_new_section(self):
+        text = ('Điều 9. Trách nhiệm hướng dẫn thi hành\n'
+                'Các Bộ trưởng chịu trách nhiệm thi hành Nghị định này và hướng dẫn cụ thể.\n'
+                '[BẢNG]\n'
+                'Cột 1: Nơi nhận: Ban Bí thư Trung ương Đảng | Cột 2: TM. CHÍNH PHỦ\n'
+                'Phụ lục I\n'
+                'LỘ TRÌNH TUỔI NGHỈ HƯU\n'
+                '[BẢNG]\n'
+                'Năm nghỉ hưu: 2026 | Tuổi nghỉ hưu: 61 tuổi 6 tháng | Lao động nữ: 56 tuổi 8 tháng\n')
+        tables = [c for c in createDB.chunk_text(text, 'nd.docx') if c.chunk_type == 'table']
+        self.assertEqual([c.dieu for c in tables],
+                         ['Điều 9. Trách nhiệm hướng dẫn thi hành', 'Phụ lục I. LỘ TRÌNH TUỔI NGHỈ HƯU'])
+        self.assertNotIn('Phụ lục', tables[0].raw_text)
+
+    def test_appendix_reference_in_a_sentence_is_not_a_heading(self):
+        text = ('Điều 3. Mức lương tối thiểu\n'
+                'Phụ lục I ban hành kèm theo Nghị định này quy định danh mục địa bàn các vùng.\n')
+        chunks = createDB.chunk_text(text, 'nd.docx')
+        self.assertEqual({c.dieu for c in chunks}, {'Điều 3. Mức lương tối thiểu'})
+
+    @staticmethod
+    def table(rows):
+        doc = __import__('docx').Document()
+        table = doc.add_table(rows=len(rows), cols=len(rows[0]))
+        for r, row in enumerate(rows):
+            for c, value in enumerate(row):
+                table.cell(r, c).text = value
+        return table
+
+    def test_multi_row_header_is_combined(self):
+        text = createDB.serialize_table(self.table([
+            ['Lao động nam', 'Lao động nam', 'Lao động nam'],
+            ['Thời điểm sinh', 'Thời điểm sinh', 'Tuổi nghỉ hưu'],
+            ['Tháng', 'Năm', 'Tuổi nghỉ hưu'],
+            ['1', '1961', '60 tuổi 3 tháng'],
+        ]))
+        self.assertEqual(text.splitlines(), [
+            '[BẢNG]',
+            'Lao động nam - Thời điểm sinh - Tháng: 1 | Lao động nam - Thời điểm sinh - Năm: 1961'
+            ' | Lao động nam - Tuổi nghỉ hưu: 60 tuổi 3 tháng',
+        ])
+
+    def test_single_header_and_text_tables_are_unchanged(self):
+        self.assertEqual(createDB.serialize_table(self.table([
+            ['Vùng', 'Mức lương tối thiểu tháng'], ['Vùng I', '5.310.000']])).splitlines(),
+            ['[BẢNG]', 'Vùng: Vùng I | Mức lương tối thiểu tháng: 5.310.000'])
+        self.assertEqual(createDB.serialize_table(self.table([
+            ['Tỉnh', 'Địa bàn'], ['Hà Nội', 'Vùng I gồm các phường'], ['Huế', 'Vùng II gồm']])).splitlines(),
+            ['[BẢNG]', 'Tỉnh: Hà Nội | Địa bàn: Vùng I gồm các phường', 'Tỉnh: Huế | Địa bàn: Vùng II gồm'])
+
+
 class EmbeddingTests(unittest.TestCase):
     def test_cuda_oom_retries_batch_and_later_calls_on_cpu(self):
         chunks = sample_chunks()
