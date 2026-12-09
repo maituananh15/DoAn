@@ -2,8 +2,10 @@
 
 from contextlib import redirect_stdout
 from io import StringIO
-import unittest
+import json
+from pathlib import Path
 import unicodedata
+import unittest
 from unittest.mock import patch
 
 from refusal import REFUSAL_MARKERS, REFUSAL_TEXT, is_refusal
@@ -155,6 +157,27 @@ class EvalRagTests(unittest.TestCase):
         self.assertEqual(combined['hoi_tiep']['p90_s'], 4)
         self.assertEqual(summarize([])['tong_trong_pham_vi']['n'], 0)
 
+
+
+class EquivalentSourceDataTests(unittest.TestCase):
+    """10/12/2026: điều luật nêu cùng quy định với nguồn chuẩn (NĐ 135/2020 Điều 4, NĐ 158/2025 Điều 3) được nhận là nguồn đúng khi đo."""
+
+    def test_equivalent_sources_name_an_article_of_a_kb_file(self):
+        root = Path(__file__).resolve().parents[1]
+        kb = {path.name for path in (root.parents[1] / 'rag_system' / 'db_bhxh').rglob('*.doc*')}
+        items = json.loads((root / 'eval' / 'bo_de.json').read_text(encoding='utf-8'))
+        found = {}
+        for item in items:
+            for source in item.get('nguon_tuong_duong', []):
+                source_file, article = (part.strip() for part in source.split('|'))
+                self.assertIn(source_file, kb, item['id'])
+                self.assertRegex(article, r'^Điều \d+$', item['id'])
+                self.assertNotEqual(source, item['source'], item['id'])
+                found[item['id']] = source
+        for item_id in ('T001', 'T002', 'T013', 'S011', 'S014', 'H001'):
+            self.assertEqual(found.get(item_id), 'Nghị-định-135-2020-NĐ-CP.docx | Điều 4')
+        # Khoản 5 Điều 3 NĐ 158/2025: hợp đồng thử việc không thuộc đối tượng BHXH bắt buộc.
+        self.assertEqual(found.get('S003'), 'Nghị-định-158-2025-NĐ-CP.docx | Điều 3')
 
 if __name__ == '__main__':
     unittest.main()
