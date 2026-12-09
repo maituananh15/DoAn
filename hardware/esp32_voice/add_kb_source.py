@@ -36,6 +36,12 @@ def plan_upload(chunks, existing_ids: set, existing_sources: set) -> dict:
             'sources': sorted(sources)}
 
 
+def upload(client, collection, points, batch_size=256):
+    """Ghi theo lô: Qdrant từ chối một yêu cầu lớn hơn 32 MB (vector dense + sparse của vài nghìn đoạn)."""
+    for start in range(0, len(points), batch_size):
+        client.upsert(collection_name=collection, points=points[start:start + batch_size], wait=True)
+
+
 def existing(client, collection):
     ids, sources, offset = set(), set(), None
     while True:
@@ -71,7 +77,7 @@ def main(argv=None):
                                                   specific_model_path=str(BM25_PATH))
             createDB.embed_chunks(plan['pending'], dense, sparse)
             points = [createDB.build_point(chunk, True) for chunk in plan['pending']]
-            client.upsert(collection_name=args.collection, points=points, wait=True)
+            upload(client, args.collection, points)
             report['count_after'] = client.count(collection_name=args.collection, exact=True).count
             report['count_matches'] = report['count_after'] == before + len(plan['pending'])
         print(json.dumps(report, ensure_ascii=False, indent=2))

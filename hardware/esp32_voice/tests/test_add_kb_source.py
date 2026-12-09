@@ -10,7 +10,7 @@ from tests.rag_env import skip_without_rag_venv
 
 skip_without_rag_venv()
 
-from add_kb_source import plan_upload  # noqa: E402
+from add_kb_source import plan_upload, upload  # noqa: E402
 
 
 def chunk(cid, source='Luật-113-2025-QH15.docx'):
@@ -31,6 +31,17 @@ class PlanUploadTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             plan_upload([], existing_ids=set(), existing_sources=set())
 
+
+
+class UploadTests(unittest.TestCase):
+    def test_points_are_sent_in_small_batches(self):
+        # 10/12/2026: 3.731 điểm trong một yêu cầu là 77 MB, Qdrant từ chối (giới hạn 32 MB).
+        calls = []
+        client = SimpleNamespace(upsert=lambda **kw: calls.append(kw))
+        upload(client, 'BHXH', list(range(600)), batch_size=256)
+        self.assertEqual([len(c['points']) for c in calls], [256, 256, 88])
+        self.assertTrue(all(c['wait'] and c['collection_name'] == 'BHXH' for c in calls))
+        self.assertEqual(sum((c['points'] for c in calls), []), list(range(600)))
 
 if __name__ == '__main__':
     unittest.main()
