@@ -24,7 +24,7 @@ class EmilyTests(unittest.TestCase):
 
     def test_no_astrobot_persona(self):
         root=Path(__file__).resolve().parents[3]
-        for name in ('rag_system/generation.py','rag_system/rag.py','web_demo/templates/index.html'):
+        for name in ('rag_system/generation.py','rag_system/rag.py','web_demo/templates/base.html'):
             text=(root/name).read_text(encoding='utf-8')
             # Tên cũ chỉ còn được phép trong mẫu nhận lời chào (để "chào Astrobot" vẫn được hiểu).
             lines=[line for line in text.splitlines() if 'astrobot' in line.lower()

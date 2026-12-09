@@ -66,7 +66,7 @@ with sqlite3.connect(sys.argv[1]) as conn:
         self.assertIsInstance(account_id, int)
         self.assertEqual(self.store.get_account(account_id), {
             "id": account_id, "username": "alice_01", "display_name": "Ánh",
-            "created_at": self.now,
+            "created_at": self.now, "session_version": 0,
         })
         self.assertIsNone(self.store.check_login("ALICE_01", "khongdung", now=self.now))
         self.assertEqual(self.store.check_login(" Alice_01 ", "matkhau123", now=self.now + 1), account_id)
@@ -154,7 +154,8 @@ with sqlite3.connect(sys.argv[1]) as conn:
 
     def test_get_account_hides_hash(self):
         account_id = self.account()
-        self.assertEqual(set(self.store.get_account(account_id)), {"id", "username", "display_name", "created_at"})
+        self.assertEqual(set(self.store.get_account(account_id)), {"id", "username", "display_name", "created_at",
+                                                                 "session_version"})
         self.assertIsNone(self.store.get_account(99999))
 
     def test_cannot_read_other_account(self):
@@ -466,3 +467,86 @@ with sqlite3.connect(sys.argv[1]) as conn:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HardeningTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "emily.db"
+        self.store = EmilyStore(self.path)
+        self.account_id = self.store.create_account("alice", "Alice", "mat-khau-dung")
+
+    def fill(self, count, now):
+        cid = self.store.new_conversation(self.account_id, "web", "Câu 1", now=now)
+        for index in range(count):
+            self.store.add_message(cid, f"Câu {index}", "Trả lời", [], now=now)
+        return cid
+
+    def test_reservation_counts_toward_daily_limit(self):
+        now = epoch("2026-12-10T10:00:00")
+        self.fill(49, now)
+        first = self.store.reserve_question(self.account_id, now)
+        self.assertIsNotNone(first)
+        self.assertIsNone(self.store.reserve_question(self.account_id, now))
+        self.store.release_question(first)
+        self.assertIsNotNone(self.store.reserve_question(self.account_id, now))
+
+    def test_concurrent_reservations_never_exceed_limit(self):
+        now = epoch("2026-12-10T10:00:00")
+        self.fill(45, now)
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            got = list(pool.map(lambda _: self.store.reserve_question(self.account_id, now), range(10)))
+        self.assertEqual(sum(item is not None for item in got), 5)
+
+    def test_message_consumes_its_reservation(self):
+        now = epoch("2026-12-10T10:00:00")
+        cid = self.fill(48, now)
+        reservation = self.store.reserve_question(self.account_id, now)
+        self.store.add_message(cid, "Câu 49", "Trả lời", [], now=now, reservation=reservation)
+        self.assertEqual(self.store.questions_today(self.account_id, now), 49)
+        self.assertIsNotNone(self.store.reserve_question(self.account_id, now))
+        self.assertIsNone(self.store.reserve_question(self.account_id, now))
+
+    def test_stale_reservation_expires(self):
+        now = epoch("2026-12-10T10:00:00")
+        self.fill(49, now)
+        self.assertIsNotNone(self.store.reserve_question(self.account_id, now))
+        self.assertIsNotNone(self.store.reserve_question(self.account_id, now + 600))
+
+    def test_registrations_limited_per_client(self):
+        from emily_web.store import TooManyRegistrations
+        for index in range(5):
+            self.store.create_account(f"user{index}", "Người dùng", "mat-khau-dung", client="1.2.3.4", now=100.0)
+        with self.assertRaises(TooManyRegistrations):
+            self.store.create_account("user9", "Người dùng", "mat-khau-dung", client="1.2.3.4", now=200.0)
+        self.store.create_account("user8", "Người dùng", "mat-khau-dung", client="5.6.7.8", now=200.0)
+        self.store.create_account("user7", "Người dùng", "mat-khau-dung", client="1.2.3.4", now=100.0 + 3601)
+
+    def test_password_check_does_not_hold_the_write_lock(self):
+        # scrypt tốn ~50-100 ms; giữ BEGIN IMMEDIATE suốt lúc đó làm mọi thao tác ghi khác phải chờ.
+        free = []
+        real = check_password_hash
+
+        def probe(hashed, password):
+            conn = sqlite3.connect(self.path, timeout=0)
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.rollback()
+                free.append(True)
+            except sqlite3.OperationalError:
+                free.append(False)
+            finally:
+                conn.close()
+            return real(hashed, password)
+
+        with patch("werkzeug.security.check_password_hash", probe):
+            self.assertEqual(self.store.check_login("alice", "mat-khau-dung"), self.account_id)
+            self.assertIsNone(self.store.check_login("alice", "sai-mat-khau"))
+            self.assertTrue(self.store.change_password(self.account_id, "mat-khau-dung", "mat-khau-moi"))
+        self.assertEqual(free, [True, True, True])
+
+    def test_password_change_bumps_session_version(self):
+        before = self.store.get_account(self.account_id)["session_version"]
+        self.assertTrue(self.store.change_password(self.account_id, "mat-khau-dung", "mat-khau-moi"))
+        self.assertEqual(self.store.get_account(self.account_id)["session_version"], before + 1)

@@ -294,6 +294,14 @@ class AdaptiveRAGTests(unittest.TestCase):
         self.assertEqual(sorted({s['van_ban'] for s in sources}), ['source-a', 'source-b'])
         self.assertTrue(all(set(s) == {'van_ban', 'dieu', 'khoan'} for s in sources))
 
+    def test_source_clause_is_short_label(self):
+        from adaptive_rag import clause_label
+        self.assertEqual(clause_label('2. Tuổi nghỉ hưu của người lao động ...'), 'khoản 2')
+        self.assertEqual(clause_label('2.\xa0Cục Tổ chức cán bộ có trách nhiệm'), 'khoản 2')
+        self.assertEqual(clause_label('Khoản 3'), 'khoản 3')
+        self.assertEqual(clause_label(''), '')
+        self.assertEqual(clause_label('a) Người lao động'), '')
+
     def test_sources_are_per_thread_and_reset(self):
         import threading
         self.engine.answer('Mức đóng bảo hiểm xã hội tự nguyện?')
@@ -964,13 +972,15 @@ class AdaptiveHandlerTests(unittest.TestCase):
         handler.do_POST()
         return handler
 
-    def test_chat_preserves_json_keys_cors_and_session(self):
+    def test_chat_preserves_json_keys_and_session_without_cors(self):
         handler = self.request({'text': ' Hỏi? ', 'session': 'alice', 'user_id': 'user-1'})
         self.rag.process_web_query.assert_called_once_with('Hỏi?', 'alice', use_bank=True)
         self.assertEqual(json.loads(handler.wfile.getvalue()),
                          {'success': True, 'answer': 'Đáp án.', 'sources': [], 'user_id': 'user-1'})
         handler.send_response.assert_called_once_with(200)
-        handler.send_header.assert_any_call('Access-Control-Allow-Origin', '*')
+        # Chỉ web (phía máy chủ) và pc_ai gọi cổng này; không trang nào được đọc từ trình duyệt.
+        self.assertNotIn('Access-Control-Allow-Origin',
+                         [call.args[0] for call in handler.send_header.call_args_list])
 
     def test_invalid_sessions_default_to_robot(self):
         for session in (None, '', '   ', 42, [], {}):

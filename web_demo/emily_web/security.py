@@ -18,6 +18,9 @@ def current_account() -> dict | None:
         account = None
         if account_id is not None:
             account = current_app.extensions["emily_store"].get_account(account_id)
+            # Phiên tạo trước lần đổi mật khẩu gần nhất không còn hiệu lực (phiên cũ chưa có số: coi là 0).
+            if account is not None and session.get("session_version", 0) != account["session_version"]:
+                account = None
             if account is None:
                 session.clear()
         g.emily_account = account

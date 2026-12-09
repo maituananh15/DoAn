@@ -101,6 +101,12 @@ class Plan:
     retried: bool = False
 
 
+def clause_label(khoan: str) -> str:
+    """Payload "khoan" là đầu khoản ("2. Tuổi nghỉ hưu ..."); nguồn chỉ cần "khoản 2"."""
+    match = re.match(r'\s*(?:khoản\s+)?(\d+)\s*\.?(?:\s|$)', khoan, flags=re.IGNORECASE)
+    return f'khoản {match.group(1)}' if match else ''
+
+
 class AdaptiveRAG:
     def __init__(self, pre, retriever, post, generator, assemble_context, thinking_ctx,
                  memory: ConversationMemory = None, llm=None, today=date.today,
@@ -276,7 +282,8 @@ class AdaptiveRAG:
         for chunk in post_result.chunks:
             original = getattr(chunk, 'original', chunk)
             item = {'van_ban': document_name(getattr(original, 'source_file', '') or ''),
-                    'dieu': getattr(original, 'dieu', '') or '', 'khoan': getattr(original, 'khoan', '') or ''}
+                    'dieu': getattr(original, 'dieu', '') or '',
+                    'khoan': clause_label(getattr(original, 'khoan', '') or '')}
             key = (item['van_ban'], item['dieu'], item['khoan'])
             if item['van_ban'] and key not in seen:
                 seen.add(key)

@@ -132,6 +132,33 @@ class ChatTests(unittest.TestCase):
                 self.assertEqual(self.store.list_conversations(self.account_id), [])
                 self.assertEqual(self.store.questions_today(self.account_id, time.time()), 0)
 
+    def test_failed_answer_gives_back_its_quota(self):
+        cid = self.web_conversation("Câu 1")
+        for index in range(48):
+            self.store.add_message(cid, f"Câu {index + 2}", "Trả lời", [])
+        with patch("emily_web.chat.ask_rag", side_effect=RuntimeError("lỗi")), \
+                self.assertLogs(self.app.logger, level="WARNING"):
+            self.assertEqual(self.ask(conversation_id=cid).status_code, 502)
+        with patch("emily_web.chat.ask_rag", return_value={"answer": "Câu thứ 50"}):
+            response = self.ask(conversation_id=cid)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["remaining"], 0)
+
+    def test_quota_is_reserved_before_asking_rag(self):
+        cid = self.web_conversation("Câu 1")
+        for index in range(48):
+            self.store.add_message(cid, f"Câu {index + 2}", "Trả lời", [])
+        seen = []
+
+        def rag(*args, **kwargs):
+            # Trong lúc chờ RAG, yêu cầu song song khác không còn chỗ trong hạn mức.
+            seen.append(self.store.reserve_question(self.account_id, time.time()))
+            return {"answer": "Câu thứ 50"}
+
+        with patch("emily_web.chat.ask_rag", side_effect=rag):
+            self.assertEqual(self.ask(conversation_id=cid).status_code, 200)
+        self.assertEqual(seen, [None])
+
     def test_invalid_rag_answers_do_not_save(self):
         cid = self.web_conversation("Câu đã có")
         for result in (None, [], {}, {"answer": ""}, {"answer": " \n "}, {"answer": 7}):

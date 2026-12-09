@@ -70,7 +70,9 @@ def ask():
         if conversation is None:
             return jsonify(error=_NOT_FOUND), 404
     store = _store()
-    if store.questions_today(account_id, time.time()) >= 50:
+    # Giữ chỗ trước khi hỏi RAG: hai yêu cầu song song không vượt được 50 câu/ngày.
+    reservation = store.reserve_question(account_id, time.time())
+    if reservation is None:
         return jsonify(error="Bạn đã hỏi đủ 50 câu hôm nay. Hãy quay lại vào ngày mai."), 429
     try:
         # Emily chỉ nhớ đúng cuộc trò chuyện đang mở; cuộc mới không mang câu cũ theo.
@@ -90,6 +92,7 @@ def ask():
     except Exception as exc:
         # Mọi lỗi từ dịch vụ ngoài đều phải trả thông điệp chung, không lộ dữ liệu.
         current_app.logger.warning("RAG: %s", type(exc).__name__)
+        store.release_question(reservation)
         return jsonify(error=_RAG_ERROR), 502
     sources = result.get("sources")
     if not isinstance(sources, list):
@@ -97,7 +100,7 @@ def ask():
     # Chỉ tạo sau khi có câu trả lời; câu hỏi web không đi theo robot khi đổi chủ.
     if conversation is None or conversation["source"] == "robot":
         conversation_id = store.new_conversation(account_id, "web", question)
-    store.add_message(conversation_id, question, answer, sources)
+    store.add_message(conversation_id, question, answer, sources, reservation=reservation)
     return jsonify(
         conversation_id=conversation_id, answer=answer, sources=sources,
         remaining=50 - store.questions_today(account_id, time.time()),

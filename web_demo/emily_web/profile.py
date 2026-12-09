@@ -3,7 +3,7 @@
 import math
 import time
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for, session
 
 from .security import current_account, login_required
 from .store import TooManyAttempts
@@ -52,6 +52,8 @@ def change_password():
             flash(str(exc), "loi")
         else:
             if changed:
+                # Phiên khác của tài khoản bị đăng xuất; phiên đang dùng nhận số phiên mới.
+                session["session_version"] = _store().get_account(current_account()["id"])["session_version"]
                 flash("Đã đổi mật khẩu.", "ok")
             else:
                 flash("Mật khẩu hiện tại không đúng.", "loi")

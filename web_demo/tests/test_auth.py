@@ -89,6 +89,22 @@ class AuthTests(unittest.TestCase):
             self.assertEqual(session["account_id"], 1)
             self.assertTrue(session.permanent)
 
+    def test_registration_limited_per_client_ip(self):
+        def register_from(ip, index):
+            client = self.app.test_client()
+            page = client.get("/dang-ky").get_data(as_text=True)
+            token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+            return client.post("/dang-ky", headers={"CF-Connecting-IP": ip}, data={
+                "username": f"linh{index}", "display_name": "Linh", "password": "mat-khau-moi",
+                "password_confirm": "mat-khau-moi", "csrf_token": token})
+
+        for index in range(5):
+            self.assertEqual(register_from("203.0.113.7", index).status_code, 302)
+        blocked = register_from("203.0.113.7", 9)
+        self.assertEqual(blocked.status_code, 200)
+        self.assertIn("Bạn đã tạo quá nhiều tài khoản", blocked.get_data(as_text=True))
+        self.assertEqual(register_from("198.51.100.1", 8).status_code, 302)
+
     def test_register_validation(self):
         for overrides, message in (
             ({"password_confirm": "khong-khop"}, "Hai mật khẩu không khớp."),

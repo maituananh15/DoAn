@@ -138,6 +138,17 @@ class ProfileTests(unittest.TestCase):
             with client.session_transaction() as session:
                 self.assertEqual(session.get("account_id"), self.account_id if expected == 302 else None)
 
+    def test_password_change_signs_out_other_sessions(self):
+        other = self.app.test_client()
+        with other.session_transaction() as session:
+            session["account_id"] = self.account_id
+            session["csrf_token"] = "khac"
+        self.assertEqual(other.get("/ho-so").status_code, 200)
+        self.assert_flash(self.post("/ho-so/mat-khau", old_password="mat-khau-dung",
+                                   new_password="mat-khau-moi", new_password_confirm="mat-khau-moi"), "Đã đổi mật khẩu.")
+        self.assertEqual(self.client.get("/ho-so").status_code, 200)
+        self.assertEqual(other.get("/ho-so").status_code, 302)
+
     def test_change_display_name(self):
         self.assert_flash(self.post("/ho-so/ten", display_name="  Ánh Nguyễn  "), "Đã đổi tên hiển thị.")
         self.assertEqual(self.store.get_account(self.account_id)["display_name"], "Ánh Nguyễn")

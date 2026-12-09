@@ -81,7 +81,18 @@ _SCHEMA = (
         account_id INTEGER NOT NULL REFERENCES accounts(id),
         at REAL NOT NULL
     )""",
+    """CREATE TABLE IF NOT EXISTS question_reservations (
+        id INTEGER PRIMARY KEY,
+        account_id INTEGER NOT NULL REFERENCES accounts(id),
+        at REAL NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS registrations (
+        client TEXT NOT NULL,
+        at REAL NOT NULL
+    )""",
     "CREATE INDEX IF NOT EXISTS idx_messages_conversation_time ON messages(conversation_id, created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_reservations_account ON question_reservations(account_id, at)",
+    "CREATE INDEX IF NOT EXISTS idx_registrations_client ON registrations(client, at)",
     "CREATE INDEX IF NOT EXISTS idx_conversations_account ON conversations(account_id)",
     "CREATE INDEX IF NOT EXISTS idx_conversations_device ON conversations(device_id)",
     "CREATE INDEX IF NOT EXISTS idx_devices_account ON devices(account_id)",
@@ -127,6 +138,19 @@ class LockedOut(Exception):
         super().__init__("Tài khoản tạm thời bị khoá. Vui lòng thử lại sau.")
 
 
+DAILY_QUESTIONS = 50
+# Một lượt hỏi giữ chỗ tối đa gấp đôi thời gian chờ RAG (90 giây); quá hạn coi như đã bỏ.
+RESERVATION_SECONDS = 180
+REGISTRATIONS_PER_HOUR = 5
+
+
+class TooManyRegistrations(Exception):
+    """Một địa chỉ tạo quá nhiều tài khoản trong một giờ."""
+
+    def __init__(self):
+        super().__init__("Bạn đã tạo quá nhiều tài khoản. Hãy thử lại sau một giờ.")
+
+
 class TooManyAttempts(Exception):
     """Tạm chặn nhập mã liên kết cho đến thời điểm epoch ``until``."""
 
@@ -151,6 +175,7 @@ class EmilyStore:
             for statement in _SCHEMA:
                 conn.execute(statement)
             self._add_robot_owner(conn)
+            self._add_session_version(conn)
 
     @staticmethod
     def _add_robot_owner(conn) -> None:
@@ -163,6 +188,13 @@ class EmilyStore:
         conn.execute("""UPDATE conversations SET owner_id =
                           (SELECT d.account_id FROM devices d WHERE d.device_id = conversations.device_id)
                         WHERE source = 'robot'""")
+
+    @staticmethod
+    def _add_session_version(conn) -> None:
+        # Đổi mật khẩu tăng số này; phiên mang số cũ bị đăng xuất.
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(accounts)")}
+        if "session_version" not in columns:
+            conn.execute("ALTER TABLE accounts ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0")
 
     @contextmanager
     def _connection(self, *, write: bool = False):
@@ -179,7 +211,7 @@ class EmilyStore:
         finally:
             conn.close()
 
-    def create_account(self, username: str, display_name: str, password: str, *, now=None) -> int:
+    def create_account(self, username: str, display_name: str, password: str, *, now=None, client=None) -> int:
         from werkzeug.security import generate_password_hash
 
         username = username.strip().lower()
@@ -190,19 +222,29 @@ class EmilyStore:
             raise ValueError("Tên hiển thị phải có từ 1 đến 50 ký tự.")
         _validate_password(password)
         password_hash = generate_password_hash(password, method="scrypt")
+        at = _epoch(now)
         with self._connection(write=True) as conn:
+            if client is not None:
+                conn.execute("DELETE FROM registrations WHERE at < ?", (at - 3600,))
+                made = conn.execute("SELECT COUNT(*) FROM registrations WHERE client = ? AND at > ?",
+                                    (client, at - 3600)).fetchone()[0]
+                if made >= REGISTRATIONS_PER_HOUR:
+                    raise TooManyRegistrations()
             if conn.execute("SELECT 1 FROM accounts WHERE username = ?", (username,)).fetchone():
                 raise ValueError("Tên đăng nhập đã tồn tại.")
             cursor = conn.execute(
                 "INSERT INTO accounts(username, display_name, password_hash, created_at) VALUES (?, ?, ?, ?)",
-                (username, display_name, password_hash, _epoch(now)),
+                (username, display_name, password_hash, at),
             )
+            if client is not None:
+                conn.execute("INSERT INTO registrations(client, at) VALUES (?, ?)", (client, at))
             return cursor.lastrowid
 
     def get_account(self, account_id: int) -> dict | None:
         with self._connection() as conn:
             row = conn.execute(
-                "SELECT id, username, display_name, created_at FROM accounts WHERE id = ?", (account_id,)
+                "SELECT id, username, display_name, created_at, session_version FROM accounts WHERE id = ?",
+                (account_id,)
             ).fetchone()
             return dict(row) if row else None
 
@@ -217,6 +259,13 @@ class EmilyStore:
 
         username = username.strip().lower()
         at = _epoch(now)
+        with self._connection() as conn:
+            lock = conn.execute("SELECT locked_until FROM login_locks WHERE username = ?", (username,)).fetchone()
+            account = conn.execute("SELECT id, password_hash FROM accounts WHERE username = ?", (username,)).fetchone()
+        if lock and at < lock["locked_until"]:
+            raise LockedOut(lock["locked_until"])
+        # scrypt chạy ngoài giao dịch ghi để không chặn các thao tác ghi khác.
+        valid = check_password_hash(account["password_hash"] if account else _dummy_hash(), password)
         locked_until = None
         with self._connection(write=True) as conn:
             lock = conn.execute("SELECT locked_until FROM login_locks WHERE username = ?", (username,)).fetchone()
@@ -225,8 +274,6 @@ class EmilyStore:
                     raise LockedOut(lock["locked_until"])
                 conn.execute("DELETE FROM login_locks WHERE username = ?", (username,))
                 conn.execute("DELETE FROM login_failures WHERE username = ?", (username,))
-            account = conn.execute("SELECT id, password_hash FROM accounts WHERE username = ?", (username,)).fetchone()
-            valid = check_password_hash(account["password_hash"] if account else _dummy_hash(), password)
             if account and valid:
                 conn.execute("DELETE FROM login_failures WHERE username = ?", (username,))
                 return account["id"]
@@ -247,14 +294,20 @@ class EmilyStore:
     def change_password(self, account_id: int, old: str, new: str) -> bool:
         from werkzeug.security import check_password_hash, generate_password_hash
 
-        with self._connection(write=True) as conn:
+        with self._connection() as conn:
             account = conn.execute("SELECT password_hash FROM accounts WHERE id = ?", (account_id,)).fetchone()
-            if not account or not check_password_hash(account["password_hash"], old):
-                return False
-            _validate_password(new)
-            conn.execute("UPDATE accounts SET password_hash = ? WHERE id = ?",
-                         (generate_password_hash(new, method="scrypt"), account_id))
-            return True
+        if not account or not check_password_hash(account["password_hash"], old):
+            return False
+        _validate_password(new)
+        new_hash = generate_password_hash(new, method="scrypt")
+        with self._connection(write=True) as conn:
+            # Chỉ ghi nếu mật khẩu chưa bị đổi ở yêu cầu khác trong lúc kiểm tra.
+            cursor = conn.execute(
+                """UPDATE accounts SET password_hash = ?, session_version = session_version + 1
+                   WHERE id = ? AND password_hash = ?""",
+                (new_hash, account_id, account["password_hash"]),
+            )
+            return cursor.rowcount == 1
 
     @staticmethod
     def _ensure_device(conn, device_id: str) -> None:
@@ -302,11 +355,36 @@ class EmilyStore:
         )
         return cursor.lastrowid
 
-    def add_message(self, conversation_id: int, question: str, answer: str, sources: list, *, now=None) -> int:
+    def add_message(self, conversation_id: int, question: str, answer: str, sources: list, *, now=None,
+                    reservation=None) -> int:
         with self._connection(write=True) as conn:
             if not conn.execute("SELECT 1 FROM conversations WHERE id = ? AND source = 'web'", (conversation_id,)).fetchone():
                 raise ValueError("Không tìm thấy cuộc trò chuyện web.")
+            if reservation is not None:
+                conn.execute("DELETE FROM question_reservations WHERE id = ?", (reservation,))
             return self._append_message(conn, conversation_id, question, answer, sources, _epoch(now))
+
+    def reserve_question(self, account_id: int, now=None) -> int | None:
+        """Giữ một lượt hỏi trong hạn mức ngày; None khi đã đủ. Đếm và giữ chỗ trong cùng giao dịch ghi."""
+        at = _epoch(now)
+        day = datetime.fromtimestamp(at, _VN).date()
+        with self._connection(write=True) as conn:
+            conn.execute("DELETE FROM question_reservations WHERE at < ?", (at - RESERVATION_SECONDS,))
+            used = conn.execute(
+                """SELECT COUNT(*) FROM messages m JOIN conversations c ON c.id = m.conversation_id
+                   WHERE c.source = 'web' AND c.account_id = ? AND m.created_at >= ? AND m.created_at < ?""",
+                (account_id, _day_start(day), _day_start(day + timedelta(days=1))),
+            ).fetchone()[0]
+            held = conn.execute("SELECT COUNT(*) FROM question_reservations WHERE account_id = ?",
+                                (account_id,)).fetchone()[0]
+            if used + held >= DAILY_QUESTIONS:
+                return None
+            return conn.execute("INSERT INTO question_reservations(account_id, at) VALUES (?, ?)",
+                                (account_id, at)).lastrowid
+
+    def release_question(self, reservation: int) -> None:
+        with self._connection(write=True) as conn:
+            conn.execute("DELETE FROM question_reservations WHERE id = ?", (reservation,))
 
     def list_conversations(self, account_id: int, query='', source=None, day_from=None, day_to=None) -> list[dict]:
         if source not in (None, "web", "robot"):

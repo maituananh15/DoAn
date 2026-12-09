@@ -6,15 +6,21 @@ import time
 from flask import Blueprint, current_app, redirect, render_template, request, session
 
 from .security import csrf_token, current_account, login_required, safe_next
-from .store import LockedOut
+from .store import LockedOut, TooManyRegistrations
 
 
 auth = Blueprint("auth", __name__)
 
 
+def _client():
+    # Web chỉ nghe 127.0.0.1 sau Cloudflare Tunnel: địa chỉ thật của người dùng nằm ở CF-Connecting-IP.
+    return request.headers.get("CF-Connecting-IP") or request.remote_addr or "khong-ro"
+
+
 def _start_session(account_id):
     session.clear()
     session["account_id"] = account_id
+    session["session_version"] = current_app.extensions["emily_store"].get_account(account_id)["session_version"]
     session.permanent = True
     csrf_token()
 
@@ -56,8 +62,9 @@ def register():
             error = "Hai mật khẩu không khớp."
         else:
             try:
-                account_id = current_app.extensions["emily_store"].create_account(username, display_name, password)
-            except ValueError as exc:
+                account_id = current_app.extensions["emily_store"].create_account(
+                    username, display_name, password, client=_client())
+            except (ValueError, TooManyRegistrations) as exc:
                 error = str(exc)
             else:
                 _start_session(account_id)
