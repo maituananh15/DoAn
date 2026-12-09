@@ -187,6 +187,19 @@ class SpokenFormTests(unittest.TestCase):
         self.assertEqual(self.say('Theo điểm g Mục [BẢNG SỐ LIỆU] Quyết định 595'),
                          'Theo điểm g Mục Quyết định năm trăm chín mươi lăm')
 
+    def test_bracketed_document_name_is_kept_and_read(self):
+        self.assertEqual(self.say('Cần nộp [GIẤY KHAI SINH] để hoàn tất hồ sơ.'),
+                         'Cần nộp giấy khai sinh để hoàn tất hồ sơ.')
+        self.assertEqual(self.say('Không làm [KHÔNG LIÊN QUAN] nữa.'), 'Không làm nữa.')
+        self.assertEqual(self.say('[NGỮ CẢNH] Người lao động'), 'Người lao động')
+
+    def test_decimal_point_before_percent_or_scale_is_read(self):
+        self.assertEqual(self.say('Người lao động bị trừ 10.5%.'), 'Người lao động bị trừ mười phẩy năm phần trăm.')
+        self.assertEqual(self.say('đóng 10,5 % tiền lương'), 'đóng mười phẩy năm phần trăm tiền lương')
+        self.assertEqual(self.say('mức 5.5 triệu đồng'), 'mức năm phẩy năm triệu đồng')
+        self.assertEqual(self.say('5.000.000 đồng'), 'năm triệu đồng')
+        self.assertEqual(self.say('Theo khoản 5.2 Điều 23'), 'Theo khoản năm chấm hai, Điều hai mươi ba')
+
     def test_document_number_written_with_hyphens_reads_like_slashes(self):
         self.assertEqual(self.say('Nghị định 188-2025-NĐ-CP.'),
                          'Nghị định số một trăm tám mươi tám năm hai nghìn không trăm hai mươi lăm.')

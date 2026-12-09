@@ -266,28 +266,41 @@ class Conversation:
         self._gap_since = None
         self._ai_job = job = self._new_job()
         self._ai_future = self._submit(self._executor, 'answer', job, self._answer, pcm, job,
-                                       self._unclear >= 1)
+                                       self._unclear >= 1, self._thinking_since)
 
-    def _answer(self, pcm, job, give_up=False):
-        transcript = self.ai.transcribe(pcm)
-        text = transcript.get('text', '').strip()
-        if transcript.get('needs_repeat') or not text:
-            if give_up:
-                return ('not_heard', self.ai.tts(NOT_HEARD), None)
-            return ('repeat', self.ai.tts(REPEAT), None)
-        reply = self.ai.chat(text)
-        chunks = reply.get('chunks') or [reply['answer']]
-        record = {'question': reply.get('question', text),
-                  'answer': reply['answer'], 'sources': reply.get('sources', [])}
-        # Phát dần: đọc xong đoạn nào gửi đoạn đó, đoạn sau tạo trong lúc robot đang nói.
-        # Mỗi đoạn là một lần phát; firmware giới hạn 60 giây cho mỗi lần.
-        for chunk in chunks[:-1]:
+    def _answer(self, pcm, job, give_up=False, since=None):
+        # Đến đoạn đầu tiên, mọi lần gọi HTTP chỉ chờ trong phần còn lại của AI_TIMEOUT_S; tác vụ đã bị
+        # hủy (hết giờ, người dùng ngắt) dừng ngay sau bước đang chạy để nhả worker cho câu kế tiếp.
+        budget = AI_TIMEOUT_S - (self.clock() - since) if since is not None else AI_TIMEOUT_S
+        with self.ai.until(max(0.0, budget)):
+            transcript = self.ai.transcribe(pcm)
             if job != self._ai_job:
                 return None
-            self._results.put(('part', job, ('more', self.ai.tts(chunk)[:MAX_SAY_BYTES], record),
+            text = transcript.get('text', '').strip()
+            if transcript.get('needs_repeat') or not text:
+                if give_up:
+                    return ('not_heard', self.ai.tts(NOT_HEARD), None)
+                return ('repeat', self.ai.tts(REPEAT), None)
+            reply = self.ai.chat(text)
+            if job != self._ai_job:
+                return None
+            chunks = reply.get('chunks') or [reply['answer']]
+            record = {'question': reply.get('question', text),
+                      'answer': reply['answer'], 'sources': reply.get('sources', [])}
+            first = self.ai.tts(chunks[0])[:MAX_SAY_BYTES]
+        if len(chunks) == 1:
+            return ('answer', first, record)
+        # Phát dần: đọc xong đoạn nào gửi đoạn đó, đoạn sau tạo trong lúc robot đang nói.
+        # Mỗi đoạn là một lần phát; firmware giới hạn 60 giây cho mỗi lần.
+        self._results.put(('part', job, ('more', first, record), None, self.clock()))
+        for chunk in chunks[1:-1]:
+            if job != self._ai_job:
+                return None
+            self._results.put(('part', job, ('more', self.ai.tts(chunk)[:MAX_SAY_BYTES], None),
                                None, self.clock()))
-            record = None
-        return ('answer', self.ai.tts(chunks[-1])[:MAX_SAY_BYTES], record)
+        if job != self._ai_job:
+            return None
+        return ('answer', self.ai.tts(chunks[-1])[:MAX_SAY_BYTES], None)
 
     def _deliver_answer(self):
         after, pcm, record = self._parts.popleft()

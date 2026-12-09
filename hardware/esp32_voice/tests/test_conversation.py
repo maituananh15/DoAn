@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import struct
 import sys
 import threading
@@ -93,6 +94,7 @@ class AI:
                       'chunks': ['Phan mot.', 'Phan hai.'],
                       'sources': [{'id': 'luat-1'}]}
         self.errors = {}
+        self.budgets = []
 
     def fail(self, operation):
         if operation in self.errors:
@@ -107,6 +109,11 @@ class AI:
         self.transcribed.append(data)
         self.fail('transcribe')
         return self.transcript
+
+    @contextmanager
+    def until(self, seconds):
+        self.budgets.append(seconds)
+        yield
 
     def chat(self, text):
         self.chats.append(text)
@@ -347,6 +354,20 @@ class ConversationTests(unittest.TestCase):
         self.executor.finish()
         self.assertEqual(self.tick(), [])
         self.assertEqual(len(self.history), 1)
+
+    def test_stale_job_stops_before_chat_and_tts(self):
+        # Hết giờ thì tác vụ cũ thôi gọi chat/TTS, nhả worker cho câu hỏi kế tiếp.
+        self.slow_question()
+        self.done(self.say(self.tick(AI_TIMEOUT_S), spoken(TIMEOUT)))
+        chats, tts = list(self.ai.chats), list(self.ai.tts_texts)
+        self.executor.finish()
+        self.assertEqual(self.ai.chats, chats)
+        self.assertEqual(self.ai.tts_texts, tts)
+
+    def test_answer_runs_within_robot_deadline(self):
+        self.slow_question()
+        self.executor.finish()
+        self.assertEqual(self.ai.budgets, [AI_TIMEOUT_S])
 
     def test_answer_completed_before_deadline_survives_delayed_tick(self):
         self.slow_question()

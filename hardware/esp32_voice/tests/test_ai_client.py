@@ -240,6 +240,30 @@ class AIClientTransportTests(unittest.TestCase):
                     self.assertEqual(sent.kwargs['json'], {'text': args[0]})
         self.assertEqual(session.request.call_count, len(cases))
 
+    def test_deadline_caps_read_timeout(self):
+        from ai_client import AIClient
+        session = Mock(spec=requests.Session)
+        now = [100.0]
+        client = AIClient(session=session, clock=lambda: now[0])
+        session.request.return_value = self.response(200, b'{"answer": "Tra loi."}')
+        with client.until(40):
+            now[0] = 125.0
+            client.chat('Hoi')
+        self.assertEqual(session.request.call_args.kwargs['timeout'], (5, 15.0))
+        client.chat('Hoi')
+        self.assertEqual(session.request.call_args.kwargs['timeout'], (5, 160))
+
+    def test_expired_deadline_skips_the_request(self):
+        from ai_client import AIClient, AIUnavailable
+        session = Mock(spec=requests.Session)
+        now = [100.0]
+        client = AIClient(session=session, clock=lambda: now[0])
+        with client.until(40):
+            now[0] = 141.0
+            with self.assertRaises(AIUnavailable):
+                client.chat('Hoi')
+        session.request.assert_not_called()
+
     def test_transport_errors_and_non_json_errors(self):
         from ai_client import AIClient, AIUnavailable
         session = Mock(spec=requests.Session)

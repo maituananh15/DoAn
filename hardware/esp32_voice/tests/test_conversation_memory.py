@@ -52,3 +52,25 @@ class ConversationMemoryTests(unittest.TestCase):
         self.assertEqual(memory.get('robot-a'), [('hỏi', 'đáp')])
         self.now = 31 * 60
         self.assertEqual(memory.get('robot-a'), [])
+
+
+class GlobalPruneTests(unittest.TestCase):
+    def test_expired_sessions_are_dropped_when_others_are_used(self):
+        now = [0.0]
+        memory = ConversationMemory(window_s=1800, clock=lambda: now[0])
+        for index in range(100):
+            memory.add(f'cu-{index}', 'Hỏi', 'Đáp')
+        now[0] = 1801.0
+        memory.add('moi', 'Hỏi', 'Đáp')
+        self.assertEqual(memory.session_count(), 1)
+
+    def test_live_sessions_survive_the_sweep(self):
+        now = [0.0]
+        memory = ConversationMemory(window_s=1800, clock=lambda: now[0])
+        memory.add('cu', 'Hỏi', 'Đáp')
+        now[0] = 1000.0
+        memory.add('con-song', 'Hỏi', 'Đáp')
+        now[0] = 1801.0
+        memory.get('khac')
+        self.assertEqual(memory.session_count(), 1)
+        self.assertEqual(memory.get('con-song'), [('Hỏi', 'Đáp')])
