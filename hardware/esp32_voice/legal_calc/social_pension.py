@@ -49,7 +49,7 @@ def _calculate(data, ctx):
     if filing == "transferred":
         ctx.param("social_transition")
     ctx.step("Đối chiếu tuổi, nhóm hộ, thu nhập bảo hiểm và tình trạng đề nghị.",
-             (age, pension, filing), True, "social_age", "social_grant")
+             (age, pension, filing), "eligible", "social_age", "social_grant", value_key="personal_eligibility")
     if mode == "eligibility":
         return
     ctx.value("national_amount", national, "đồng/tháng", kind="statutory")
@@ -73,7 +73,7 @@ def _calculate(data, ctx):
     amount = max(other, social)
     ctx.value("selected_scheme", "social_allowance" if other > social else "social_pension", "chế độ")
     ctx.value("monthly_amount", amount, "đồng/tháng")
-    ctx.step("Chọn chế độ có mức cao hơn.", (other, social), amount, "social_grant")
+    ctx.step("Chọn chế độ có mức cao hơn.", (other, social), amount, "social_grant", value_key="monthly_amount")
 
 
 def calculate(data: SocialPensionInput, policy=POLICY):

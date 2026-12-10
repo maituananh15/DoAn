@@ -43,7 +43,7 @@ def _voluntary_payment(data, ctx, months):
     ctx.value("state_support", support, "đồng")
     ctx.value("payment", gross - support - local, "đồng")
     ctx.step("Mỗi tháng còn thiếu được tính lãi gộp đến kỳ đóng.",
-             (months, income, p[interest]), gross, "buyback_compound", interest, "voluntary_rate")
+             (months, income, p[interest]), gross, "buyback_compound", interest, "voluntary_rate", value_key="gross_payment")
 
 
 def _compulsory_payment_month(data):
@@ -68,7 +68,7 @@ def _calculate(data, ctx):
     months = max(0, target - bb - tn)
     ctx.value("missing_months", months, "tháng")
     ctx.step(f"Đã đóng {bb + tn} tháng, còn thiếu {months} tháng.", (target, bb, tn), months,
-             key, "round_months")
+             key, "round_months", value_key="missing_months")
     if not months or mode == "shortfall":
         return
     route = data.buyback_route
@@ -86,14 +86,14 @@ def _calculate(data, ctx):
         count = target - bb
         ctx.value("method", "compulsory", "phương thức")
         ctx.value("buyback_months", count, "tháng")
-        ctx.step("Có thể đóng một lần vào quỹ hưu trí và tử tuất.", (bb, target), count, "buyback_bb")
+        ctx.step("Có thể đóng một lần vào quỹ hưu trí và tử tuất.", (bb, target), count, "buyback_bb", value_key="buyback_months")
         if mode == "amount":
             last = number("last_pension_contribution", data.last_pension_contribution,
                           "Trước khi nghỉ, hai bên đóng tổng bao nhiêu đồng mỗi tháng vào quỹ hưu trí và tử tuất?",
                           minimum=1)
             ctx.value("payment", count * last, "đồng")
             ctx.step(f"Số tiền đóng một lần là {spoken(count * last)} đồng.", (count, last),
-                     count * last, "buyback_bb")
+                     count * last, "buyback_bb", value_key="payment")
         return
     if route == "compulsory":
         ineligible("Hồ sơ chưa đáp ứng điều kiện đóng một lần theo diện bắt buộc.")

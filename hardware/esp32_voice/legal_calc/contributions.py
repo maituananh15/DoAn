@@ -135,7 +135,7 @@ def _payroll(data, ctx):
             if data.mode == "rate":
                 ctx.value(party + "_" + fund + "_rate", rate, "%", party=party)
                 ctx.step(f"{subject} đóng {spoken(rate)} phần trăm cho {names[fund]}.",
-                         (party, fund), rate, key)
+                         (party, fund), rate, key, value_key=party + '_' + fund + '_rate')
                 continue
             amount = percent(base, rate)
             rows.append((rate, base, amount, key))
@@ -144,13 +144,13 @@ def _payroll(data, ctx):
                 for name, share in ctx.param(key).items():
                     ctx.value(party + "_" + name, percent(base, share), "đồng/tháng", party=party)
             ctx.step(f"{subject} đóng {spoken(amount)} đồng cho {names[fund]}.",
-                     (base, rate), amount, key)
+                     (base, rate), amount, key, value_key=party + '_' + fund)
         if data.mode == "rate" or len(rows) != len(payable):
             continue
         total = sum(row[2] for row in rows)
         ctx.value(party + "_total", total, "đồng/tháng", party=party)
         ctx.step(f"Tổng phần {subject.lower()} là {spoken(total)} đồng một tháng.",
-                 [row[2] for row in rows], total, *(row[3] for row in rows))
+                 [row[2] for row in rows], total, *(row[3] for row in rows), value_key=party + '_total')
         if rows and len({row[1] for row in rows}) == 1:
             ctx.value(party + "_rate", sum(row[0] for row in rows), "%", party=party)
     if reasons:
@@ -162,7 +162,7 @@ def _payroll(data, ctx):
 def _voluntary(data, ctx):
     rate = ctx.param("voluntary_rate")
     ctx.value("voluntary_rate", rate, "%")
-    ctx.step(f"Mức đóng bằng {spoken(rate)} phần trăm thu nhập đã chọn.", (), rate, "voluntary_rate")
+    ctx.step(f"Mức đóng bằng {spoken(rate)} phần trăm thu nhập đã chọn.", (), rate, "voluntary_rate", value_key="voluntary_rate")
     if data.support_classes and data.mode != "gross":
         share = support_rate(ctx, data.support_classes)
         if data.used_support_months is not None:
@@ -173,7 +173,7 @@ def _voluntary(data, ctx):
         ctx.value("support_rate", share, "% mức đóng theo chuẩn nghèo",
                   kind="conditional" if data.used_support_months is None else "actual")
         ctx.step(f"Tỷ lệ hỗ trợ trên mức đóng theo chuẩn nghèo là {share} phần trăm.",
-                 (data.support_classes, data.used_support_months), share, "voluntary_support")
+                 (data.support_classes, data.used_support_months), share, "voluntary_support", value_key="support_rate")
     if data.mode == "rate":
         return
     required = []
@@ -182,7 +182,7 @@ def _voluntary(data, ctx):
     income, poverty, p = income_basis(ctx, data.chosen_income, required)
     gross = percent(income, rate)
     ctx.value("gross_premium", gross, "đồng/tháng")
-    ctx.step(f"Mức đóng trước hỗ trợ là {spoken(gross)} đồng.", (income, rate), gross, "voluntary_rate")
+    ctx.step(f"Mức đóng trước hỗ trợ là {spoken(gross)} đồng.", (income, rate), gross, "voluntary_rate", value_key="gross_premium")
     if data.mode == "amount":
         support = national_support(ctx, poverty, data.support_classes, data.used_support_months, 1)
         local = p.get("local_voluntary_extra", 0)
@@ -191,7 +191,7 @@ def _voluntary(data, ctx):
             ctx.value("local_support", local, "đồng/tháng")
         ctx.value("voluntary_premium", gross - support - local, "đồng/tháng")
         ctx.step("Số tự đóng bằng mức đóng trừ các khoản hỗ trợ.", (gross, support, local),
-                 gross - support - local, "voluntary_support", "voluntary_support_limit")
+                 gross - support - local, "voluntary_support", "voluntary_support_limit", value_key="voluntary_premium")
 
 
 def _household(data, ctx):
@@ -210,7 +210,7 @@ def _household(data, ctx):
         rate = effective_rate(at)
         ctx.value("household_rate", rate, "%")
         ctx.step(f"Mức đóng bằng {spoken(rate)} phần trăm lương cơ sở.",
-                 (rank, joint), rate, "household_health")
+                 (rank, joint), rate, "household_health", value_key="household_rate")
         return
     months = number("months", data.months, "Bạn tính cho bao nhiêu tháng tham gia?", minimum=1)
     if (covered.start.year, covered.start.month) != (covered.end.year, covered.end.month):

@@ -24,8 +24,9 @@ from legal_validity import current_as_of, validity_conditions
 CALC_MODE = os.environ.get('LEGAL_CALC_MODE', 'legacy').strip().lower()
 if CALC_MODE not in ('legacy', 'off', 'on'):
     raise ValueError('LEGAL_CALC_MODE phải là legacy, off hoặc on')
-rag.log.info('LEGAL_CALC_MODE=%s', CALC_MODE)
-if CALC_MODE == 'legacy':
+if CALC_MODE != 'legacy':
+    rag.log.info('LEGAL_CALC_MODE=%s', CALC_MODE)
+if CALC_MODE != 'off':
     generation.SYSTEM_PROMPT = adaptive_prompt.SYSTEM_PROMPT.replace('Astrobot', 'Emily')
     generation.FEW_SHOT_EXAMPLES = adaptive_prompt.FEW_SHOT_EXAMPLES
     generation.COT_SUFFIX = adaptive_prompt.cot_suffix(generation.COT_SUFFIX)
@@ -135,12 +136,16 @@ class AdaptiveHandler(rag.RAGHandler):
             if isinstance(history, list) and all(
                     isinstance(turn, list) and len(turn) == 2 and all(isinstance(part, str) for part in turn)
                     for turn in history):
-                memory.replace(session, [tuple(turn) for turn in history])
+                memory.replace(session, [tuple(turn) for turn in history], answer_hashes=body.get('history_answer_hashes'))
             engine.reset_sources()
             # Bộ chấm gửi bo_qua_kho=true để đo RAG, không đo kho câu trả lời đã duyệt.
             answer = rag.process_web_query(text, session, use_bank=body.get('bo_qua_kho') is not True)
             # Văn bản, Điều, khoản đã đưa vào ngữ cảnh của câu trả lời; câu từ kho đã duyệt hoặc câu xã giao: rỗng.
-            self._send_json({'success': True, 'answer': answer, 'sources': engine.sources(), 'user_id': user_id})
+            payload = {'success': True, 'answer': answer, 'sources': engine.sources(), 'user_id': user_id}
+            choice = getattr(engine, 'calc_choice', None)
+            if choice and choice[0] == 'calculator':
+                payload['exact_amounts'] = True
+            self._send_json(payload)
         except Exception as exc:
             rag.log.exception('Lỗi /api/chat')
             self._send_json({'success': False, 'error': str(exc)}, status=500)

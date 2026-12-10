@@ -25,7 +25,7 @@ def validate_audio(wav, text):
 
 def configure_inference(inference):
     def clearer(*args, **kwargs):
-        text = normalize_speech(kwargs.get('text', '').strip())
+        text = normalize_speech(kwargs.get('text', '').strip(), round_approximate=True)
         if text and not text.endswith(('.', '!', '?', ';', ',', ':')):
             text += '.'
         kwargs.update(text=text, speed=1., repetition_penalty=10., top_k=10, top_p=.5,

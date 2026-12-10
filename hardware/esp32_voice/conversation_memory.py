@@ -1,4 +1,5 @@
 """Thread-safe, short-lived conversation history grouped by session."""
+import hashlib
 import threading
 import time
 from collections import deque
@@ -8,6 +9,7 @@ from dataclasses import dataclass
 @dataclass(eq=False, frozen=True)
 class CalcTurn:
     sources: tuple
+    rule: object = None
 
 
 class ConversationMemory:
@@ -81,9 +83,26 @@ class ConversationMemory:
             self._sweep(now)
             self._prune(session, now)
             turns = self._sessions.get(session, ())
-            token = CalcTurn(turns[-1][4] if turns else ())
+            profile = self._profile(turns)
+            rule = profile if getattr(profile, 'rule_only', False) else None
+            token = CalcTurn(turns[-1][4] if turns else (), rule)
             self._active[session] = (token, now)
-            return token, [row[1:3] for row in turns], self._profile(turns)
+            return token, [row[1:3] for row in turns], None if rule else profile
+
+    def current_calc(self, session, token, prior):
+        with self._lock:
+            now = self.clock()
+            self._prune(session, now)
+            active = self._active.get(session)
+            return bool(active and active[0] is token and now - active[1] <= self.window_s
+                        and self._profile(self._sessions.get(session)) is (token.rule or prior))
+
+    def cancel_calc(self, session, token):
+        """Hủy lượt lỗi, giữ nguyên hồ sơ trước và thời điểm hết hạn."""
+        with self._lock:
+            active = self._active.get(session)
+            if active and active[0] is token:
+                self._active.pop(session)
 
     def finish_calc(self, session, token, question, answer, profile, sources=()):
         with self._lock:
@@ -95,14 +114,14 @@ class ConversationMemory:
             if now - active[1] > self.window_s:
                 return
             self._prune(session, now)
-            if answer:
+            if answer is not None:
                 turns = self._sessions.setdefault(session, deque(maxlen=self.max_turns))
                 turns.append((now, question, answer, profile, tuple(dict(item) for item in sources)))
             elif self._sessions.get(session) and profile is None:
                 turns = self._sessions[session]
                 turns[-1] = (*turns[-1][:3], None, ())
 
-    def replace(self, session: str, turns: list[tuple[str, str]]) -> None:
+    def replace(self, session: str, turns: list[tuple[str, str]], *, answer_hashes=None) -> None:
         """Thay lịch sử của phiên bằng lịch sử do client gửi (web lưu trong cơ sở dữ liệu)."""
         with self._lock:
             now = self.clock()
@@ -111,8 +130,15 @@ class ConversationMemory:
             kept = deque(((now, question, answer, None, ()) for question, answer in turns), maxlen=self.max_turns)
             existing = self._sessions.get(session, ())
             has_calc = session in self._active or any(row[3] is not None for row in existing)
-            if has_calc and kept and [row[1:3] for row in kept] == [row[1:3] for row in existing]:
-                return
+            if has_calc and kept and len(kept) == len(existing):
+                if [r[1:3] for r in kept] == [r[1:3] for r in existing]:
+                    return
+                if isinstance(answer_hashes, list) and len(answer_hashes) == len(turns):
+                    digest = answer_hashes[-len(kept):]
+                    if all(q == row[1] and row[2].startswith(answer)
+                           and hashlib.sha256(row[2].encode()).hexdigest() == signature
+                           for (_, q, answer, _, _), row, signature in zip(kept, existing, digest)):
+                        return
             self._active.pop(session, None)
             if kept:
                 self._sessions[session] = kept

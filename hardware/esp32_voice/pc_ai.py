@@ -139,7 +139,8 @@ class PCAI:
             raise ValueError('AI chưa trả nội dung câu trả lời.')
         if answer.strip().startswith('Xin lỗi, hệ thống đang gặp sự cố khi tạo câu trả lời.'):
             raise BackendError('AI chưa tạo được câu trả lời do lỗi hoặc timeout. Hãy thử lại; đây chưa phải kết quả tư vấn.')
-        return {'answer': answer, 'chunks': speech_chunks(answer), 'sources': data.get('sources', []),
+        chunks = speech_chunks(answer, exact_amounts=data.get('exact_amounts') is True)
+        return {'answer': answer, 'chunks': chunks, 'sources': data.get('sources', []),
                 'question': text}
 
     def wake(self, data):

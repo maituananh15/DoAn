@@ -97,7 +97,7 @@ def _deceased_qualifies(data, ctx, monthly):
                 cost = percent(wage * missing, topup["rate"])
                 ctx.value("topup_amount", cost, "đồng", kind="statutory")
                 ctx.step("Tính tiền đóng một lần cho các tháng còn thiếu.", (missing, wage, topup["rate"]),
-                         cost, "survivor_topup")
+                         cost, "survivor_topup", value_key="topup_amount")
             if flag("shortfall_paid", data.shortfall_paid, "Thân nhân đã đóng tiếp một lần cho số tháng còn thiếu chưa?"):
                 return
             ineligible("Thân nhân chọn không đóng tiếp cho số tháng thiếu. Hồ sơ được xét tuất một lần.")
@@ -268,7 +268,7 @@ def _monthly(data, ctx, eligible):
         ctx.values.extend((Value("start_on", first, "ngày", who, first, "statutory"),
                            Value("monthly_amount", amount, "đồng/tháng", who, first, "actual")))
         ctx.step("Cộng tiền tuất được xét thêm với tổng các suất đã giải quyết.", (who, previous, ref, rate, factor), amount,
-                 "survivor_rates", "survivor_cap", "survivor_reference_start")
+                 "survivor_rates", "survivor_cap", "survivor_reference_start", value_key="monthly_amount", person=who)
 
 
 def _calculate(data, ctx):
@@ -290,7 +290,7 @@ def _calculate(data, ctx):
         factor = ctx.param("funeral_amount")
         amount = ref * factor
         ctx.values.append(Value("funeral_grant", amount, "đồng", recipient, data.death_on, "actual"))
-        ctx.step("Lấy mức tham chiếu tháng mất nhân hệ số mai táng.", (ref, factor), amount, "funeral_amount")
+        ctx.step("Lấy mức tham chiếu tháng mất nhân hệ số mai táng.", (ref, factor), amount, "funeral_amount", value_key="funeral_grant", person=recipient)
         return
     if claim == "lump_sum":
         ctx.param("survivor_lump_gate")
@@ -334,7 +334,7 @@ def _calculate(data, ctx):
     amount = pension * factor
     ctx.values.append(Value("lump_sum", amount, "đồng", data.family_recipient, data.death_on, "actual"))
     ctx.step("Tính hệ số theo tháng hưởng hưu, rồi nhân lương hưu đang hưởng.",
-             (index, factor, pension), amount, "survivor_lump_gate", "survivor_pension_lump")
+             (index, factor, pension), amount, "survivor_lump_gate", "survivor_pension_lump", value_key="lump_sum", person=data.family_recipient)
 
 
 def calculate(data: SurvivorInput, policy=POLICY):

@@ -78,6 +78,7 @@ class Calculation:
         self.sources = []
         self.values = []
         self.steps = []
+        self.resolved_keys = {}
 
     def parameter(self, key, event=None, scope="national"):
         at = DateRange.of(event if event is not None else self.event)
@@ -94,6 +95,7 @@ class Calculation:
                 if versions[0] != versions[1]:
                     ask(self.event_key, "Quy định thay đổi trong khoảng này. Bạn muốn tính cho tháng nào?")
             raise
+        self.resolved_keys.setdefault(key, {})[row.key] = None
         for source in row.sources:
             if source not in self.sources:
                 self.sources.append(source)
@@ -111,8 +113,10 @@ class Calculation:
             kind = "unrounded" if kind == "actual" else kind
         self.values.append(Value(key, amount, unit, self.data.person, self.event, kind, party))
 
-    def step(self, text, operands=(), result=None, *keys):
-        self.steps.append(Step(text, tuple(operands), result, tuple(keys)))
+    def step(self, text, operands=(), result=None, *keys, value_key=None, person=None, citations=()):
+        versions = dict.fromkeys(version for k in keys for version in self.resolved_keys.get(k, (k,)))
+        self.steps.append(Step(text, tuple(operands), result, tuple(versions), value_key,
+                               person or self.data.person, tuple(citations)))
 
     def require_params(self, requests):
         values, gaps, reasons = {}, [], []

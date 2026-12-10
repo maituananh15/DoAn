@@ -88,7 +88,7 @@ def _calculate(data, ctx):
     ctx.value("benefit_year", start.year, "năm")
     ctx.value("max_days", limit, "ngày lịch", kind="maximum")
     days_key = "recovery_sick_days" if after == "sickness" else "recovery_mat_days"
-    ctx.step("Xét số ngày tối đa của đợt dưỡng sức.", (end, start), limit, window_key, days_key)
+    ctx.step("Xét số ngày tối đa của đợt dưỡng sức.", (end, start), limit, window_key, days_key, value_key="max_days")
     if not limit:
         ineligible("Đã dùng hết số ngày dưỡng sức có thể hưởng.")
     if mode == "limit":
@@ -110,7 +110,7 @@ def _calculate(data, ctx):
     amount = percent(ref * days, rate)
     ctx.value("paid_days", days, "ngày lịch")
     ctx.value("amount", amount, "đồng")
-    ctx.step("Nhân mức tham chiếu với tỷ lệ và số ngày lịch thực nghỉ.", (ref, rate, days), amount, pay_key)
+    ctx.step("Nhân mức tham chiếu với tỷ lệ và số ngày lịch thực nghỉ.", (ref, rate, days), amount, pay_key, value_key="amount")
 
 
 def calculate(data: RecoveryInput, policy=POLICY):

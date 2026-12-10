@@ -238,7 +238,8 @@ def _calculate(data, ctx):
     if mode == "group":
         rate = _group_rate(data, ctx, groups, rule, at)
         ctx.value("group_rate", rate, "%")
-        ctx.step("Chọn mức cao nhất trong các nhóm của người khám.", sorted(groups), rate, "health_groups")
+        ctx.step("Chọn mức cao nhất trong các nhóm của người khám.", sorted(groups), rate,
+                 *dict.fromkeys(s.key for s in ctx.sources), value_key="group_rate")
         return
     factor, five_year_route = _route(data, ctx)
     if factor == 0:
@@ -246,10 +247,13 @@ def _calculate(data, ctx):
             number("eligible_cost", data.eligible_cost, "Chi phí trong phạm vi hưởng là bao nhiêu?")
         ctx.value("route_rate", factor, "% mức hưởng")
         ctx.value("effective_rate", 0, "%")
+        route_keys = tuple(dict.fromkeys(s.key for s in ctx.sources if s.key.startswith("health_outpatient")))
+        ctx.step("Quỹ chưa thanh toán ngoại trú tự đi cho bệnh ngoài danh mục ở tuyến này.",
+                 (factor,), 0, *route_keys, value_key="effective_rate")
         if mode == "amount":
             ctx.value("fund_payment", 0, "đồng")
-        ctx.step("Quỹ chưa thanh toán ngoại trú tự đi cho bệnh ngoài danh mục ở tuyến này.",
-                 (factor,), 0, *dict.fromkeys(s.key for s in ctx.sources))
+            ctx.step("Số tiền quỹ thanh toán bằng không do hệ số tuyến của lượt khám bằng không.",
+                     (factor,), 0, *route_keys, value_key="fund_payment")
         return
     rate, remaining = _benefit_rate(data, ctx, groups, rule, five_year_route, at)
     effective = percent(rate, factor)
@@ -263,16 +267,16 @@ def _calculate(data, ctx):
             rate = payment * 100 / routed_cost
             effective = payment * 100 / cost
             ctx.step("Giới hạn phần cùng chi trả ngay trong lượt khám theo số còn thiếu đến ngưỡng.",
-                     (routed_cost, remaining), payment, "health_long")
+                     (routed_cost, remaining), payment, "health_long", value_key="fund_payment")
     ctx.value("benefit_rate", rate, "%")
     ctx.value("route_rate", factor, "% mức hưởng")
     ctx.value("effective_rate", effective, "%")
     rule_keys = tuple(dict.fromkeys(s.key for s in ctx.sources))
     ctx.step("Xác định tỷ lệ thanh toán của cả lượt khám theo mức hưởng và hệ số tuyến.",
-             (rate, factor), effective, *rule_keys)
+             (rate, factor), effective, *rule_keys, value_key="effective_rate")
     if mode == "amount":
         ctx.value("fund_payment", payment, "đồng")
-        ctx.step("Tính phần quỹ thanh toán trên chi phí trong phạm vi.", (cost, effective), payment, *rule_keys)
+        ctx.step("Tính phần quỹ thanh toán trên chi phí trong phạm vi.", (cost, effective), payment, *rule_keys, value_key="fund_payment")
 
 
 def calculate(data: HealthCoverageInput, policy=POLICY):

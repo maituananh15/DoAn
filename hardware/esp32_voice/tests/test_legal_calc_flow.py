@@ -50,7 +50,7 @@ class CalcFlowTests(unittest.TestCase):
         self.assertIn('điều kiện lao động bình thường', context)
         sources = self.engine.sources()
         self.assertTrue(any('/' in s['van_ban'] and s['dieu'] and s['khoan'] for s in sources))
-        self.assertIn('source-a', [s['van_ban'] for s in sources])
+        self.assertFalse({'source-a', 'source-b'} & {s['van_ban'] for s in sources})
 
     def test_generator_may_rephrase_a_verified_step_but_cannot_change_the_age(self):
         for wording, accepted in [('Lao động nữ đủ tuổi ở ngưỡng 57 tuổi.', True),
@@ -90,7 +90,8 @@ class CalcFlowTests(unittest.TestCase):
 
     def test_out_of_scope_turn_without_hits_clears_pending_profile(self):
         self.llm.reply = extraction(YEAR)
-        self.ask('Tuổi nghỉ hưu năm 2026?', 'a')
+        self.gen.tokens = ['Chưa đủ thông tin để xác định tuổi của bạn.']
+        self.ask('Tính tuổi nghỉ hưu của tôi năm 2026.', 'a')
         self.assertTrue(self.memory.calc_pending('a'))
         self.engine.retriever = FakeRetriever(0)
         self.llm.reply = extraction(op='none')
@@ -99,22 +100,25 @@ class CalcFlowTests(unittest.TestCase):
 
     def test_follow_up_keeps_raw_evidence_and_one_question(self):
         self.llm.reply = extraction(YEAR)
-        first = 'Tuổi nghỉ hưu năm 2026?'
+        first = 'Tính tuổi nghỉ hưu của tôi năm 2026.'
+        self.gen.tokens = ['Chưa đủ thông tin để xác định tuổi của bạn.']
         answer = self.ask(first, 'a')
         self.assertEqual(answer.count('?'), 1)
         self.assertIn('nam hay nữ', answer)
-        self.assertEqual(len(self.gen.calls), 0)
+        self.assertEqual(len(self.gen.calls), 1)
         self.memory.replace('a', [(first, answer)])
         self.llm.reply = extraction(SEX)
         self.assertIn('57 tuổi', self.ask('Tôi là nữ', 'a'))
         self.assertEqual(len(self.llm.calls), 2)
-        self.assertEqual(len(self.gen.calls), 1)
+        self.assertEqual(len(self.gen.calls), 2)
         self.assertIn('ho_so_dang_hoi', json.loads(self.llm.calls[-1]['contents']))
 
     def test_other_sessions_replaced_history_and_expired_facts(self):
         self.llm.reply = extraction(YEAR)
+        self.gen.tokens = ['Cần thêm thông tin.']
         for session in ('a', 'b', 'c'):
-            self.ask('Tuổi nghỉ hưu năm 2026?', session)
+            self.ask('Tính tuổi nghỉ hưu của tôi năm 2026.', session)
+            self.assertTrue(self.memory.calc_pending(session))
         self.memory.replace('a', [])
         self.llm.reply = extraction(SEX)
         for session in ('a', 'new'):
@@ -139,8 +143,9 @@ class CalcFlowTests(unittest.TestCase):
         queries = self.engine.last_plan.queries
         self.assertIn('56 tuổi', queries[0])
         self.assertIn('16 năm', queries[0])
-        self.assertIn('Điều kiện hưởng lương hưu', queries)
-        self.assertLessEqual(len(queries), 3)
+        self.engine.calc_mode = 'legacy'
+        self.ask(question, 'legacy')
+        self.assertEqual(queries, self.engine.last_plan.queries)
         self.assertEqual(len(self.llm.calls), 1)
 
     def test_lump_sum_rejects_unknown_reason_before_opening_a_dossier(self):
@@ -170,15 +175,20 @@ class CalcFlowTests(unittest.TestCase):
         self.memory.finish_calc('a', token, 'trễ', 'đáp trễ', None)
         self.assertEqual(self.memory.get('a'), [])
 
-    def test_none_or_broken_extraction_uses_plain_rag(self):
+    def test_none_or_broken_extraction_uses_same_context_as_legacy(self):
         self.gen.tokens = ['Văn bản trả lời câu hỏi.']
-        for reply in (TimeoutError(), extraction(op='none')):
-            with self.subTest(reply=reply), patch.object(self.engine, '_fact_slots', side_effect=AssertionError):
+        self.engine.calc_mode = 'legacy'
+        legacy = self.ask(QUESTION, 'legacy')
+        context = self.gen.calls[-1][0].context_string
+        self.assertIn('57 tuổi', context)
+        self.engine.calc_mode = 'on'
+        for reply in (TimeoutError(), '{', extraction(op='none')):
+            with self.subTest(reply=reply):
                 self.llm.reply = reply
-                self.assertEqual(self.ask(QUESTION, str(reply)), self.gen.tokens[0])
-                self.assertEqual(self.gen.calls[-1][0].context_string, 'văn bản tìm được')
+                self.assertEqual(self.ask(QUESTION, str(reply)), legacy)
+                self.assertEqual(self.gen.calls[-1][0].context_string, context)
 
-    def test_retry_reuses_extraction_and_its_queries(self):
+    def test_retry_does_not_repeat_extraction(self):
         self.llm.reply = extraction(op='none')
         self.gen.tokens = [REFUSAL_TEXT]
         self.engine.post.process = Mock(wraps=self.engine.post.process)
@@ -216,9 +226,10 @@ class CalcFlowTests(unittest.TestCase):
         from answer_bank import Hit
         self.llm.reply = extraction(op='none')
         bank = Mock()
-        bank.lookup.side_effect = [None, Hit('kho1', 'Câu đã duyệt.', .98)]
+        bank.lookup.return_value = Hit('kho1', 'Câu đã duyệt.', .98)
         ask = wrap_answerer(self.engine.answer, bank=bank, memory=self.memory)
-        self.assertEqual(ask('Lấy mẫu tờ khai ở đâu?', 'a'), 'Câu đã duyệt.')
+        self.assertEqual(ask(QUESTION, 'a'), 'Câu đã duyệt.')
+        bank.lookup.assert_called_once()
         self.assertEqual(len(self.llm.calls), 1)
         self.assertEqual(self.gen.calls, [])
 
@@ -334,6 +345,7 @@ class CalcFlowTests(unittest.TestCase):
         self.assertEqual(len(self.llm.calls), 2)
 
     def test_eligibility_clarification_gives_anchored_age_threshold(self):
+        self.gen.tokens = ['Cần thêm dữ kiện.']
         self.llm.reply = extraction(('sex', 'male', 'nam'), ('as_of', '2026', 'năm 2026'),
                                     ('birth', '1965', '61 tuổi năm 2026'), ('mode', 'eligibility', 'nghỉ hưu được chưa'))
         answer = self.ask('Tôi nam 61 tuổi năm 2026 đã nghỉ hưu được chưa?', 'a')
@@ -342,7 +354,7 @@ class CalcFlowTests(unittest.TestCase):
         self.assertIn('sinh', answer)
         self.assertEqual(answer.count('?'), 1)
         self.assertTrue(self.engine.sources())
-        self.assertEqual(len(self.gen.calls), 0)
+        self.assertEqual(len(self.gen.calls), 1)
 
     def test_age_at_an_unspecified_day_in_the_year_also_explains_the_threshold(self):
         self.llm.reply = extraction(('sex', 'male', 'nam'), ('age_months', 732, '61 tuổi'),
@@ -353,13 +365,14 @@ class CalcFlowTests(unittest.TestCase):
         self.assertEqual(answer.count('?'), 1)
         self.assertRegex(answer, r'^Theo .*Điều 4 .*135/2020/NĐ-CP')
 
-    def test_failed_extraction_uses_local_follow_up_with_no_second_llm_rewrite(self):
+    def test_failed_extraction_uses_same_follow_up_rewrite_as_legacy(self):
         self.memory.add('a', 'Mức hưởng BHYT khi cấp cứu?', 'Câu trước.')
         self.llm.reply = TimeoutError()
         self.gen.tokens = ['Theo văn bản, được hưởng theo thẻ.']
         with patch('adaptive_rag.rewrite', wraps=__import__('query_rewriter').rewrite) as rewrite:
             self.ask('Còn nếu khám ở nơi khác thì sao?', 'a')
-        self.assertTrue(all(call.args[2] is None for call in rewrite.call_args_list))
+        rewrite.assert_called_once()
+        self.assertIs(rewrite.call_args.args[2], self.llm)
         self.assertIn('cấp cứu', self.gen.calls[-1][0].query)
 
     def test_follow_up_generation_keeps_the_question_the_rewrite_omitted(self):
@@ -408,8 +421,9 @@ class CalcFlowTests(unittest.TestCase):
         self.llm.reply = extraction(('total_months', 204, 'đóng 17 năm'), ('sex', 'male', 'nam'), op='pension')
         self.llm.reply['muc_tieu'] = 'rate'
         self.assertIn('42%', self.ask('Lao động nam đóng 17 năm thì lương hưu bao nhiêu phần trăm?', 'a'))
-        _, _, profile = self.memory.begin_calc('a')
-        self.assertNotIn('regime', profile.du_kien)
+        token, _, profile = self.memory.begin_calc('a')
+        self.assertIsNone(profile)
+        self.assertNotIn('regime', token.rule.du_kien)
 
     def test_unknown_sex_gives_two_conditional_rates_without_saving_either_sex(self):
         self.llm.reply = extraction(('total_months', 240, 'đóng BHXH 20 năm'), op='pension')
@@ -509,8 +523,8 @@ class CalcFlowTests(unittest.TestCase):
 
     def test_stream_prompt_off_has_no_legacy_override(self):
         from complete_stream import CompleteModels
-        for mode in ('off', 'on'):
-            self.assertNotIn('tính sẵn', CompleteModels(Mock(), mode).voice_rule.lower())
+        self.assertNotIn('tính sẵn', CompleteModels(Mock(), 'off').voice_rule.lower())
+        self.assertEqual(CompleteModels(Mock(), 'on').voice_rule, CompleteModels(Mock(), 'legacy').voice_rule)
 
     def test_multiple_maternity_benefits_keep_their_own_legal_basis_in_speech(self):
         from tests.test_legal_calc_extract import COMPLETE_CASES
@@ -531,10 +545,10 @@ class CalcFlowTests(unittest.TestCase):
         self.assertIn('thời gian nghỉ tối đa', answer.lower())
         self.assertNotIn('năm xét hưởng', answer.lower())
 
-    def test_plain_prompts_have_no_legacy_fact_instruction(self):
+    def test_only_off_uses_plain_prompts(self):
         from adaptive_prompt import prompts_for_mode
-        for mode in ('on', 'off'):
-            system, examples, suffix = prompts_for_mode(mode, 'Kiểm tra.')
-            text = ' '.join([system, suffix] + [row['content'] for row in examples]).lower()
-            self.assertNotIn('tính sẵn', text)
-            self.assertIn('số hiệu', text)
+        self.assertEqual(prompts_for_mode('on', 'Kiểm tra.'), prompts_for_mode('legacy', 'Kiểm tra.'))
+        system, examples, suffix = prompts_for_mode('off', 'Kiểm tra.')
+        text = ' '.join([system, suffix] + [row['content'] for row in examples]).lower()
+        self.assertNotIn('tính sẵn', text)
+        self.assertIn('số hiệu', text)

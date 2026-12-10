@@ -55,7 +55,7 @@ def _rate(ctx, sex, scheme, months):
         rate = min(p["cap"], p["base"] + (years - p["years"]) * p["step"])
     ctx.step(f"{months} tháng đóng được tính thành {spoken(years)} năm để xác định mức hưởng.",
              (months,), years, "round_months")
-    ctx.step(f"Tỷ lệ trước khi xét nghỉ sớm là {spoken(rate)} phần trăm.", (years,), rate, key)
+    ctx.step(f"Tỷ lệ trước khi xét nghỉ sớm là {spoken(rate)} phần trăm.", (years,), rate, key, value_key="rate")
     return rate
 
 
@@ -164,7 +164,7 @@ def _floor(data, ctx, bb, amount):
     minimum = rule["minimum"] * ctx.reference()
     if amount < minimum:
         ctx.step(f"Hồ sơ được nâng lên mức sàn {spoken(minimum)} đồng.", (amount, minimum), minimum,
-                 "retirement_floor_law", key, "reference_link", "base_2026")
+                 "retirement_floor_law", key, "reference_link", "base_2026", value_key="pension")
     return max(amount, minimum)
 
 
@@ -186,7 +186,7 @@ def _adjust(data, ctx):
                   minimum=1)
     amount = june + percent(june, p["increase"])
     ctx.step(f"Sau điều chỉnh, mức tháng là {spoken(amount)} đồng.", (june, p["increase"]), amount,
-             "adjust_existing_pension")
+             "adjust_existing_pension", value_key="adjusted_pension")
     gate = ctx.param("adjust_pre1995_gate")
     before = date.fromisoformat(gate["before"])
     top_up = data.adjustment_group in gate["groups"] and amount < gate["limit"]
@@ -202,7 +202,7 @@ def _adjust(data, ctx):
         previous = amount
         amount = amount + extra["extra"] if amount <= extra["threshold"] else extra["target"]
         ctx.step(f"Sau phần tăng thêm, mỗi tháng được {spoken(amount)} đồng.", (previous,), amount,
-                 "adjust_pre1995_gate", "adjust_pre1995_extra")
+                 "adjust_pre1995_gate", "adjust_pre1995_extra", value_key="adjusted_pension")
     ctx.value("adjusted_pension", amount, "đồng/tháng")
 
 
@@ -263,13 +263,13 @@ def _calculate(data, ctx):
         if total >= minimum:
             rate = _rate(ctx, sex, scheme, total)
             ctx.value("preserved_rate", rate, "%", kind="projection")
-            ctx.step(f"Nếu bảo lưu, tỷ lệ là {spoken(rate)} phần trăm.", (total,), rate, minimum_key)
+            ctx.step(f"Nếu bảo lưu, tỷ lệ là {spoken(rate)} phần trăm.", (total,), rate, minimum_key, value_key="preserved_rate")
         if total + additional < minimum:
             ineligible("Đến mốc dự kiến vẫn chưa đủ số tháng đóng để hưởng hưu.")
         rate = _rate(ctx, sex, scheme, total + additional)
         ctx.value("projected_rate", rate, "%", kind="projection")
         ctx.step(f"Với thời gian đóng dự kiến, tỷ lệ là {spoken(rate)} phần trăm.",
-                 (total, additional), rate, minimum_key)
+                 (total, additional), rate, minimum_key, value_key="projected_rate")
         return
     if mode == "amount":
         if not flag("stopped", data.stopped, "Bạn đã nghỉ việc hoặc dừng đóng để nhận lương hưu chưa?"):
@@ -300,7 +300,7 @@ def _calculate(data, ctx):
     reading = spoken(whole) if amount == whole else f"khoảng {spoken(whole)}"
     ctx.step(f"Mức hưu trước khi xét sàn là {reading} đồng.", (total_wages, months, rate), amount,
              "voluntary_pension_rates" if scheme != "compulsory" else
-             ("pension_rate_m" if sex == "male" else "pension_rate_f"))
+             ("pension_rate_m" if sex == "male" else "pension_rate_f"), value_key="pension")
     amount = _floor(data, ctx, bb, amount)
     ctx.value("rate", rate, "%")
     ctx.value("pension", amount, "đồng/tháng")

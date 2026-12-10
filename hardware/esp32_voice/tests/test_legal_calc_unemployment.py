@@ -20,6 +20,9 @@ class UnemploymentTests(unittest.TestCase):
         capped = self.claim(avg_last_six=40_000_000)
         self.assertEqual(capped.value("monthly_amount"), 18_500_000)
         self.assertEqual(capped.value("monthly_cap"), 18_500_000)
+        cap_step = next(s for s in capped.steps if s.value_key == "monthly_cap")
+        self.assertEqual(cap_step.result, capped.value("monthly_cap"))
+        self.assertIn("unemployment_amount", cap_step.param_keys)
         self.assertTrue(capped.steps and capped.sources)
 
     def test_six_actually_paid_months(self):

@@ -20,6 +20,7 @@ from .extract_evidence import Transcript, Unconfirmed, asks_own_birth_leave, con
 from .extract_schema import CALCULATORS, EXTRACTION_SCHEMA, INPUTS, PLAN_SCHEMA, PLAN_TARGETS, codes_for, input_fields, unit_for
 from question_text import is_follow_up
 from .params import NoAuthority, POLICY
+from .routing import mentions_special_work
 from .types import CalcResult, MissingSlot, Status
 
 
@@ -100,6 +101,7 @@ class Profile:
     question: str | None
     unconfirmed: tuple[str, ...]
     muc_tieu: str | None = None
+    rule_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -319,7 +321,7 @@ def _apply(data, question, previous, today, policy, in_rag=False):
     continuing = (previous and (previous.question or (in_rag and is_follow_up(question)))
                   and (op, person) == (previous.bai_toan, previous.chu_the))
     turn = previous.turn + 1 if continuing else 1
-    transcript = Transcript(question, today, previous if continuing else None, op)
+    transcript = Transcript(question, today, previous if continuing else None, op, verify_labels=in_rag)
     if not transcript.names_person(person):
         slot = MissingSlot('chu_the', 'Bạn muốn tính cho ai?')
         result = CalcResult(Status.NEED_INPUT, (), (), (), (slot,), reason=slot.question)
@@ -368,7 +370,25 @@ def _apply(data, question, previous, today, policy, in_rag=False):
         rejected.pop('insured_wages', None)
     facts.update(confirmed)
     evidence.update(sources)
+    if (in_rag and op == 'lump_sum' and 'confirmed_preserved' not in facts and 'total_months' in confirmed
+            and facts.keys().isdisjoint(('months_pre2014', 'months_since2014'))):
+        # Lời khai “còn bảo lưu …” xác nhận chính số tháng trong câu đó.
+        quote = sources['total_months'].quote
+        match = re.search(r'\b(?:còn|đang) bảo lưu\s+' + re.escape(quote) + r'(?!\w)', question, re.I)
+        confirmed_span = match[0] if match else quote
+        try:
+            excerpt = transcript.excerpt(confirmed_span, person, 'confirmed_preserved')
+            confirm_value('confirmed_preserved', True, True, excerpt)
+        except Unconfirmed:
+            pass
+        else:
+            facts['confirmed_preserved'] = True
+            evidence['confirmed_preserved'] = Evidence(turn, question, confirmed_span)
     inputs = INPUTS[op](person=person, **facts)
+    if in_rag and op == 'lump_sum' and 'confirmed_preserved' not in facts:
+        inputs = replace(inputs, confirmed_preserved=None)
+    if in_rag and mentions_special_work(transcript.text) and inputs.work_class == 'normal':
+        inputs = replace(inputs, work_class=None)
     if target:
         inputs = replace(inputs, **{intent_key: target})
     # Ngày tra quy định hiện hành thuộc lượt hỏi, không phải ngày xảy ra sự kiện cá nhân.

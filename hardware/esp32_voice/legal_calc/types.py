@@ -63,6 +63,9 @@ class Step:
     operands: tuple
     result: object
     param_keys: tuple[str, ...]
+    value_key: str | None = None
+    person: str | None = None
+    citations: tuple[Citation, ...] = ()
 
 
 @dataclass(frozen=True)

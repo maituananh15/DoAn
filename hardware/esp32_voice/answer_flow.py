@@ -102,7 +102,7 @@ def wrap_answerer(process, bank=None, log=None, memory=None):
         if reply:
             return reply
         question = replaced or question
-        reply = None if pending else match_intent(question) or app_reply(question)
+        reply = match_intent(question) or app_reply(question)
         if reply:
             return reply
         # Câu hỏi tiếp ("còn chồng thì sao") phải hiểu theo câu trước, kho không biết câu trước.
@@ -110,17 +110,16 @@ def wrap_answerer(process, bank=None, log=None, memory=None):
         calc_candidate = use_calc and (pending or needs_reasoning(question) or asks_quantity(question)
                                        or re.search(r'\b(?:vợ|chồng|cha|mẹ|con) (?:tôi|em|mình)\b', question, re.I))
         allow_bank = use_bank and bank is not None and not is_personal_case(question) and not follow_up
-        if allow_bank and not calc_candidate:
-            hit = bank.lookup(question, exact_only=True) if use_calc else bank.lookup(question)
-            if hit:
-                record({'tier': 'kho', 'question': question, 'kho_id': hit.id, 'score': hit.score})
-                if memory is not None:
-                    memory.add(session, question, hit.answer)
-                return hit.answer
+        hit = bank.lookup(question) if allow_bank else None
+        if hit and not calc_candidate:
+            record({'tier': 'kho', 'question': question, 'kho_id': hit.id, 'score': hit.score})
+            if memory is not None:
+                memory.add(session, question, hit.answer)
+            return hit.answer
         # Chỉ tìm văn bản còn hiệu lực vào ngày người dùng hỏi tới (mặc định hôm nay).
         with use_as_of(question_date(question)):
             if use_calc:
-                lookup = bank.lookup if allow_bank and not pending else None
+                lookup = (lambda _: hit) if hit else None
                 result = process(question, session, raw_question=replaced or query_raw, lookup_if_general=lookup)
             else:
                 result = process(question, session)
@@ -129,11 +128,11 @@ def wrap_answerer(process, bank=None, log=None, memory=None):
         if note and not (use_calc and memory is not None and memory.calc_pending(session)):
             result = _with_note(REFUSAL_TEXT if is_refusal(result) else result, note)
         entry = {'tier': 'ai', 'question': question, 'answer': result}
-        plan = getattr(getattr(process, '__self__', None), 'last_plan', None)
+        plan = getattr(engine, 'request_plan', getattr(engine, 'last_plan', None))
         if plan is not None:
             entry.update(kind=plan.kind, session=session)
-            if plan.kind == 'kho':
-                entry['tier'] = 'kho'
+            if plan.kind == 'kho' and hit and result == hit.answer:
+                entry = {'tier': 'kho', 'question': question, 'kho_id': hit.id, 'score': hit.score}
         record(entry)
         return result
     return answer

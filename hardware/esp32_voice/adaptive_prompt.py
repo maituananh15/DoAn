@@ -172,7 +172,7 @@ def cot_suffix(original: str) -> str:
 
 
 def prompts_for_mode(mode, original):
-    if mode == 'legacy':
+    if mode != 'off':
         return SYSTEM_PROMPT, FEW_SHOT_EXAMPLES, cot_suffix(original)
     system = SYSTEM_PROMPT.replace(_FACT_PRIORITY + '\n', '').replace(_FACT_SOURCE + '\n', '')
     examples = [dict(item, content=item['content'].replace(_FACT_NUMBERS, '')) for item in FEW_SHOT_EXAMPLES]

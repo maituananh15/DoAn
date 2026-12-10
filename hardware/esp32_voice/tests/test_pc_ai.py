@@ -81,6 +81,19 @@ class PCValidationTests(unittest.TestCase):
         self.assertEqual(sent[1],'Còn chồng thì sao?')
         self.assertEqual(result['question'],sent[1])
 
+    def test_speech_uses_precision_from_each_rag_reply(self):
+        from unittest.mock import Mock, patch
+        from pc_ai import PCAI
+        service = PCAI(None, 'test')
+        body = {'answer': 'Số tiền khoảng 1.234.568 đồng.'}
+        response = Mock(status_code=200)
+        response.json.side_effect = [dict(body, exact_amounts=True), body]
+        with patch('pc_ai.requests.post', return_value=response):
+            exact = ' '.join(service.chat('Tôi được bao nhiêu tiền?')['chunks'])
+            legacy = ' '.join(service.chat('Còn tiền của chồng tôi?')['chunks'])
+        self.assertIn('năm trăm sáu mươi tám đồng', exact)
+        self.assertNotIn('năm trăm sáu mươi tám đồng', legacy)
+
     def test_old_conversation_is_not_used_for_follow_ups(self):
         from unittest.mock import patch
         service,sent,posting=self.rag_service()

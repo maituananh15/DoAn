@@ -151,7 +151,7 @@ def _calculate(data, ctx):
                 end, age = limits[0]
                 ctx.value("retirement_on", end, "ngày", kind="threshold")
                 ctx.step(f"Tháng đủ tuổi kết thúc vào {spoken(end)}.", (birth.start,), end,
-                         "retirement_end_month")
+                         "retirement_end_month", value_key="retirement_on")
                 if fixed:
                     ctx.step("Tháng bắt đầu hưởng còn phụ thuộc vào thời gian đóng và thời điểm dừng đóng.",
                              (end,), age, "voluntary_transition")
@@ -159,14 +159,14 @@ def _calculate(data, ctx):
                 qualified = age_qualified(birth, as_of, s, rule, fixed)
                 ctx.value("age_qualified", qualified, "có/không", kind="threshold")
                 ctx.step("Đã đủ tuổi theo tháng xét." if qualified else "Chưa đủ tuổi theo tháng xét.",
-                         (birth, as_of), qualified, "retirement_birth_table")
+                         (birth, as_of), qualified, "retirement_birth_table", value_key="age_qualified")
                 continue
         ctx.value(s + "_age_months" if sex == "both" else "age_months", age, "tháng", kind="threshold")
         years, remainder = divmod(age, 12)
         label = "nam" if s == "male" else "nữ"
         extra = f" {remainder} tháng" if remainder else ""
         ctx.step(f"Lao động {label} đủ tuổi ở mốc {years} tuổi{extra}.", (s, as_of), age,
-                 "voluntary_transition" if fixed else "retirement_schedule")
+                 "voluntary_transition" if fixed else "retirement_schedule", value_key=s + "_age_months" if sex == "both" else "age_months")
 
 
 def calculate(data: RetirementInput, policy=POLICY):

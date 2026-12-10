@@ -147,7 +147,7 @@ def _finish_reason(chunk):
 class CompleteModels:
     def __init__(self, models, calc_mode='legacy'):
         self.models = models
-        self.voice_rule = VOICE_RULE if calc_mode == 'legacy' else VOICE_RULE.replace('; ' + _LEGACY_VOICE, '. ')
+        self.voice_rule = VOICE_RULE if calc_mode != 'off' else VOICE_RULE.replace('; ' + _LEGACY_VOICE, '. ')
 
     def __getattr__(self, name):
         return getattr(self.models, name)

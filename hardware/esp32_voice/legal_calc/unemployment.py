@@ -82,16 +82,18 @@ def _amount(data, ctx, at, end):
            else percent(avg, rule["rate"]))
     amount = min(raw, cap)
     ctx.value("monthly_cap", cap, "đồng/tháng", kind="maximum")
+    ctx.step("Tính trần theo lương tối thiểu vùng của tháng đóng cuối.",
+             (last, region, rule["cap"]), cap, "unemployment_amount", wage_key, value_key="monthly_cap")
     ctx.value("monthly_amount", amount, "đồng/tháng")
     ctx.step("Đối chiếu mức tính theo lương với trần vùng của tháng đóng cuối.",
-             (avg, rule["rate"], last, region, cap), amount, "unemployment_amount", wage_key)
+             (avg, rule["rate"], last, region, cap), amount, "unemployment_amount", wage_key, value_key="monthly_amount")
 
 
 def _start_day(data, ctx, at, filed):
     ordinal = ctx.param("unemployment_start", at)
     ctx.value("start_workday", ordinal, "ngày làm việc thứ", kind="statutory")
     ctx.step("Xác định ngày làm việc bắt đầu hưởng kể từ khi nộp đủ hồ sơ.",
-             (filed,), ordinal, "unemployment_start")
+             (filed,), ordinal, "unemployment_start", value_key="start_workday")
     calendar = data.workday_calendar
     if calendar is None:
         return
@@ -107,7 +109,7 @@ def _start_day(data, ctx, at, filed):
                 ask("filing_on", "Bạn kiểm tra lại ngày nộp đủ hồ sơ được không?")
             ctx.value("start_on", first, "ngày")
             ctx.step("Đếm ngày làm việc theo lịch đã xác nhận, bắt đầu sau ngày nộp.",
-                     (filed, ordinal), first, "unemployment_start")
+                     (filed, ordinal), first, "unemployment_start", value_key="start_on")
             return
 
 
@@ -134,7 +136,7 @@ def _calculate(data, ctx):
     if mode == "deadline":
         ctx.value("nominal_deadline", deadline, "ngày", kind="nominal")
         ctx.step("Cộng thời hạn theo tháng lịch. Ngày nghỉ có thể ảnh hưởng hạn chính thức.",
-                 (origin,), deadline, "unemployment_filing")
+                 (origin,), deadline, "unemployment_filing", value_key="nominal_deadline")
         return
 
     rule = ctx.param("unemployment_qualifying", at)
@@ -176,7 +178,7 @@ def _calculate(data, ctx):
         extra = max(0, unused - duration["first_end"]) // duration["increment"]
         months = min(duration["cap"], duration["initial"] + extra)
         ctx.value("months", months, "tháng")
-        ctx.step("Chỉ tính từ số tháng đóng chưa sử dụng.", (unused,), months, "unemployment_duration")
+        ctx.step("Chỉ tính từ số tháng đóng chưa sử dụng.", (unused,), months, "unemployment_duration", value_key="months")
     if mode == "amount":
         _amount(data, ctx, at, end)
 

@@ -23,7 +23,7 @@ class LumpSumInput(CalcInput):
     months_pre2014: int | None = None
     months_since2014: int | None = None
     total_months: int | None = None
-    confirmed_preserved: bool = True  # Hai số tháng chỉ gồm thời gian còn bảo lưu.
+    confirmed_preserved: bool | None = True  # API trực tiếp nhận thời gian bảo lưu. Bộ trích phải xác nhận.
     age_qualified: bool | None = None
     has_pre_reform: bool | None = None
     gap_months: int | None = None  # Tháng liên tục tính đến liền trước tháng nộp.
@@ -101,7 +101,7 @@ def _eligible(data, ctx, voluntary, reason, total, pre):
             if pct < gate["impairment"]:
                 if not flag("severe_disability", data.severe_disability, "Bạn có giấy xác nhận khuyết tật đặc biệt nặng không?"):
                     ineligible("Mức suy giảm chưa đạt ngưỡng của nhánh này.")
-    ctx.step("Hồ sơ đáp ứng điều kiện của lý do đã khai.", (reason,), True, gate_key)
+    ctx.step("Hồ sơ đáp ứng điều kiện của lý do đã khai.", (reason,), True, gate_key, value_key="eligible")
 
 
 def _calculate(data, ctx):
@@ -195,7 +195,7 @@ def _calculate(data, ctx):
     amount = gross if exempt else gross - subsidy
     ctx.value("lump_sum", amount, "đồng")
     ctx.step(f"Số tiền hưởng một lần là {spoken(amount)} đồng.", (gross, 0 if exempt else subsidy),
-             amount, "withdraw_tn" if voluntary else "withdraw_formula")
+             amount, "withdraw_tn" if voluntary else "withdraw_formula", value_key="lump_sum")
 
 
 def calculate(data: LumpSumInput, policy=POLICY):

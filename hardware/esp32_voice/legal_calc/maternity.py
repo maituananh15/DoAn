@@ -125,12 +125,16 @@ def _voluntary(data, ctx, mode):
              (data.role, paid, other), count, "mat_voluntary_elig", "mat_voluntary_choice")
     if mode == "eligibility":
         ctx.value("eligible", "yes", "điều kiện hưởng", kind="eligibility")
+        ctx.step("Người đề nghị đáp ứng điều kiện hưởng trợ cấp thai sản tự nguyện.",
+                 (paid, other), "yes", "mat_voluntary_elig", "mat_voluntary_choice", value_key="eligible")
     else:
         unit = ctx.param("mat_voluntary_grant")["amount"]
         ctx.value("grant_recipient", data.role, "người nhận")
+        ctx.step("Xác định người nhận theo chế độ của cha và mẹ.",
+                 (other,), data.role, "mat_voluntary_choice", value_key="grant_recipient")
         ctx.value("voluntary_grant", count * unit, "đồng")
         ctx.step("Nhân mức trợ cấp với số con và thai chết đủ điều kiện.", (count, unit),
-                 count * unit, "mat_voluntary_grant")
+                 count * unit, "mat_voluntary_grant", value_key="voluntary_grant")
 
 
 def _require_mother(data, ctx, counts):
@@ -138,8 +142,8 @@ def _require_mother(data, ctx, counts):
         ineligible("Người mẹ chưa đủ thời gian đóng theo các trường hợp tại Điều 50.")
     if data.current_bb is False:
         ctx.param("mat_continued")
-    ctx.step("Người mẹ đủ điều kiện thời gian đóng để hưởng tiền thai sản.", counts, True,
-             *dict.fromkeys(s.key for s in ctx.sources if s.article == "50"))
+    ctx.step("Người mẹ đủ điều kiện thời gian đóng để hưởng tiền thai sản.", counts, "yes",
+             *dict.fromkeys(s.key for s in ctx.sources if s.article == "50"), value_key="eligible")
 
 
 def _mother_leave(data, ctx, count):
@@ -169,7 +173,7 @@ def _mother_leave(data, ctx, count):
     if any("second_child" in row.value for row in rows):
         if count > 1:
             ctx.value("extra_months", extra, "tháng", kind="independent")
-            ctx.step("Đã xác định phần nghỉ thêm do đa thai.", (count,), extra, *keys)
+            ctx.step("Đã xác định phần nghỉ thêm do đa thai.", (count,), extra, *keys, value_key="extra_months")
         prior = number("prior_children", data.prior_children, "Trước lần sinh này người mẹ đã có bao nhiêu con?")
     bases = set()
     for row in rows:
@@ -186,7 +190,7 @@ def _mother_leave(data, ctx, count):
                           "Kho chưa phân xử cách phối hợp quyền sinh con thứ hai và sinh nhiều con trong lần này.")
     months = base + extra
     ctx.value("leave_months", months, "tháng", kind="statutory")
-    ctx.step("Cộng phần nghỉ thêm do sinh nhiều con vào thời gian nghỉ sinh.", (base, extra), months, *keys)
+    ctx.step("Cộng phần nghỉ thêm do sinh nhiều con vào thời gian nghỉ sinh.", (base, extra), months, *keys, value_key="leave_months")
     return months
 
 
@@ -264,18 +268,24 @@ def _monthly_wage(data, ctx):
 
 def _daily(data, ctx, mode, limit, workdays):
     ctx.value("max_days", limit, "ngày làm việc" if workdays else "ngày lịch", kind="maximum")
-    ctx.step("Xác định số ngày nghỉ tối đa của sự kiện.", (), limit,
-             *dict.fromkeys(s.key for s in ctx.sources))
+    limit_keys = tuple(dict.fromkeys(s.key for s in ctx.sources))
+    ctx.step("Xác định số ngày nghỉ tối đa của sự kiện.", (), limit, *limit_keys, value_key="max_days")
     if mode == "amount":
         actual = number("approved_days", data.approved_days, "Có bao nhiêu ngày thực nghỉ đã được xác nhận?")
         days = min(actual, limit)
         wage = _monthly_wage(data, ctx)
         divisor = ctx.param("mat_day_divisor")["visit_or_father" if workdays else "other"]
+        daily = wage / divisor
+        ctx.value("daily_amount", daily, "đồng/ngày")
+        ctx.step("Tính tiền nghỉ một ngày từ mức hưởng tháng theo số chia của chế độ.",
+                 (wage, divisor), daily, "mat_salary", "mat_day_divisor", value_key="daily_amount")
         amount = wage * days / divisor
         ctx.value("paid_days", days, "ngày làm việc" if workdays else "ngày lịch")
+        ctx.step("Giới hạn số ngày thực nghỉ theo chế độ áp dụng.",
+                 (actual, limit), days, *limit_keys, value_key="paid_days")
         ctx.value("amount", amount, "đồng")
         ctx.step("Nhân trợ cấp tháng với số ngày được hưởng rồi chia theo chế độ.",
-                 (wage, days, divisor), amount, "mat_salary", "mat_day_divisor")
+                 (wage, days, divisor), amount, "mat_salary", "mat_day_divisor", value_key="amount")
 
 
 def _birth_grant(data, ctx, count, counts):
@@ -297,8 +307,12 @@ def _birth_grant(data, ctx, count, counts):
     ref = ctx.reference()
     amount = count * factor * ref
     ctx.value("grant_recipient", data.role, "người nhận")
+    recipient_basis = [s for s in ctx.sources if s.key == "mat_birth_grant" and s.paragraph == "1"]
+    ctx.step("Xác định người nhận khoản trợ cấp một lần khi sinh.", (data.role,), data.role,
+             "mat_birth_grant", value_key="grant_recipient", citations=recipient_basis)
     ctx.value("birth_grant", amount, "đồng")
-    ctx.step("Tính riêng khoản một lần cho người nhận đủ điều kiện.", (count, ref, factor), amount, "mat_birth_grant")
+    ctx.step("Tính riêng khoản một lần cho người nhận đủ điều kiện.", (count, ref, factor), amount,
+             "mat_birth_grant", "reference_link", "base_salary", value_key="birth_grant")
 
 
 def _birth(data, ctx, mode, count, counts):
@@ -317,6 +331,9 @@ def _birth(data, ctx, mode, count, counts):
     months = _mother_leave(data, ctx, count)
     if mode == "amount":
         wage = _monthly_wage(data, ctx)
+        ctx.value("monthly_amount", wage, "đồng/tháng")
+        ctx.step("Tính trợ cấp một tháng từ bình quân tiền lương đóng bảo hiểm.",
+                 (), wage, "mat_salary", value_key="monthly_amount")
         full = months
         days = 0
         divisor = ctx.param("mat_day_divisor")["other"]
@@ -327,7 +344,7 @@ def _birth(data, ctx, mode, count, counts):
         amount = wage * full + wage * days / divisor
         ctx.value("amount", amount, "đồng")
         ctx.step("Tính tiền theo số tháng trọn và số ngày lẻ trong tổng thời gian hưởng.",
-                 (wage, full, days, divisor), amount, "mat_salary", "mat_day_divisor")
+                 (wage, full, days, divisor), amount, "mat_salary", "mat_day_divisor", value_key="amount")
 
 
 def _loss(data, ctx, mode, counts):
@@ -403,7 +420,7 @@ def _calculate(data, ctx):
                 ctx.param("mat_father_base")
                 if data.father_leave_starts is not None:
                     _father_window(data, ctx, required=False)
-                ctx.step("Người cha đang tham gia bắt buộc khi vợ sinh.", (), True, "mat_father_base")
+                ctx.step("Người cha đang tham gia bắt buộc khi vợ sinh.", (), "yes", "mat_father_base", value_key="eligible")
             ctx.value("eligible", "yes", "điều kiện hưởng", kind="eligibility")
             return
         _birth(data, ctx, mode, _children(data, ctx), counts)

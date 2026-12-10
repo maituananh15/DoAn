@@ -58,6 +58,56 @@ _OWN_LEAVE = re.compile(r'(?:^|[,.!?]\s*|\bthì\s+)(?:tôi|mình|em) (?:có |s�
 _PAYMENT_BOUNDARY = re.compile(r'[;!?]|\.(?!\d)|\b(?:thì|nhưng)\b')
 _PART_OF_CAREER = re.compile(r'\b(?:riêng|trùng|trong đó|đã rút|giai đoạn|trước|sau(?! này\b)|từ năm \d{4})\b')
 _RETIRE_AT_AGE = re.compile(r'\b(?:nghỉ hưu|về hưu)\s*,?\s*(?:(?:tôi|mình|em|anh|chị|đã|sẽ|ở|lúc|khi|vừa|tròn|đủ|là) )*$')
+_LABEL_WORDS = {
+    'sex': {'male': 'nam', 'female': 'nữ', 'both': 'nam.*nữ|nữ.*nam|hai giới'},
+    'regime': {'compulsory': 'bắt buộc', 'voluntary': 'tự nguyện',
+               'mixed': 'hỗn hợp|bắt buộc.*tự nguyện|tự nguyện.*bắt buộc'},
+    'work_class': {'normal': r'điều kiện (?:lao động |làm việc )?bình thường|nghề bình thường',
+                   'heavy': r'nặng nhọc|độc hại|nguy hiểm'},
+    'party': {'employee': r'người lao động|phần (?:tôi|em) đóng', 'employer': r'công ty|người sử dụng lao động',
+              'both': r'hai bên|cả (?:hai|người lao động và)'},
+    'route': {'registered': r'đúng (?:nơi|tuyến)|nơi đăng ký ban đầu', 'referred': r'chuyển (?:đúng|tuyến)',
+              'emergency': r'cấp cứu', 'temporary_residence': r'tạm trú', 'self': r'tự đi|trái tuyến|không đúng (?:tuyến|nơi)'},
+    'special_route': {'listed_illness': r'bệnh (?:thuộc|trong) danh mục',
+                      'protected_inpatient': r'diện đặc biệt (?:điều trị )?nội trú',
+                      'none': r'không thuộc (?:diện đặc biệt|danh mục)|bệnh ngoài danh mục'},
+    'tier': {'primary': 'ban đầu', 'basic': 'cơ bản', 'deep': 'chuyên sâu'},
+    'old_tier': {'district': 'huyện', 'provincial': 'tỉnh', 'central': r'trung ương', 'other': 'khác'},
+    'conditions': {'normal': r'bình thường|văn phòng', 'listed_hazard': r'nặng nhọc|độc hại|nguy hiểm',
+                   'hardship_area': 'đặc biệt khó khăn'},
+    'role': {'father': r'(?:là|người) (?:cha|bố)|vợ (?:tôi|em|mình)', 'mother': r'(?:là|người) mẹ|(?:tôi|em|mình) sinh'},
+    'event': {'birth': r'sinh|đẻ', 'prenatal': 'khám thai', 'iud': 'đặt vòng', 'sterilization': 'triệt sản',
+              'loss': r'sảy|mất thai|thai chết', 'eligibility': 'điều kiện',
+              'adoption': r'nhận (?:con nuôi|nuôi con)', 'surrogacy': 'mang thai hộ',
+              'mother_died': r'mẹ (?:đã )?(?:mất|chết)', 'local_support': 'hỗ trợ của địa phương'},
+    'participant_group': {'employee': r'người lao động|nhân viên', 'officer': r'sĩ quan|quân đội|công an'},
+    'deceased_status': {'pension': r'hưởng lương hưu', 'active': r'đang đóng', 'reserved': r'bảo lưu'},
+    'claim_reason': {'emigration': 'định cư', 'listed_disease': 'danh mục', 'disability': r'suy giảm|khuyết tật',
+                     'old_age': r'đủ tuổi', 'waiting': r'ngừng|dừng|nghỉ'},
+    'after': {'maternity': r'thai sản|nghỉ sinh', 'sickness': r'ốm|bệnh'},
+    'last_episode_kind': {'surgery': 'phẫu thuật', 'long': 'dài ngày', 'other': 'khác'},
+    'filing_state': {'filed': r'đã nộp', 'not_filed': r'chưa nộp', 'transferred': r'chuyển'},
+    'eligible_event': {'sickness': 'nghỉ ốm', 'birth': 'nghỉ sinh', 'loss': r'sảy thai|mất thai',
+                       'surrogate_birth': 'mang thai hộ', 'prenatal': 'khám thai'},
+    'covered_funds': {'social': r'bhxh|bảo hiểm xã hội', 'health': r'bhyt|bảo hiểm y tế',
+                      'unemployment': r'bhtn|bảo hiểm thất nghiệp', 'risk': 'tai nạn lao động'},
+    'contract_kind': {'short': 'hợp đồng ngắn hạn', 'regular': r'hợp đồng (?:dài hạn|không xác định thời hạn)'},
+    'relation': {'parent': r'mẹ|cha|bố', 'child': 'con', 'spouse': r'vợ|chồng',
+                 'parent_in_law': r'(?:bố|mẹ|cha) (?:vợ|chồng)'},
+    'other_parent_right': {'none': r'không (?:đủ điều kiện|có quyền|được hưởng)',
+                           'compulsory': 'bắt buộc', 'voluntary': 'tự nguyện', 'both': 'cả hai chế độ'},
+}
+_LABEL_WORDS['registered_tier'] = _LABEL_WORDS['tier']
+_LABEL_WORDS['scheme'] = _LABEL_WORDS['last_regime'] = _LABEL_WORDS['regime']
+_LABEL_WORDS['buyback_route'] = _LABEL_WORDS['regime']
+_LABEL_WORDS['elected_parent'] = _LABEL_WORDS['role']
+_KIND_WORDS = {
+    'sickness': {'self': r'ốm thông thường|(?:tôi|em|bản thân) (?:bị |nghỉ )?ốm',
+                 'long': r'dài ngày|điều trị tiếp', 'child': r'chăm con|con (?:bị )?ốm'},
+    'contributions': {'payroll': r'tiền lương|lương (?:đóng|tháng)|người lao động',
+                      'manager': r'quản lý', 'commune': 'cấp xã', 'voluntary': 'tự nguyện',
+                      'household': 'hộ gia đình'},
+}
 
 
 def asks_own_birth_leave(text):
@@ -84,12 +134,13 @@ def _words(quote):
 
 
 class Transcript:
-    def __init__(self, raw, today, pending=None, op=None):
+    def __init__(self, raw, today, pending=None, op=None, *, verify_labels=False):
         self.raw = raw
         self.text = _normalized_evidence(raw)
         self.today = today
         self.pending = pending
         self.op = op
+        self.verify_labels = verify_labels
         self.by_unit = {}
 
     def names_person(self, person):
@@ -219,6 +270,11 @@ class Excerpt:
         pending = self.transcript.pending
         answering_slot = bool(pending and pending.missing_key == key)
         standalone = answering_slot and self.transcript.short_answer(m.start, m.end)
+        if key in _WAGE_FIELDS | {'avg_insured_wage', 'insured_wages', 'avg_last_six', 'adjusted_average',
+                                   'avg_compulsory', 'avg_voluntary', 'chosen_income', 'june_pension'}:
+            if (re.match(r'\s*(?:đồng|vnd)?\s*(?:/|mỗi |một |hằng |hàng |theo )(?:năm|quý|tuần|ngày)\b', after)
+                    or re.search(r'\b(?:lương|thu nhập)(?: (?:đóng|bình quân|cả|hằng|hàng|theo))* (?:năm|quý|tuần|ngày)\b', before)):
+                return False
         if key in _WAGE_FIELDS and not standalone and m not in self.transcript.mentions('wage'):
             return False
         if key in _PAYMENT_FIELDS and re.search(
@@ -318,17 +374,22 @@ class Excerpt:
         if not self._owner_matches(self.span.end(), self.span.end()):
             raise Unconfirmed
         text = self.span[0]
+        labels = _LABEL_WORDS.get(key)
+        if key == 'kind' and self.key != 'fetal_losses':
+            labels = _KIND_WORDS.get(self.transcript.op)
+        if labels and isinstance(value, str):
+            words = labels.get(value, re.escape(str(value)))
+            match = re.search(r'\b(?:' + words + r')\b', text)
+            if not match or _NEGATED_LABEL.search(self.transcript.text[:self.span.start() + match.start()]):
+                raise Unconfirmed
         if type(value) is bool:
             if not confirms_flag(key, value, self.transcript.text, self.span, self.transcript.pending):
                 raise Unconfirmed
-        if key in ('sex', 'regime', 'scheme', 'last_regime'):
-            labels = {'male': 'nam', 'female': 'nữ', 'both': 'nam.*nữ|nữ.*nam|hai giới',
-                      'compulsory': 'bắt buộc', 'voluntary': 'tự nguyện',
-                      'mixed': 'hỗn hợp|bắt buộc.*tự nguyện|tự nguyện.*bắt buộc'}
-            if value not in labels or not re.search(r'\b(?:' + labels[value] + r')\b', text):
+        if (isinstance(value, str) and not labels and key not in ('mode', 'claim', 'person', 'kind', 'region', 'last_region')
+                and (self.transcript.verify_labels or key in ('groups', 'prior_law_groups', 'province'))):
+            match = _words(_normalized_evidence(value)).search(text)
+            if not match or _NEGATED_LABEL.search(self.transcript.text[:self.span.start() + match.start()]):
                 raise Unconfirmed
-        if key in ('groups', 'prior_law_groups', 'province') and str(value).casefold() not in text:
-            raise Unconfirmed
         if key in ('region', 'last_region'):
             matches = [m for m in _REGION.finditer(self.transcript.text)
                        if m.start(1) < self.span.end() and self.span.start() < m.end(1)]

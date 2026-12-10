@@ -10,6 +10,7 @@ from .types import Status
 
 
 _LABELS = {
+    'daily_amount': 'Mức hưởng một ngày', 'long_daily_amount': 'Mức một ngày điều trị tiếp',
     'rate': 'Tỷ lệ hưởng', 'amount': 'Số tiền hưởng', 'pension': 'Lương hưu',
     'adjusted_pension': 'Lương hưu sau điều chỉnh', 'projected_rate': 'Tỷ lệ nếu tiếp tục đóng',
     'preserved_rate': 'Tỷ lệ nếu bảo lưu', 'monthly_amount': 'Mức hưởng hằng tháng',
@@ -51,13 +52,56 @@ _CODES = {'yes': 'có', 'eligible': 'đã đáp ứng', 'mother': 'người mẹ
           'social_allowance': 'trợ cấp xã hội'}
 _END = 'Bạn có muốn biết thêm gì không?'
 _REQUESTED_VALUES = {
+    ('retirement_age', 'schedule'): {'age_months', 'male_age_months', 'female_age_months'},
+    ('pension', 'rate'): {'rate'}, ('pension_shortfall', 'shortfall'): {'missing_months'},
+    ('health_coverage', 'rate'): {'effective_rate'}, ('health_coverage', 'amount'): {'fund_payment'},
+    ('health_coverage', 'group'): {'group_rate'},
     ('unemployment', 'duration'): {'months'},
     ('unemployment', 'amount'): {'monthly_amount', 'monthly_cap'},
     ('recovery', 'limit'): {'max_days'},
     ('recovery', 'amount'): {'paid_days', 'amount'},
     ('maternity', 'leave'): {'leave_months', 'extra_months', 'max_days', 'max_visits'},
+    ('maternity', 'grant'): {'birth_grant', 'voluntary_grant'},
     ('sickness', 'rate'): {'rate', 'long_rate'},
+    ('sickness', 'limit'): {'annual_limit', 'remaining_days'},
 }
+_DAILY = re.compile(r'(?:mỗi|một|từng) ngày|đồng/ngày', re.I)
+_MONTHLY = re.compile(r'(?:mỗi|một|từng|hằng|hàng) tháng|đồng/tháng', re.I)
+_TOTAL = re.compile(r'tổng (?:tiền|số tiền|cộng (?:được |là )?bao nhiêu)|cả (?:đợt|kỳ)', re.I)
+_PROCEDURE = re.compile(r'\b(?:nộp|gửi|chuẩn bị|tiếp nhận|giải quyết)\b.{0,35}\b(?:hồ sơ|giấy tờ|đơn)\b'
+                        r'|\b(?:hồ sơ|giấy tờ|đơn)\b.{0,28}\b(?:gồm|gửi|nộp|cần|tiếp nhận)\b', re.I)
+_BASIS = re.compile(r'\b(?:tính trên|căn cứ vào|áp dụng khi|với điều kiện|chỉ áp dụng|ngoài ra)\b', re.I)
+_SEPARATE_DETAILS = re.compile(r'(?<=[.!?;])\s+|\n+|(?:,\s*|\s+(?:và|còn)\s+)'
+                               r'(?=(?:hồ sơ|giấy tờ|đơn |nộp |gửi |thủ tục))', re.I)
+_CONDITION = re.compile(r',?\s+(?=(?:sau khi|trước khi|khi|nếu|miễn là)\b)', re.I)
+_QUANTITY_IN_PROSE = re.compile(r'\d|\b(?:một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)\s+(?:mươi|trăm|tuổi|triệu|tháng|ngày)\b', re.I)
+_CONCLUSION = re.compile(r'\b(?:như vậy|kết luận|chưa đủ|đủ điều kiện|không (?:được|đủ)|được hưởng|mức hưởng là)\b', re.I)
+_UNIT_TERMS = {'tuổi': r'\btuổi\b', 'đồng': r'\b(?:đồng|triệu|nghìn|ngàn|tỷ|tiền)\b',
+               '%': r'%|phần trăm|tỷ lệ|tỉ lệ', 'ngày': r'\bngày\b', 'tháng': r'\b(?:tháng|năm)\b'}
+
+
+def requested_values(extraction, question):
+    state, result = extraction.state, extraction.result
+    op, target = getattr(state, 'bai_toan', None), getattr(state, 'muc_tieu', None)
+    keys = _REQUESTED_VALUES.get((op, target))
+    if op in ('sickness', 'maternity') and target == 'amount':
+        clauses = re.split(r'(?<=[.?!;])\s+', question)
+        question = ' '.join(s for s in clauses if re.search(r'\?|bao nhiêu|mấy|muốn biết|tính (?:cả|giúp)', s, re.I)) or question
+        keys = set()
+        if _DAILY.search(question):
+            keys.update(('daily_amount', 'long_daily_amount'))
+            if any(v.key == 'long_daily_amount' for v in result.values):
+                keys.update(('ordinary_days', 'long_days'))
+        if _MONTHLY.search(question):
+            keys.add('monthly_amount')
+        if not keys or _TOTAL.search(question):
+            keys.add('amount')
+        if re.search(r'(?:bao nhiêu|mấy|số) ngày (?:nghỉ|làm việc)|nghỉ (?:bao nhiêu|mấy) ngày', question, re.I):
+            keys.update(('max_days', 'paid_days'))
+        available = {v.key for v in result.values}
+        if (keys - {'long_daily_amount', 'max_days', 'paid_days'}) - available:
+            return ()
+    return tuple(v for v in result.values if keys is None or v.key in keys)
 
 # Chỉ cho thay cụm từ đồng nghĩa. Mọi dấu phủ định, căn cứ, con số và chủ thể
 # phải vẫn khớp nguyên câu do bộ tính kết xuất.
@@ -77,7 +121,7 @@ def source_item(source):
     clause = source.clause
     if source.point:
         clause = f'điểm {source.point} khoản {source.paragraph}'
-    elif clause[0].isdigit():
+    elif clause and clause[0].isdigit():
         clause = 'khoản ' + clause
     return {'van_ban': document_name(PurePosixPath(source.path).name), 'dieu': article, 'khoan': clause}
 
@@ -87,19 +131,39 @@ def _cite(source):
     return ' '.join(item[key] for key in ('khoan', 'dieu', 'van_ban') if item[key] != 'đoạn duy nhất')
 
 
+def _steps_for(result, value):
+    source_keys = {s.key for s in result.sources}
+    linked = [s for s in result.steps if s.value_key == value.key and s.person in (None, value.person)
+              and s.result == value.amount and isinstance(s.result, bool) == isinstance(value.amount, bool)
+              and s.text and s.param_keys and source_keys.issuperset(s.param_keys)]
+    if linked or any(s.value_key is not None for s in result.steps):
+        return linked
+    # Đối tượng cũ có đúng một bước cho mỗi đầu ra theo thứ tự khai báo.
+    if len(result.steps) == len(result.values) and all(
+            s.result == v.amount and isinstance(s.result, bool) == isinstance(v.amount, bool) for v, s in zip(result.values, result.steps)):
+        return [result.steps[result.values.index(value)]]
+    return []
+
+
+def _step_sources(step, result):
+    primary = {s.key: s for s in reversed(result.sources)}
+    selected = step.citations or tuple(primary[k] for k in step.param_keys if k in primary)
+    return tuple(s for s in selected if s in result.sources and s.key in step.param_keys)
+
+
 def clarification_basis(results, value_key):
     """Dẫn ngắn các điều làm căn cứ cho con số nêu trong câu hỏi lại."""
     articles = {}
     for result in results:
-        value = result.value(value_key)
-        step = next((s for s in reversed(result.steps) if s.param_keys and s.result == value), None)
+        value = next((v for v in result.values if v.key == value_key), None)
+        step = next(iter(reversed(_steps_for(result, value))), None) if value else None
         if step is None:
             return ''
-        primary = {source.key: source for source in reversed(result.sources)}
-        for key in step.param_keys:
-            if key not in primary:
-                return ''
-            item = source_item(primary[key])
+        sources = _step_sources(step, result)
+        if not set(step.param_keys).issubset(s.key for s in sources):
+            return ''
+        for source in sources:
+            item = source_item(source)
             articles.setdefault(item['van_ban'], {})[item['dieu']] = None
     return ' và '.join(' và '.join(group) + ' ' + document for document, group in articles.items())
 
@@ -155,11 +219,12 @@ def _statement(value, state, result):
 
 
 class GroundedAnswer:
-    def __init__(self, extraction):
+    def __init__(self, extraction, question=""):
         result, state = extraction.result, extraction.state
-        self.sources = result.sources
-        keys = _REQUESTED_VALUES.get((getattr(state, 'bai_toan', None), getattr(state, 'muc_tieu', None)))
-        values = tuple(v for v in result.values if not keys or v.key in keys) or result.values
+        self.target = getattr(state, 'muc_tieu', None)
+        values = requested_values(extraction, question) or result.values
+        units = {'tuổi' if v.key.endswith('age_months') else v.unit.split('/')[0].split()[0] for v in values}
+        self.unit_terms = tuple(re.compile(_UNIT_TERMS[u], re.I) for u in units if u in _UNIT_TERMS)
         descriptions = [_statement(v, state, result) for v in values]
         self.statements = tuple(dict.fromkeys(descriptions))
         if result.status == Status.INELIGIBLE:
@@ -167,19 +232,22 @@ class GroundedAnswer:
             if state.chu_the != 'self':
                 self.statements = (f'Với {_person(state.chu_the)}, ' + self.statements[0][:1].lower()
                                    + self.statements[0][1:],)
-        steps = [s for s in result.steps if s.text and s.param_keys]
-        by_key = {s.key: s for s in reversed(result.sources)}
-        self.rules = {s.text: ' và '.join(dict.fromkeys(_cite(by_key[k]) for k in s.param_keys if k in by_key))
-                      for s in steps if any(k in by_key for k in s.param_keys)}
+        self.rules = {}
         self.main_rule = None
         self.multiple = ()
-        cited, other = [], []
+        cited, other, used = [], [], []
         for value, statement in zip(values, descriptions):
-            matching = [step.text for step in steps if step.text in self.rules and step.result == value.amount
-                        and isinstance(step.result, bool) == isinstance(value.amount, bool)]
-            if matching:
-                self.main_rule = matching[-1]
-                basis = ' và '.join(dict.fromkeys(self.rules[text] for text in matching))
+            linked = _steps_for(result, value)
+            sources = []
+            for step in linked:
+                citations = _step_sources(step, result)
+                if citations:
+                    sources.extend(citations)
+                    self.rules[step.text] = ' và '.join(dict.fromkeys(_cite(s) for s in citations))
+                    self.main_rule = step.text
+            if sources:
+                used.extend(sources)
+                basis = ' và '.join(dict.fromkeys(_cite(s) for s in sources))
                 cited.append(f'Theo {basis}, {statement[:1].lower()}{statement[1:]}')
             else:
                 other.append(statement)
@@ -188,7 +256,9 @@ class GroundedAnswer:
         if result.status == Status.INELIGIBLE:
             self.main_rule = None
             self.rules.clear()
-        self.basis = _cite(result.sources[-1] if result.status == Status.INELIGIBLE else result.sources[0])
+        initial = result.sources[-1] if result.status == Status.INELIGIBLE else result.sources[0]
+        self.sources = tuple(dict.fromkeys(used)) if used else (initial,)
+        self.basis = _cite(initial)
 
     def render(self, rule=None, wording=None):
         if self.multiple:
@@ -222,3 +292,38 @@ class GroundedAnswer:
         if _canonical_wording(text) == _canonical_wording(rule):
             return self.render(rule, wording=text)
         return fallback
+
+    def overlay(self, legacy, legacy_sources):
+        """Giữ các chỉ dẫn độc lập với phép tính và các nguồn được dẫn ở phần giữ lại."""
+        from question_text import states_quantity
+        from refusal import is_refusal
+        verified = self.checked(legacy)
+        if not legacy or legacy == verified or is_refusal(legacy):
+            return verified, []
+        details = []
+        for sentence in _SEPARATE_DETAILS.split(legacy):
+            if not sentence or sentence.endswith('?') or sentence.casefold() in verified.casefold():
+                continue
+            if _PROCEDURE.search(sentence):
+                if self.target in ('deadline', 'eligibility'):
+                    continue
+                instruction, *conditions = _CONDITION.split(sentence, maxsplit=1)
+                if conditions and _QUANTITY_IN_PROSE.search(conditions[0]):
+                    sentence = instruction.rstrip(' ,;') + '.'
+                if not _PROCEDURE.search(sentence):
+                    continue
+            quantified = states_quantity(sentence) or _QUANTITY_IN_PROSE.search(sentence)
+            if quantified and (not _PROCEDURE.search(sentence) or any(unit.search(sentence) for unit in self.unit_terms)
+                               or not states_quantity(sentence)):
+                continue
+            if not _BASIS.search(sentence) and _CONCLUSION.search(sentence):
+                continue
+            detail = sentence.strip(' ,;')
+            if detail and detail not in details:
+                details.append(detail[:1].upper() + detail[1:] + ('' if detail.endswith(('.', '!')) else '.'))
+        if not details:
+            return verified, []
+        detail = ' '.join(details)
+        cited = [s for s in legacy_sources if s['van_ban'] and s['van_ban'].casefold() in detail.casefold()
+                 and (not s['dieu'] or re.search(r'\b' + re.escape(s['dieu'].split('.')[0]) + r'\b', detail, re.I))]
+        return verified.removesuffix(_END) + detail + ' ' + _END, cited

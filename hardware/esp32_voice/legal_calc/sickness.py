@@ -124,7 +124,7 @@ def _calculate(data, ctx):
     kind = choice("kind", data.kind, SICKNESS_KINDS, "Nghỉ cho bản thân, điều trị tiếp hay chăm con?")
     limit, months, limit_key = _annual_limit(data, ctx, kind)
     ctx.value("annual_limit", limit, "ngày làm việc", kind="ordinary_maximum" if kind == "long" else "maximum")
-    ctx.step("Xác định hạn ngày trong năm cho đúng người và đúng chế độ.", (), limit, limit_key)
+    ctx.step("Xác định hạn ngày trong năm cho đúng người và đúng chế độ.", (), limit, limit_key, value_key="annual_limit")
     if mode == "limit" and kind != "long":
         return
     used = number("year_days_used", data.year_days_used, "Đã hưởng bao nhiêu ngày trong năm cho trường hợp này?",
@@ -155,11 +155,15 @@ def _calculate(data, ctx):
         ctx.step("Thời gian điều trị tiếp tính theo ngày làm việc được chỉ định.", (), None, "sick_route")
     else:
         ctx.value("remaining_days", remaining, "ngày làm việc", kind="maximum")
+        ctx.step("Trừ số ngày đã hưởng trong năm khỏi hạn nghỉ của chế độ.",
+                 (limit, used), remaining, limit_key, "sick_day_value", value_key="remaining_days")
         if not remaining:
             ineligible("Đã dùng hết số ngày của chế độ này trong năm.")
         rate_key = "sick_ordinary"
         rate = ctx.param(rate_key)
     ctx.value("rate", rate, "%")
+    ctx.step("Áp tỷ lệ của chế độ cho thời gian nghỉ tương ứng.",
+             (kind, months), rate, rate_key, value_key="rate")
     if mode == "limit" or (mode == "rate" and data.approved_work_days is None
                            and data.workday_fractions is None):
         return
@@ -167,15 +171,20 @@ def _calculate(data, ctx):
         actual = _days(data, day_rule["half_day"])
     days = actual if kind == "long" else min(actual, remaining)
     weighted = days * rate
+    rate_keys = (rate_key,)
     if kind == "self" and actual > days and _continued_treatment(data, ctx):
         extra = actual - days
         long_rate = _long_rate(ctx, months)
         ctx.value("ordinary_days", days, "ngày làm việc")
         ctx.value("long_days", extra, "ngày làm việc")
+        ctx.step("Giới hạn số ngày hưởng mức thông thường trong phần còn lại của năm.",
+                 (actual, remaining), days, limit_key, value_key="ordinary_days")
+        ctx.step("Phần thực nghỉ vượt hạn thông thường thuộc đợt điều trị tiếp.",
+                 (actual, days), extra, limit_key, "sick_route", value_key="long_days")
         ctx.value("long_rate", long_rate, "%")
         ctx.step("Áp tỷ lệ điều trị dài ngày cho phần sau khi hết hạn thường.",
-                 (days, rate, extra, long_rate), days * rate + extra * long_rate,
-                 rate_key, "sick_route", "sick_long")
+                 (months, extra), long_rate, "sick_route", "sick_long", value_key="long_rate")
+        rate_keys = (rate_key, "sick_route", "sick_long")
         weighted += extra * long_rate
         days = actual
     if mode == "rate":
@@ -183,10 +192,19 @@ def _calculate(data, ctx):
     ctx.param("sick_salary_base")
     salary = number("salary_basis", data.salary_basis, "Tiền lương tháng làm căn cứ hưởng là bao nhiêu?", minimum=1)
     amount = percent(salary, weighted) / day_rule["divisor"]
+    daily = percent(salary, rate) / day_rule["divisor"]
+    ctx.value("daily_amount", daily, "đồng/ngày")
+    ctx.step("Tính mức hưởng một ngày theo tiền lương tháng, tỷ lệ và số chia luật định.",
+             (salary, rate, day_rule["divisor"]), daily, rate_key, "sick_day_value", "sick_salary_base", value_key="daily_amount")
+    if kind == "self" and actual > remaining and days > remaining:
+        long_daily = percent(salary, long_rate) / day_rule["divisor"]
+        ctx.value("long_daily_amount", long_daily, "đồng/ngày")
+        ctx.step("Tính riêng mức một ngày điều trị tiếp sau khi hết hạn thông thường.",
+                 (salary, long_rate, day_rule["divisor"]), long_daily, "sick_long", "sick_day_value", "sick_salary_base", value_key="long_daily_amount")
     ctx.value("paid_days", days, "ngày làm việc")
     ctx.value("amount", amount, "đồng")
     ctx.step("Tính trợ cấp trên lương đóng và số ngày ở từng mức hưởng.",
-             (salary, weighted, day_rule["divisor"]), amount, rate_key, "sick_day_value", "sick_salary_base")
+             (salary, weighted, day_rule["divisor"]), amount, *rate_keys, "sick_day_value", "sick_salary_base", value_key="amount")
 
 
 def calculate(data: SicknessInput, policy=POLICY):
