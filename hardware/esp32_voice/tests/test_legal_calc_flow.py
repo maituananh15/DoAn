@@ -148,13 +148,14 @@ class CalcFlowTests(unittest.TestCase):
         self.assertEqual(queries, self.engine.last_plan.queries)
         self.assertEqual(len(self.llm.calls), 1)
 
-    def test_lump_sum_rejects_unknown_reason_before_opening_a_dossier(self):
+    def test_lump_sum_discards_unknown_reason_and_keeps_queries(self):
         from legal_calc.extract import extract_turn
         self.llm.reply = extraction(('claim_reason', 'settle_abroad', 'ra nước ngoài định cư'), op='lump_sum')
         self.llm.reply.update(muc_tieu='eligibility', truy_van=['Ra nước ngoài định cư có được nhận BHXH một lần?'])
         result = extract_turn('Tôi ra nước ngoài định cư, có thuộc diện nhận BHXH một lần?', self.llm, history=[])
-        self.assertEqual(result.status, 'extract_error')
-        self.assertIsNone(result.state)
+        self.assertEqual(result.status, 'need_input')
+        self.assertEqual(result.rejected_fields, ('claim_reason',))
+        self.assertNotIn('claim_reason', result.state.du_kien)
         self.assertEqual(result.queries, tuple(self.llm.reply['truy_van']))
 
     def test_plain_search_keeps_the_beneficiary_when_the_rewrite_only_names_the_facility(self):
@@ -406,7 +407,9 @@ class CalcFlowTests(unittest.TestCase):
         self.llm.reply = extraction(('kind', 'unknown', 'ốm thông thường'), op='sickness')
         self.llm.reply['truy_van'] = ['Số ngày nghỉ ốm thông thường trong năm']
         r = extract_turn('Nghỉ ốm thông thường tối đa bao lâu?', self.llm, history=[])
-        self.assertEqual(r.status, 'extract_error')
+        self.assertEqual(r.status, 'need_input')
+        self.assertEqual(r.rejected_fields, ('kind',))
+        self.assertNotIn('kind', r.state.du_kien)
         self.assertEqual(r.queries, tuple(self.llm.reply['truy_van']))
 
     def test_current_shortfall_uses_total_even_when_the_scheme_does_not_affect_it(self):

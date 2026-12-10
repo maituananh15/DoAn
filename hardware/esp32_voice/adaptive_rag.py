@@ -329,11 +329,23 @@ class AdaptiveRAG:
     def reset_sources(self):
         self._local.sources = []
         self._local.calc_choice = None
+        self._local.extract_info = ('skipped', None, ())
         self._local.plan = None
 
     @property
     def calc_choice(self):
         return getattr(self._local, 'calc_choice', None)
+
+    def _log_calc_choice(self):
+        status, op, fields = self._local.extract_info
+        route, reason = self.calc_choice
+        LOG.info('extract_status=%s bai_toan=%s calc_choice=%s reason=%s rejected_fields=%s',
+                 status, op or '-', route, reason, ','.join(fields) or '-')
+
+    def skip_calc(self, reason):
+        self.reset_sources()
+        self._local.calc_choice = ('legacy', reason)
+        self._log_calc_choice()
 
     def sources(self) -> list[dict]:
         return list(getattr(self._local, 'sources', []))
@@ -362,14 +374,24 @@ class AdaptiveRAG:
     def answer(self, question: str, session: str = 'robot', *, raw_question=None, lookup_if_general=None,
                turn_deadline_ns=None) -> str:
         self.reset_sources()
+        use_calc = self.calc_mode == 'on'
+        if use_calc:
+            self._local.calc_choice = ('legacy', 'error')
+        try:
+            return self._answer(question, session, raw_question, lookup_if_general, turn_deadline_ns, use_calc)
+        finally:
+            if use_calc:
+                self._log_calc_choice()
+
+    def _answer(self, question, session, raw_question, lookup_if_general, turn_deadline_ns, use_calc):
         original = raw_question or question
         extracted = grounded = None
         token, history, prior = self.memory.begin_calc(session, turn_deadline_ns=turn_deadline_ns)
         self._local.utterances = token.utterances
-        use_calc = self.calc_mode == 'on'
         if use_calc:
             from legal_calc.routing import check_request, comparison_rule, personal_request, should_clarify
             from legal_calc.answer import GroundedAnswer
+            from legal_calc.extract_schema import FIELD_NAMES
 
         def remember(answer, topic, profile=None):
             self.memory.finish_calc(session, token, original if profile else topic, answer, profile,
@@ -382,8 +404,11 @@ class AdaptiveRAG:
             if context:
                 answer = last_answer
                 self._local.calc_choice = ('need_input' if context.question else 'calculator', 'rephrase')
+                self._local.extract_info = ('skipped', context.bai_toan, ())
                 self._local.sources = [dict(item) for item in token.sources]
             else:
+                if use_calc:
+                    self._local.calc_choice = ('legacy', 'rephrase')
                 answer = reader_wording(rephrase(question, last_answer, self.llm, self.thinking_ctx))
             remember(answer, topic, context)
             return answer
@@ -393,6 +418,9 @@ class AdaptiveRAG:
             previous = prior or comparison_rule(token.rule, original)
             user_history = list(zip(token.utterances, (answer for _, answer in history)))
             extracted = extract_turn(original, self.llm, previous=previous, today=self.today(), history=user_history)
+            names = tuple(dict.fromkeys(k if k in FIELD_NAMES or k == 'chu_the' else 'unknown_field'
+                                        for k in extracted.rejected_fields))
+            self._local.extract_info = (extracted.status, extracted.bai_toan, names)
             reason = check_request(extracted, original, self.memory.get(session, user_words=True), previous)
             if not self.memory.current_calc(session, token, prior):
                 reason = 'expired'
@@ -414,19 +442,17 @@ class AdaptiveRAG:
                 candidate, topic = hit.answer, question
             else:
                 candidate, topic = self._legacy_answer(question, session, history)
-        except Exception:
+        except Exception as exc:
             if not grounded:
                 self.memory.cancel_calc(session, token)
                 raise
-            LOG.warning('Truy hồi hoặc sinh lời đáp lỗi, dùng kết quả đã đối chiếu', exc_info=True)
+            LOG.warning('Công đoạn legacy_answer gặp lỗi %s, dùng kết quả đã đối chiếu', type(exc).__name__)
             candidate, topic = None, question
 
         if grounded and self.memory.current_calc(session, token, prior):
             usable = candidate if candidate and not candidate.startswith(SYSTEM_ERROR_PREFIX) else ''
             answer, retained_sources = grounded.overlay(usable, self.sources())
             self._local.calc_choice = ('calculator', reason)
-            LOG.info('Đối chiếu %s/%s | legacy=%s | bộ tính=%s',
-                     extracted.state.bai_toan, extracted.state.muc_tieu, candidate, answer)
             self._remember_sources(None, grounded.sources)
             self._local.sources.extend(s for s in retained_sources if s not in self._local.sources)
             state = extracted.state
@@ -434,6 +460,8 @@ class AdaptiveRAG:
                 state = replace(state, rule_only=True)
             remember(answer, question, state)
             return answer
+        if grounded:
+            self._local.calc_choice = ('legacy', 'expired')
         if candidate is not None and candidate.startswith(SYSTEM_ERROR_PREFIX):
             self.memory.cancel_calc(session, token)
             return candidate

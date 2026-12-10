@@ -4,13 +4,21 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from .benefit_dates import effective_from, exact_day, single_month
-from .common import ask, choice, flag, ineligible, number, percent, run
-from .dates import EventDate, shift_month
+from .common import Calculation, ask, choice, flag, ineligible, number, percent, run
+from .dates import DateRange, EventDate, shift_month
 from .params import POLICY, NoAuthority
 from .types import CalcInput
 
 
 RULE_MODES = ("duration_cap", "wage_period", "filing_window", "qualifying_period")
+
+
+def qualifying_window(rule, contract):
+    return rule["short_window" if contract == "short" else "normal_window"]
+
+
+def paid_window_question(window):
+    return f"Trong {window} tháng trước khi nghỉ, bạn đã đóng bảo hiểm thất nghiệp bao nhiêu tháng?"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -40,7 +48,7 @@ class UnemploymentInput(CalcInput):
 def _law_date(data, ctx, filing_origin, filed):
     start = effective_from(ctx, "unemployment_transition")
     at = filed or filing_origin
-    if at >= start:
+    if DateRange.of(at).start >= start:
         return at
     if filed is None:
         if data.mode != "deadline":
@@ -51,6 +59,14 @@ def _law_date(data, ctx, filing_origin, filed):
                 "Hồ sơ còn chờ quyết định khi luật mới có hiệu lực không?"):
         raise NoAuthority("unemployment_transition", "Hồ sơ đã giải quyết theo luật cũ.")
     return start
+
+
+def qualifying_rule_for_profile(facts, policy, today):
+    data = UnemploymentInput(**facts)
+    ctx = Calculation(data, policy, "end_on")
+    origin = data.employer_confirmation_on or data.end_on or today
+    at = _law_date(data, ctx, origin, data.filing_on)
+    return ctx.param("unemployment_qualifying", at)
 
 
 def _amount(data, ctx, at, end):
@@ -190,9 +206,9 @@ def _calculate(data, ctx):
         ineligible("Hồ sơ không thuộc diện đang đóng bảo hiểm thất nghiệp.")
     contract = choice("contract_kind", data.contract_kind, ("short", "regular"),
                       "Hợp đồng có thời hạn từ đủ một tháng đến dưới một năm không?")
-    window = rule["short_window" if contract == "short" else "normal_window"]
+    window = qualifying_window(rule, contract)
     recent = number("recent_window_paid", data.recent_window_paid,
-                    f"Trong {window} tháng trước khi nghỉ, bạn đã đóng bao nhiêu tháng?", maximum=window)
+                    paid_window_question(window), maximum=window)
     unused = number("unapplied_months", data.unapplied_months, "Còn bao nhiêu tháng đóng chưa sử dụng?")
     if filed is None:
         ask("filing_on", "Bạn đã nộp đủ hồ sơ vào ngày nào?")

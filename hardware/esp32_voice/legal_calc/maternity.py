@@ -57,7 +57,9 @@ class MaternityInput(CalcInput):
 
 def _current(data, ctx):
     ctx.param("mat_salary")  # Có cả căn cứ đối tượng tại Điều 50.1.
-    if not flag("current_bb", data.current_bb, "Người xin nghỉ có đang tham gia bắt buộc không?"):
+    question = ("Theo Điều 50 Luật BHXH, khi vợ sinh con, người cha có đang tham gia BHXH bắt buộc không?"
+                if data.event == "birth" and data.role == "father" else "Người xin nghỉ có đang tham gia bắt buộc không?")
+    if not flag("current_bb", data.current_bb, question):
         ineligible("Trường hợp nghỉ này yêu cầu đang tham gia bảo hiểm xã hội bắt buộc.")
 
 
