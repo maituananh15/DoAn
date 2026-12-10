@@ -2,10 +2,10 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
-from .common import ask, choice, flag, ineligible, number, outside, percent, period, run, spoken
+from .common import StopCalculation, ask, choice, flag, ineligible, number, outside, percent, period, run, spoken
 from .dates import DateRange, EventDate, shift_month
-from .params import POLICY
-from .types import CalcInput
+from .params import POLICY, NoAuthority
+from .types import CalcInput, Status
 from .voluntary import annual_key, income_basis, national_support, support_rate
 
 
@@ -112,17 +112,26 @@ def _payroll(data, ctx):
                "Bạn có mức lương làm căn cứ đóng, trước hay sau khi áp trần?")
     names = {"social": "bảo hiểm xã hội", "health": "bảo hiểm y tế",
              "risk": "quỹ tai nạn lao động", "unemployment": "bảo hiểm thất nghiệp"}
+    missing_slots, missing_params, reasons = [], [], []
     for party in (("employee", "employer") if which == "both" else (which,)):
         rows = []
         subject = "Người lao động" if party == "employee" else "Doanh nghiệp"
-        for fund in funds:
-            if fund == "risk" and party == "employee":
-                continue
+        payable = [f for f in all_funds if f in funds and (f != "risk" or party == "employer")]
+        for fund in payable:
             base = None
-            if data.mode == "amount":
-                base = (_unemployment_base(data, ctx) if fund == "unemployment"
-                        else _social_base(data, ctx))
-            rate, key = _rate(data, ctx, party, fund)
+            try:
+                if data.mode == "amount":
+                    base = (_unemployment_base(data, ctx) if fund == "unemployment"
+                            else _social_base(data, ctx))
+                rate, key = _rate(data, ctx, party, fund)
+            except (NoAuthority, StopCalculation) as error:
+                reasons.append(f"{subject}, {names[fund]}: {error}")
+                if isinstance(error, NoAuthority):
+                    missing_params.append(error.key)
+                else:
+                    missing_slots.extend(error.slots)
+                    missing_params.extend(error.params)
+                continue
             if data.mode == "rate":
                 ctx.value(party + "_" + fund + "_rate", rate, "%", party=party)
                 ctx.step(f"{subject} đóng {spoken(rate)} phần trăm cho {names[fund]}.",
@@ -136,7 +145,7 @@ def _payroll(data, ctx):
                     ctx.value(party + "_" + name, percent(base, share), "đồng/tháng", party=party)
             ctx.step(f"{subject} đóng {spoken(amount)} đồng cho {names[fund]}.",
                      (base, rate), amount, key)
-        if data.mode == "rate":
+        if data.mode == "rate" or len(rows) != len(payable):
             continue
         total = sum(row[2] for row in rows)
         ctx.value(party + "_total", total, "đồng/tháng", party=party)
@@ -144,6 +153,10 @@ def _payroll(data, ctx):
                  [row[2] for row in rows], total, *(row[3] for row in rows))
         if rows and len({row[1] for row in rows}) == 1:
             ctx.value(party + "_rate", sum(row[0] for row in rows), "%", party=party)
+    if reasons:
+        raise StopCalculation(Status.NEED_INPUT if missing_slots else Status.NO_AUTHORITY,
+                              " ".join(reasons), tuple(dict.fromkeys(missing_slots)),
+                              tuple(dict.fromkeys(missing_params)))
 
 
 def _voluntary(data, ctx):
@@ -163,13 +176,10 @@ def _voluntary(data, ctx):
                  (data.support_classes, data.used_support_months), share, "voluntary_support")
     if data.mode == "rate":
         return
-    poverty_key = annual_key(ctx, "rural_poverty")
-    required = [(poverty_key, "national")]
+    required = []
     if data.province and data.mode != "gross":
         required.append(("local_voluntary_extra", data.province))
-    p = ctx.require_params(required)
-    poverty = p[poverty_key]
-    income = income_basis(ctx, data.chosen_income, poverty)
+    income, poverty, p = income_basis(ctx, data.chosen_income, required)
     gross = percent(income, rate)
     ctx.value("gross_premium", gross, "đồng/tháng")
     ctx.step(f"Mức đóng trước hỗ trợ là {spoken(gross)} đồng.", (income, rate), gross, "voluntary_rate")
@@ -206,6 +216,8 @@ def _household(data, ctx):
     if (covered.start.year, covered.start.month) != (covered.end.year, covered.end.month):
         ask("period", "Kỳ tham gia bắt đầu từ tháng nào?")
     if data.paid_on:
+        if months not in ctx.param("household_health", at)["payment_months"]:
+            ask("months", "Mỗi lần nộp của hộ có kỳ hạn riêng. Bạn đã nộp cho những kỳ nào, vào tháng nào?")
         if at.start > covered.end:
             ask("paid_on", "Khoản trả trước được nộp vào tháng nào?")
         payments = ((at, months),)

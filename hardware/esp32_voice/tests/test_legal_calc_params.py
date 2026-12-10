@@ -9,6 +9,8 @@ from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 from unittest.mock import patch
+from xml.etree import ElementTree
+from zipfile import ZipFile
 
 from tests.rag_env import skip_without_rag_venv
 
@@ -29,18 +31,26 @@ def normalize(text):
 
 
 @lru_cache(maxsize=None)
-def articles(path):
+def articles(path, footnote=None):
     corpus = (RAG / "db_bhxh").resolve()
     source = (corpus / path).resolve()
     if not source.is_relative_to(corpus):
         raise ValueError(path)
-    raw = unicodedata.normalize("NFC", read_file(str(source)))
+    if footnote is None:
+        text = read_file(str(source))
+    else:
+        word = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+        with ZipFile(source) as doc:
+            notes = ElementTree.fromstring(doc.read("word/footnotes.xml"))
+        note = notes.find(f"{word}footnote[@{word}id='{footnote}']")
+        text = "\n".join("".join(p.itertext()).strip() for p in note.findall(word + "p"))
+    raw = unicodedata.normalize("NFC", text)
     parts = re.split(r"(?m)^Điều\s+(\d+)\.", raw)
     return tuple(zip(parts[1::2], parts[2::2]))
 
 
 def matches(citation):
-    for number, section in articles(citation.path):
+    for number, section in articles(citation.path, citation.footnote):
         if number != citation.article:
             continue
         quote = normalize(citation.quote)
@@ -67,7 +77,7 @@ class PolicyTests(unittest.TestCase):
                     self.assertTrue(matches(source), source)
 
     def test_inventory_and_declared_gaps(self):
-        self.assertEqual(len(POLICY.rows), 140)
+        self.assertEqual(len(POLICY.rows), 142)
         expected = {"base_before_july", "min_wage_2025", "buyback_interest_2026",
                     "rural_poverty_2026", "local_social_extra", "local_voluntary_extra",
                     "health_special_2026"}
@@ -97,7 +107,8 @@ class PolicyTests(unittest.TestCase):
         # NĐ 176 Điều 8.1 và lời dẫn Luật 51/2024 trong VBHN 40.
         starts = {
             date(2026, 1, 1): ("unemployment_transition",),
-            date(2025, 7, 1): ("health_groups", "health_full_percent", "health_card_validity",
+            date(2025, 1, 1): ("health_groups_legacy", "health_group_full", "health_group_lower"),
+            date(2025, 7, 1): ("pension_start_month", "health_full_percent", "health_card_validity",
                                "sick_eligible", "survivor_lump_gate", "funeral_court_recipient",
                                "social_transition"),
         }
@@ -109,6 +120,9 @@ class PolicyTests(unittest.TestCase):
                     for period in (before, DateRange(before, day)):
                         with self.assertRaises(NoAuthority):
                             POLICY.resolve(key, period)
+        first = date(2025, 7, 1)
+        self.assertEqual(POLICY.resolve("health_groups", first - timedelta(days=1)).key, "health_groups_legacy")
+        self.assertEqual(POLICY.resolve("health_groups", first).key, "health_groups")
 
     def test_one_version_must_cover_whole_period(self):
         with self.assertRaises(NoAuthority):

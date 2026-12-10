@@ -52,3 +52,31 @@ class ShortfallTests(unittest.TestCase):
         r = self.shortfall(mode="amount", compulsory_months=119, age_qualified=True)
         self.assertEqual(r.status, "ineligible")
         self.assertEqual(r.value("missing_months"), 61)
+
+    def test_r1_11_voluntary_payment_while_compulsory_still_active(self):
+        r = self.shortfall(mode="amount", compulsory_months=173, stopped=False, age_qualified=True,
+                           buyback_route="voluntary", chosen_income=5_000_000,
+                           support_classes=("other",), used_support_months=0)
+        self.assertEqual(r.status, "ineligible")
+        self.assertEqual(r.value("missing_months"), 7)
+        self.assertNotIn("payment", {v.key for v in r.values})
+
+    def test_r1_12_earliest_compulsory_payment_month(self):
+        """Điểm c khoản 2 Điều 12 TT 12 cho đóng từ tháng liền trước."""
+        args = dict(mode="amount", pay_month=date(2026, 11, 1), compulsory_months=179,
+                    age_qualified=False, stopped=True, buyback_route="compulsory",
+                    last_pension_contribution=1_100_000)
+        self.assertEqual(self.shortfall(**args).status, "need_input")
+        self.assertEqual(self.shortfall(**args, qualifying_month=date(2026, 12, 1)).value("payment"),
+                         1_100_000)
+        self.assertEqual(self.shortfall(**args, qualifying_month=date(2027, 1, 1)).status,
+                         "ineligible")
+
+    def test_r1_22_mixed_total_and_one_component(self):
+        args = dict(regime="mixed", total_months=179, compulsory_months=120)
+        self.assertEqual(self.shortfall(**args, voluntary_months=59).value("missing_months"), 1)
+        r = self.shortfall(**args)
+        self.assertEqual(r.status, "ok")
+        self.assertEqual(r.value("missing_months"), 1)
+        self.assertEqual(self.shortfall(**args, withdrawn_voluntary=1).value("missing_months"), 2)
+        self.assertEqual(self.shortfall(**args, overlap_months=1).status, "need_input")

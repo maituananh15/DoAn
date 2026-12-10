@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 
 from .benefit_dates import effective_from
-from .common import ask, choice, flag, ineligible, number, outside, percent, run
+from .common import ask, choice, flag, ineligible, number, outside, percent, period, run
 from .dates import DateRange, EventDate
 from .params import POLICY, NoAuthority
 from .types import CalcInput
@@ -13,9 +13,11 @@ from .types import CalcInput
 @dataclass(frozen=True, kw_only=True)
 class HealthCoverageInput(CalcInput):
     visit_on: EventDate | None = None
+    treatment_end: EventDate | None = None  # Ngày kết thúc cùng đợt điều trị.
     mode: str = "rate"  # group, rate, amount
     active_card: bool | None = None
     groups: tuple[str, ...] | None = None  # Mã khoản.điểm Điều 12 của chính người đi khám.
+    prior_law_groups: tuple[str, ...] | None = None  # Nhóm đã xác nhận theo Điều 12 trước Luật 51.
     age_years: int | None = None
     route: str | None = None  # registered, referred, emergency, temporary_residence, self
     tier: str | None = None  # primary, basic, deep
@@ -32,25 +34,54 @@ class HealthCoverageInput(CalcInput):
     copay_ytd: int | None = None  # Phần cùng chi trả hợp lệ trong năm, trước lần khám.
 
 
-def _groups(data, ctx):
-    rule = ctx.param("health_groups")
+def _group_date(data, ctx):
+    visit = DateRange.of(data.visit_on)
+    if data.treatment_end is None:
+        return visit
+    end = period("treatment_end", data.treatment_end, "Đợt điều trị kết thúc ngày nào?")
+    if end.start < visit.end:
+        ask("treatment_end", "Bạn kiểm tra lại ngày bắt đầu và kết thúc cùng đợt điều trị được không?")
+    for key in ("health_groups", "health_groups_legacy"):
+        cutoff = effective_from(ctx, key)
+        if visit.start < cutoff <= end.end:
+            if end.start < cutoff:
+                ask("treatment_end", "Đợt điều trị kết thúc vào ngày nào?")
+            return DateRange.of(cutoff)
+    return visit
+
+
+def _groups(data, ctx, at):
+    rule = ctx.param("health_groups", at)
     if not isinstance(data.groups, (tuple, list, set, frozenset)) or not data.groups:
         ask("groups", "Người đi khám thuộc những nhóm nào tại Điều 12?")
-    if any(code not in rule["valid"] for code in data.groups):
+    if any(not isinstance(code, str) for code in data.groups):
         ask("groups", "Bạn cho biết đầy đủ mã nhóm đã xác nhận của người đi khám được không?")
     groups = set(data.groups)
+    groups.difference_update(rule.get("later_groups", ()))
+    if not groups:
+        raise NoAuthority("health_groups", "Nhóm này chưa có căn cứ hưởng theo mã đã khai ở kỳ khám.")
+    if not groups.issubset(rule["valid"]):
+        ask("groups", "Bạn cho biết đầy đủ mã nhóm đã xác nhận của người đi khám được không?")
+    if "established" in rule:
+        uncertain = groups.difference(rule["established"])
+        if uncertain:
+            prior = data.prior_law_groups
+            if not isinstance(prior, (tuple, list)) or any(not isinstance(code, str) or code not in groups for code in prior):
+                ask("prior_law_groups", "Những nhóm nào của người bệnh đã thuộc Điều 12 theo luật trước năm 2025?")
+            groups.difference_update(uncertain.difference(prior))
+            if not groups:
+                raise NoAuthority("health_groups", "Chưa có nhóm được áp dụng mức hưởng trong kỳ khám.")
     if groups.intersection(rule["special_service"]):
         outside("Mức hưởng của lực lượng đặc thù cần tra cứu riêng.")
     if len(groups) > 1:
-        ctx.param("health_multi")
+        ctx.param("health_multi", at)
     return groups, rule
 
 
-def _group_rate(data, ctx, groups, rule):
+def _group_rate(data, ctx, groups, rule, at):
     if groups.intersection(rule["full"]):
-        return ctx.param("health_group_full")
+        return ctx.param("health_group_full", at)
     if groups.intersection(("4.a", "3.t")):
-        at = DateRange.of(data.visit_on)
         start = effective_from(ctx, "health_special_2026")
         if at.end >= start:
             special = "4.a" in groups
@@ -61,7 +92,7 @@ def _group_rate(data, ctx, groups, rule):
                 if at.start < start:
                     ask("visit_on", "Lượt khám xảy ra trước hay sau khi nhóm đặc thù đổi mức hưởng?")
                 return ctx.param("health_special_2026")
-    rates = ctx.param("health_group_lower")
+    rates = ctx.param("health_group_lower", at)
     return rates["priority" if groups.intersection(rule["priority"]) else "ordinary"]
 
 
@@ -144,9 +175,9 @@ def _five_years(data, ctx):
     return paid > salary.value * rule["reference_multiple"]
 
 
-def _benefit_rate(data, ctx, groups, rule, five_year_route):
+def _benefit_rate(data, ctx, groups, rule, five_year_route, at):
     if groups.intersection(rule["full"]):
-        return ctx.param("health_group_full")
+        return ctx.param("health_group_full", at)
     if data.tier == "primary" or data.primary_facility is True:
         return ctx.param("health_primary")
     if data.tier is None and data.primary_facility is None:
@@ -175,7 +206,7 @@ def _benefit_rate(data, ctx, groups, rule, five_year_route):
     if low is None:
         ask("eligible_cost", "Chi phí trong phạm vi của một lượt khám là bao nhiêu?")
     flag("low_cost", low, "Chi phí một lượt đã được xác nhận dưới ngưỡng chưa?")
-    return _group_rate(data, ctx, groups, rule)
+    return _group_rate(data, ctx, groups, rule, at)
 
 
 def _calculate(data, ctx):
@@ -185,14 +216,15 @@ def _calculate(data, ctx):
     if not flag("active_card", data.active_card, "Thẻ của người khám có hiệu lực vào ngày khám không?"):
         ctx.param("health_card_validity")
         ineligible("Cần xét tư cách tham gia và hiệu lực thẻ tại ngày khám.")
-    groups, rule = _groups(data, ctx)
+    at = _group_date(data, ctx)
+    groups, rule = _groups(data, ctx, at)
     if mode == "group":
-        rate = _group_rate(data, ctx, groups, rule)
+        rate = _group_rate(data, ctx, groups, rule, at)
         ctx.value("group_rate", rate, "%")
         ctx.step("Chọn mức cao nhất trong các nhóm của người khám.", sorted(groups), rate, "health_groups")
         return
     factor, five_year_route = _route(data, ctx)
-    rate = _benefit_rate(data, ctx, groups, rule, five_year_route)
+    rate = _benefit_rate(data, ctx, groups, rule, five_year_route, at)
     effective = percent(rate, factor)
     ctx.value("benefit_rate", rate, "%")
     ctx.value("route_rate", factor, "% mức hưởng")

@@ -2,8 +2,9 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
+from .benefit_dates import single_month
 from .common import ask, career, choice, flag, ineligible, number, outside, percent, run, spoken
-from .dates import EventDate
+from .dates import EventDate, month_distance
 from .params import POLICY
 from .types import CareerInput
 from .voluntary import annual_key, income_basis, national_support
@@ -15,6 +16,7 @@ class ShortfallInput(CareerInput):
     target: str = "ordinary"
     mode: str = "shortfall"  # shortfall, options, amount
     age_qualified: bool | None = None
+    qualifying_month: EventDate | None = None  # Tháng đủ điều kiện theo Điều 12.2.c TT 12.
     stopped: bool | None = None
     last_regime: str | None = None
     buyback_route: str | None = None
@@ -28,22 +30,32 @@ class ShortfallInput(CareerInput):
 def _voluntary_payment(data, ctx, months):
     ctx.param("buyback_compound")
     interest = annual_key(ctx, "buyback_interest")
-    poverty = annual_key(ctx, "rural_poverty")
-    requests = [(interest, "national"), (poverty, "national")]
+    requests = [(interest, "national")]
     if data.province:
         requests.append(("local_voluntary_extra", data.province))
-    p = ctx.require_params(requests)
-    income = income_basis(ctx, data.chosen_income, p[poverty])
+    income, poverty, p = income_basis(ctx, data.chosen_income, requests)
     premium = percent(income, ctx.param("voluntary_rate"))
     multiplier = 1 + Decimal(p[interest]) / 100
     gross = sum(premium * multiplier ** i for i in range(1, months + 1))
-    support = national_support(ctx, p[poverty], data.support_classes, data.used_support_months, months)
+    support = national_support(ctx, poverty, data.support_classes, data.used_support_months, months)
     local = p.get("local_voluntary_extra", 0) * months
     ctx.value("gross_payment", gross, "đồng")
     ctx.value("state_support", support, "đồng")
     ctx.value("payment", gross - support - local, "đồng")
     ctx.step("Mỗi tháng còn thiếu được tính lãi gộp đến kỳ đóng.",
              (months, income, p[interest]), gross, "buyback_compound", interest, "voluntary_rate")
+
+
+def _compulsory_payment_month(data):
+    if data.qualifying_month is None and data.age_qualified is True:
+        return
+    first = single_month("qualifying_month", data.qualifying_month, "Bạn đủ điều kiện hưởng hưu vào tháng nào?")
+    paid = single_month("pay_month", data.pay_month, "Bạn muốn nộp tiền vào tháng nào?")
+    remaining = month_distance(paid, first)
+    if remaining > 1:
+        ineligible("Chưa đến tháng liền kề trước tháng đủ điều kiện hưởng lương hưu.")
+    if remaining < 0 and data.age_qualified is False:
+        ask("qualifying_month", "Tháng đủ điều kiện và thông tin chưa đủ tuổi chưa khớp. Bạn kiểm tra lại được không?")
 
 
 def _calculate(data, ctx):
@@ -59,8 +71,6 @@ def _calculate(data, ctx):
              key, "round_months")
     if not months or mode == "shortfall":
         return
-    if not flag("age_qualified", data.age_qualified, "Bạn đã đủ tuổi nghỉ hưu thông thường chưa?"):
-        ineligible("Chưa đủ tuổi để đóng một lần cho thời gian còn thiếu.")
     route = data.buyback_route
     if route is not None:
         choice("buyback_route", route, ("compulsory", "voluntary"), "Bạn muốn xét cách đóng bù nào?")
@@ -70,6 +80,7 @@ def _calculate(data, ctx):
         active = choice("last_regime", data.last_regime, ("compulsory", "voluntary"),
                         "Trước khi nghỉ, bạn đóng bắt buộc hay tự nguyện?")
     if can_pay_bb and active == "compulsory":
+        _compulsory_payment_month(data)
         if not flag("stopped", data.stopped, "Bạn đã nghỉ việc để xét đóng phần còn thiếu chưa?"):
             ineligible("Chưa nghỉ việc để áp dụng cách đóng bù bắt buộc.")
         count = target - bb
@@ -86,14 +97,23 @@ def _calculate(data, ctx):
         return
     if route == "compulsory":
         ineligible("Hồ sơ chưa đáp ứng điều kiện đóng một lần theo diện bắt buộc.")
+    if not flag("age_qualified", data.age_qualified, "Bạn đã đủ tuổi nghỉ hưu thông thường chưa?"):
+        ineligible("Chưa đủ tuổi để đóng một lần cho thời gian còn thiếu theo diện tự nguyện.")
     if months > ctx.param("buyback_tn"):
         ctx.value("method", "continue", "phương thức")
         ctx.step("Cần tiếp tục đóng trước khi có thể đóng bù một lần.", (months,), months, "buyback_tn")
         if mode == "amount":
             ineligible("Số tháng còn thiếu vượt thời gian được đóng bù một lần.")
         return
+    if mode == "amount" and data.regime != "voluntary" and data.stopped is not True:
+        last = data.regime
+        if last == "mixed":
+            last = choice("last_regime", data.last_regime, ("compulsory", "voluntary"),
+                          "Gần nhất bạn đang đóng theo diện bắt buộc hay tự nguyện?")
+        if last == "compulsory" and not flag("stopped", data.stopped, "Bạn đã thôi thuộc diện đóng bắt buộc chưa?"):
+            ineligible("Bạn đang thuộc diện đóng bắt buộc nên chưa thể đóng bù theo diện tự nguyện.")
     ctx.value("method", "voluntary", "phương thức", kind="conditional")
-    ctx.step("Khi tham gia tự nguyện, có thể đóng một lần cho phần còn thiếu.",
+    ctx.step("Khi đã thôi thuộc diện bắt buộc và tham gia tự nguyện, có thể đóng một lần cho phần còn thiếu.",
              (months,), months, "buyback_tn")
     if mode == "amount":
         _voluntary_payment(data, ctx, months)

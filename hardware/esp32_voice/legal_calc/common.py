@@ -157,6 +157,9 @@ def career(data, ctx):
                     "Bạn tham gia bắt buộc, tự nguyện hay cả hai?")
     if scheme == "mixed":
         ctx.param("mixed_contributions")
+    total = data.total_months
+    if total is not None:
+        total = number("total_months", total, "Tổng thời gian đã đóng là bao nhiêu tháng?")
     amounts = []
     for name, raw, withdrawn in (("compulsory", data.compulsory_months, data.withdrawn_compulsory),
                                  ("voluntary", data.voluntary_months, data.withdrawn_voluntary)):
@@ -168,15 +171,20 @@ def career(data, ctx):
                 ask("regime", "Hồ sơ có thời gian đóng ở cả hai chế độ không?")
             raw = 0
         elif scheme != "mixed" and raw is None:
-            raw = data.total_months
+            raw = total
+        elif scheme == "mixed" and raw is None and total is not None:
+            other = "voluntary_months" if name == "compulsory" else "compulsory_months"
+            known = getattr(data, other)
+            if known is not None:
+                raw = total - number(other, known, "Bạn kiểm tra lại tổng thời gian và từng phần được không?",
+                                     maximum=total)
         raw = number(slot, raw, question)
         redeemed = number("withdrawn_" + name, withdrawn,
                           f"Bao nhiêu tháng {title} đã được giải quyết một lần?", maximum=raw)
         amounts.append(raw - redeemed)
     if number("overlap_months", data.overlap_months, "Hồ sơ có bao nhiêu tháng đóng trùng?"):
         ask("overlap_months", "Sau khi xử lý tháng trùng, mỗi chế độ còn bao nhiêu tháng?")
-    if data.total_months is not None:
-        total = number("total_months", data.total_months, "Tổng thời gian đã đóng là bao nhiêu tháng?")
+    if total is not None:
         if total != sum(amounts) + data.withdrawn_compulsory + data.withdrawn_voluntary:
             ask("total_months", "Bạn kiểm tra lại tổng số tháng ở hai chế độ được không?")
     return tuple(amounts)

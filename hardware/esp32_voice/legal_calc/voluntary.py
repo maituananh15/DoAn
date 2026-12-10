@@ -1,6 +1,8 @@
 """Căn cứ và hỗ trợ tự nguyện dùng chung khi đóng tháng và đóng bù."""
-from .common import ask, number, percent
+from .common import StopCalculation, ask, number, percent
 from .dates import DateRange
+from .params import NoAuthority
+from .types import Status
 
 
 def annual_key(ctx, prefix):
@@ -10,12 +12,29 @@ def annual_key(ctx, prefix):
     return f"{prefix}_{span.start.year}"
 
 
-def income_basis(ctx, income, poverty):
+def income_basis(ctx, income, required):
     amount = number("chosen_income", income, "Bạn chọn thu nhập tháng bao nhiêu đồng?", minimum=1)
-    ceiling = ctx.param("tn_base")["maximum"] * ctx.reference()
-    if not poverty <= amount <= ceiling:
+    values, gaps, reasons = {}, [], []
+    try:
+        ceiling = ctx.param("tn_base")["maximum"] * ctx.reference()
+    except NoAuthority as error:
+        gaps.append(error.key)
+        reasons.append(str(error))
+    else:
+        if amount > ceiling:
+            ask("chosen_income", "Thu nhập đã chọn vượt trần. Bạn chọn lại mức bao nhiêu đồng?")
+    poverty_key = annual_key(ctx, "rural_poverty")
+    for key, scope in [(poverty_key, "national"), *required]:
+        try:
+            values[key] = ctx.param(key, scope=scope)
+        except NoAuthority as error:
+            gaps.append(error.key)
+            reasons.append(str(error))
+    if poverty_key in values and amount < values[poverty_key]:
         ask("chosen_income", "Bạn chọn lại mức thu nhập trong khoảng được phép là bao nhiêu?")
-    return amount
+    if gaps:
+        raise StopCalculation(Status.NO_AUTHORITY, " ".join(dict.fromkeys(reasons)), params=tuple(gaps))
+    return amount, values[poverty_key], values
 
 
 def support_rate(ctx, groups):

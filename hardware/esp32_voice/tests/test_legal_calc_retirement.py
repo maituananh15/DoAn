@@ -60,3 +60,36 @@ class RetirementTests(unittest.TestCase):
     def test_special_occupation_is_outside(self):
         for group in ("military", "police", "cipher", "special_job"):
             self.assertEqual(self.run_case(work_class=group).status, "out_of_scope")
+
+    def test_r1_01_december_before_first_row(self):
+        """NĐ 135 Điều 7.2 ấn định riêng hai tháng sinh này."""
+        for sex, year in (("male", 1960), ("female", 1965)):
+            args = dict(sex=sex, birth=date(year, 12, 1))
+            r = self.run_case(**args, mode="retirement_month")
+            self.assertEqual(r.status, "ok")
+            self.assertEqual(r.value("retirement_on"), date(2020, 12, 31))
+            r = self.run_case(**args, mode="eligibility", as_of=date(2021, 1, 1))
+            self.assertIs(r.value("age_qualified"), True)
+
+    def test_r1_02_completed_age_does_not_pin_birth_month(self):
+        """Phụ lục I NĐ 135. Hai người cùng đủ 683 tháng ở hai hàng khác nhau."""
+        day = date(2026, 12, 10)
+        args = dict(as_of=day, mode="retirement_month")
+        for birth, end in ((date(1969, 12, 20), date(2026, 12, 31)),
+                           (date(1970, 1, 1), date(2027, 5, 31))):
+            self.assertEqual(self.run_case(**args, birth=birth).value("retirement_on"), end)
+        self.assertEqual(self.run_case(**args, age_on=day, age_months=683).status, "need_input")
+
+    def test_r1_03_conflicting_birth_and_age(self):
+        day = date(2026, 12, 10)
+        args = dict(as_of=day, mode="retirement_month", birth=date(1969, 12, 1), age_on=day)
+        self.assertEqual(self.run_case(**args, age_months=600).status, "need_input")
+        self.assertEqual(self.run_case(**args, age_months=684).status, "ok")
+
+    def test_r1_04_transition_age_reached_before_july_2025(self):
+        """TT 11 Điều 5.5 xét người đã đủ tuổi trước ngày luật có hiệu lực."""
+        r = self.run_case(as_of=date(2025, 7, 1), mode="retirement_month", birth=date(1967, 6, 1),
+                          voluntary_start=date(2008, 1, 1), voluntary_months=240, elect_normal=False)
+        self.assertEqual(r.status, "ok")
+        self.assertEqual(r.value("age_months"), 660)
+        self.assertEqual(r.value("retirement_on"), date(2022, 6, 30))

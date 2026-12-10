@@ -133,7 +133,8 @@
       "male_cap_years": 62,
       "female_start_years": 55,
       "female_step": 4,
-      "female_cap_years": 60
+      "female_cap_years": 60,
+      "transition_retirement_on": "2020-12-31"
     },
     "unit": "năm, tháng",
     "start": "2021-01-01",
@@ -151,6 +152,12 @@
         "article": "169",
         "clause": "2",
         "quote": "2. Tuổi nghỉ hưu của người lao động trong điều kiện lao động bình thường được điều chỉnh theo lộ trình cho đến khi đủ 62 tuổi đối với lao động nam vào năm 2028 và đủ 60 tuổi đối với lao động nữ vào năm 2035."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-135-2020-NĐ-CP.docx",
+        "article": "7",
+        "clause": "2",
+        "quote": "2. Đối với lao động nam sinh tháng 12 năm 1960 và lao động nữ sinh tháng 12 năm 1965 làm việc trong điều kiện lao động bình thường thì thời điểm nghỉ hưu là kết thúc ngày 31 tháng 12 năm 2020, thời điểm hưởng lương hưu là bắt đầu ngày 01 tháng 01 năm 2021."
       }
     ]
   },
@@ -228,6 +235,12 @@
         "article": "141",
         "clause": "9",
         "quote": "9. Người tham gia bảo hiểm xã hội tự nguyện trước ngày 01 tháng 01 năm 2021 và đủ 20 năm đóng bảo hiểm xã hội tự nguyện trở lên thì được hưởng lương hưu khi đủ 60 tuổi đối với nam, đủ 55 tuổi đối với nữ, trừ trường hợp người lao động có nguyện vọng hưởng lương hưu theo quy định tại Điều 98 của Luật này."
+      },
+      {
+        "path": "thong_tu/Thông-tư-11-2025-TT-BNV.docx",
+        "article": "5",
+        "clause": "5",
+        "quote": "5. Trường hợp người tham gia bảo hiểm xã hội tự nguyện trước ngày 01 tháng 01 năm 2021 có từ đủ 20 năm đóng bảo hiểm xã hội tự nguyện trở lên, đủ 60 tuổi đối với nam, đủ 55 tuổi đối với nữ trước ngày Luật Bảo hiểm xã hội có hiệu lực thi hành và không tiếp tục đóng bảo hiểm xã hội tự nguyện kể từ ngày 01 tháng 7 năm 2025 thì thời điểm hưởng lương hưu là ngày Luật Bảo hiểm xã hội có hiệu lực thi hành."
       }
     ]
   },
@@ -268,6 +281,59 @@
         "article": "98",
         "clause": "đoạn duy nhất",
         "quote": "Người tham gia bảo hiểm xã hội tự nguyện được hưởng lương hưu khi đủ tuổi nghỉ hưu theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động và có thời gian đóng bảo hiểm xã hội từ đủ 15 năm trở lên."
+      }
+    ]
+  },
+  {
+    "key": "pension_start_month",
+    "description": "Kỳ hưởng dùng để xét tỷ lệ và sàn của hồ sơ mới",
+    "value": "first_pension_month",
+    "unit": "tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "15",
+        "clause": "1",
+        "quote": "1. Thời điểm hưởng lương hưu đối với người lao động khi nghỉ việc có đủ điều kiện về thời gian đóng bảo hiểm xã hội được tính từ tháng liền kề sau tháng đủ tuổi nghỉ hưu theo quy định. Trường hợp người lao động tiếp tục làm việc và đóng bảo hiểm xã hội bắt buộc sau khi đã đủ tuổi nghỉ hưu, đủ điều kiện về thời gian đóng bảo hiểm xã hội theo quy định thì thời điểm hưởng lương hưu được tính từ tháng liền kề sau tháng chấm dứt hợp đồng lao động hoặc chấm dứt làm việc."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "15",
+        "clause": "1.a",
+        "quote": "a) Trường hợp người lao động hưởng lương hưu khi suy giảm khả năng lao động có đủ điều kiện về tuổi và thời gian đóng bảo hiểm xã hội thì thời điểm hưởng lương hưu được tính từ tháng liền kề sau tháng có kết luận bị suy giảm khả năng lao động. Trường hợp người lao động có kết luận bị suy giảm khả năng lao động trước tháng đủ tuổi nghỉ hưu theo quy định thì thời điểm hưởng lương hưu được tính từ tháng liền kề sau tháng đủ tuổi nghỉ hưu theo quy định;"
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "15",
+        "clause": "1.c",
+        "quote": "c) Thời điểm hưởng lương hưu sớm nhất của người lao động hưởng lương hưu theo quy định tại Điều 64 của Luật Bảo hiểm xã hội và có thời gian đóng bảo hiểm xã hội từ đủ 15 năm đến dưới 20 năm là từ ngày Luật Bảo hiểm xã hội có hiệu lực thi hành."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "15",
+        "clause": "2",
+        "quote": "2. Thời điểm hưởng lương hưu đối với trường hợp quy định tại khoản 7 Điều 33 của Luật Bảo hiểm xã hội được tính từ tháng liền kề sau tháng đóng đủ số tiền cho số tháng còn thiếu."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "69",
+        "clause": "2",
+        "quote": "2. Thời điểm hưởng lương hưu đối với đối tượng quy định tại các điểm g, h, m và n khoản 1 Điều 2 của Luật này và người đang bảo lưu thời gian đóng bảo hiểm xã hội là thời điểm đủ điều kiện hưởng lương hưu theo quy định và được ghi trong văn bản đề nghị của người lao động."
+      },
+      {
+        "path": "thong_tu/Thông-tư-11-2025-TT-BNV.docx",
+        "article": "5",
+        "clause": "1",
+        "quote": "1. Thời điểm hưởng lương hưu của người tham gia bảo hiểm xã hội tự nguyện đủ điều kiện hưởng lương hưu theo quy định tại Điều 4 của Thông tư này được tính từ ngày đầu tiên của tháng liền kề sau tháng đủ điều kiện hưởng lương hưu."
+      },
+      {
+        "path": "thong_tu/Thông-tư-11-2025-TT-BNV.docx",
+        "article": "5",
+        "clause": "2",
+        "quote": "2. Trường hợp người tham gia bảo hiểm xã hội tiếp tục đóng bảo hiểm xã hội tự nguyện sau khi đã đủ điều kiện hưởng lương hưu theo quy định tại Điều 4 của Thông tư này thì thời điểm hưởng lương hưu là ngày đầu tiên của tháng liền kề sau tháng dừng đóng và có yêu cầu hưởng lương hưu."
       }
     ]
   },
@@ -388,7 +454,8 @@
       "higher": 81,
       "first_window": 5,
       "second_window": 10,
-      "special_years": 15
+      "special_years": 15,
+      "special_job_years": 15
     },
     "unit": "năm, %",
     "start": "2025-07-01",
@@ -400,6 +467,18 @@
         "article": "65",
         "clause": "1.a,b,c",
         "quote": "a) Có tuổi thấp hơn tối đa 05 tuổi so với tuổi quy định tại điểm a khoản 1 Điều 64 của Luật này và bị suy giảm khả năng lao động từ 61% đến dưới 81%; b) Có tuổi thấp hơn tối đa 10 tuổi so với tuổi quy định tại điểm a khoản 1 Điều 64 của Luật này và bị suy giảm khả năng lao động từ 81% trở lên; c) Có từ đủ 15 năm trở lên làm nghề, công việc đặc biệt nặng nhọc, độc hại, nguy hiểm thuộc danh mục nghề, công việc đặc biệt nặng nhọc, độc hại, nguy hiểm do Bộ trưởng Bộ Lao động - Thương binh và Xã hội ban hành và bị suy giảm khả năng lao động từ 61% trở lên."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "64",
+        "clause": "1.b",
+        "quote": "b) Đủ tuổi nghỉ hưu theo quy định tại khoản 3 Điều 169 của Bộ luật Lao động và có tổng thời gian đóng bảo hiểm xã hội bắt buộc từ đủ 15 năm trở lên khi làm nghề, công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm thuộc danh mục nghề, công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm do Bộ trưởng Bộ Lao động - Thương binh và Xã hội ban hành hoặc làm việc ở vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn bao gồm cả thời gian làm việc ở nơi có phụ cấp khu vực hệ số 0,7 trở lên trước ngày 01 tháng 01 năm 2021;"
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "65",
+        "clause": "1.c",
+        "quote": "c) Có từ đủ 15 năm trở lên làm nghề, công việc đặc biệt nặng nhọc, độc hại, nguy hiểm thuộc danh mục nghề, công việc đặc biệt nặng nhọc, độc hại, nguy hiểm do Bộ trưởng Bộ Lao động - Thương binh và Xã hội ban hành và bị suy giảm khả năng lao động từ 61% trở lên."
       }
     ]
   },
@@ -465,6 +544,12 @@
         "article": "33",
         "clause": "7",
         "quote": "7. Trường hợp thời gian đóng bảo hiểm xã hội bắt buộc còn thiếu tối đa 06 tháng để đủ điều kiện hưởng lương hưu hoặc trợ cấp tuất hằng tháng thì người lao động hoặc thân nhân của người lao động được đóng tiếp một lần cho số tháng còn thiếu với mức đóng hằng tháng bằng tổng mức đóng của người lao động và người sử dụng lao động trước khi người lao động nghỉ việc hoặc chết vào quỹ hưu trí và tử tuất. Thời gian đóng tiếp không được tính là thời gian làm nghề, công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm thuộc danh mục nghề, công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm do Bộ trưởng Bộ Lao động - Thương binh và Xã hội ban hành hoặc thời gian làm việc ở vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "12",
+        "clause": "2.c",
+        "quote": "c) Thời điểm đóng tiếp một lần cho số tháng còn thiếu sớm nhất là tháng trước liền kề tháng đủ điều kiện hưởng lương hưu theo quy định."
       }
     ]
   },
@@ -482,6 +567,12 @@
         "article": "7",
         "clause": "1",
         "quote": "1. Người tham gia bảo hiểm xã hội tự nguyện đã đủ tuổi nghỉ hưu theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động nhưng thời gian đóng bảo hiểm xã hội còn thiếu không quá 5 năm (60 tháng) thì được đóng một lần cho đủ 15 năm để hưởng lương hưu."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "2",
+        "clause": "4.a",
+        "quote": "a) Công dân Việt Nam từ đủ 15 tuổi trở lên không thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc và không phải là người đang hưởng lương hưu, trợ cấp bảo hiểm xã hội, trợ cấp hằng tháng;"
       }
     ]
   },
@@ -681,6 +772,12 @@
         "article": "11",
         "clause": "6",
         "quote": "6. Bảo hiểm xã hội một lần được thực hiện theo quy định tại Điều 102 của Luật Bảo hiểm xã hội và Điều 9 của Nghị định này. Mức hưởng bảo hiểm xã hội một lần được tính trên cơ sở mức bình quân tiền lương và thu nhập làm căn cứ đóng bảo hiểm xã hội quy định tại khoản 4 Điều này."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "17",
+        "clause": "4",
+        "quote": "4. Mức hưởng bảo hiểm xã hội một lần được tính theo quy định tại khoản 3 và khoản 4 Điều 70 của Luật Bảo hiểm xã hội, trên cơ sở số năm đã đóng bảo hiểm xã hội, mức bình quân thu nhập và tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại khoản 5 Điều này."
       }
     ]
   },
@@ -970,6 +1067,11 @@
         60,
         50,
         40
+      ],
+      "payment_months": [
+        3,
+        6,
+        12
       ]
     },
     "unit": "%",
@@ -994,6 +1096,12 @@
         "article": "8",
         "clause": "3.b",
         "quote": "b) Khi Nhà nước điều chỉnh mức đóng bảo hiểm y tế, điều chỉnh mức lương cơ sở, người tham gia không phải đóng bổ sung hoặc không được hoàn trả phần chênh lệch do điều chỉnh mức đóng bảo hiểm y tế, mức lương cơ sở đối với thời gian còn lại mà người tham gia đã đóng bảo hiểm y tế."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "7",
+        "clause": "8",
+        "quote": "8. Đối với đối tượng tham gia bảo hiểm y tế theo hộ gia đình quy định tại khoản 5 Điều 12 của Luật Bảo hiểm y tế: định kỳ 03 tháng, 06 tháng hoặc 12 tháng, người đại diện hộ gia đình hoặc thành viên hộ gia đình tham gia bảo hiểm y tế nộp tiền đóng bảo hiểm y tế theo quy định tại khoản 3 Điều 8 Nghị định này cho cơ quan bảo hiểm xã hội."
       }
     ]
   },
@@ -1189,7 +1297,7 @@
     "description": "100% theo các điểm được dẫn tại khoản 3 Điều 12",
     "value": 100,
     "unit": "%",
-    "start": "2025-07-01",
+    "start": "2025-01-01",
     "end": null,
     "scope": "national",
     "sources": [
@@ -1198,6 +1306,20 @@
         "article": "22",
         "clause": "1.a",
         "quote": "a) 100% chi phí khám bệnh, chữa bệnh đối với đối tượng quy định tại các điểm a, b, c, d, đ, e, h, i, o, r và s khoản 3 Điều 12 của Luật này. Chi phí khám bệnh, chữa bệnh ngoài phạm vi được hưởng bảo hiểm y tế của đối tượng quy định tại các điểm a, b, c, d và đ khoản 3 Điều 12 của Luật này được chi trả từ nguồn kinh phí bảo hiểm y tế dành cho khám bệnh, chữa bệnh của nhóm đối tượng này; trường hợp nguồn kinh phí này không đủ thì do ngân sách nhà nước bảo đảm;"
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "3",
+        "clause": "3",
+        "footnote": "114",
+        "quote": "3. Quy định về phạm vi được hưởng tại khoản 16 Điều 1 của Luật này, trừ các quy định về khám bệnh, chữa bệnh từ xa, hỗ trợ khám bệnh, chữa bệnh từ xa, khám bệnh, chữa bệnh y học gia đình, khám bệnh, chữa bệnh tại nhà và nguyên tắc xây dựng danh mục thiết bị y tế, dịch vụ kỹ thuật thuộc phạm vi được hưởng của người tham gia bảo hiểm y tế và quy định về mức hưởng tại khoản 17 Điều 1 của Luật này được áp dụng đối với các trường hợp sau đây có hiệu lực thi hành từ ngày 01 tháng 01 năm 2025:"
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "3",
+        "clause": "3.a",
+        "footnote": "114",
+        "quote": "a) Đối tượng quy định tại khoản 10 Điều 1 của Luật này mà đối tượng này đã được quy định tại Điều 12 của Luật Bảo hiểm y tế số 25/2008/QH12 đã được sửa đổi, bổ sung một số điều theo Luật số 32/2013/QH13, Luật số 46/2014/QH13, Luật số 97/2015/QH13, Luật số 35/2018/QH14, Luật số 68/2020/QH14 và Luật số 30/2023/QH15;"
       }
     ]
   },
@@ -1226,7 +1348,7 @@
       "ordinary": 80
     },
     "unit": "%",
-    "start": "2025-07-01",
+    "start": "2025-01-01",
     "end": null,
     "scope": "national",
     "sources": [
@@ -1235,6 +1357,20 @@
         "article": "22",
         "clause": "1.đ,e",
         "quote": "đ) 95% chi phí khám bệnh, chữa bệnh đối với các đối tượng quy định tại điểm a khoản 2, điểm k khoản 3, điểm a và điểm g khoản 4 Điều 12 của Luật này; e) 80% chi phí khám bệnh, chữa bệnh đối với đối tượng khác."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "3",
+        "clause": "3",
+        "footnote": "114",
+        "quote": "3. Quy định về phạm vi được hưởng tại khoản 16 Điều 1 của Luật này, trừ các quy định về khám bệnh, chữa bệnh từ xa, hỗ trợ khám bệnh, chữa bệnh từ xa, khám bệnh, chữa bệnh y học gia đình, khám bệnh, chữa bệnh tại nhà và nguyên tắc xây dựng danh mục thiết bị y tế, dịch vụ kỹ thuật thuộc phạm vi được hưởng của người tham gia bảo hiểm y tế và quy định về mức hưởng tại khoản 17 Điều 1 của Luật này được áp dụng đối với các trường hợp sau đây có hiệu lực thi hành từ ngày 01 tháng 01 năm 2025:"
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "3",
+        "clause": "3.a",
+        "footnote": "114",
+        "quote": "a) Đối tượng quy định tại khoản 10 Điều 1 của Luật này mà đối tượng này đã được quy định tại Điều 12 của Luật Bảo hiểm y tế số 25/2008/QH12 đã được sửa đổi, bổ sung một số điều theo Luật số 32/2013/QH13, Luật số 46/2014/QH13, Luật số 97/2015/QH13, Luật số 35/2018/QH14, Luật số 68/2020/QH14 và Luật số 30/2023/QH15;"
       }
     ]
   },
@@ -1243,7 +1379,7 @@
     "description": "Nhiều nhóm cùng người: chọn quyền lợi cao nhất",
     "value": "Nhiều nhóm cùng người: chọn quyền lợi cao nhất",
     "unit": "quy tắc",
-    "start": "2025-07-01",
+    "start": "2025-01-01",
     "end": null,
     "scope": "national",
     "sources": [
@@ -1252,6 +1388,20 @@
         "article": "22",
         "clause": "2",
         "quote": "2. Người thuộc nhiều đối tượng tham gia bảo hiểm y tế thì được hưởng quyền lợi bảo hiểm y tế theo đối tượng có quyền lợi cao nhất."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "3",
+        "clause": "3",
+        "footnote": "114",
+        "quote": "3. Quy định về phạm vi được hưởng tại khoản 16 Điều 1 của Luật này, trừ các quy định về khám bệnh, chữa bệnh từ xa, hỗ trợ khám bệnh, chữa bệnh từ xa, khám bệnh, chữa bệnh y học gia đình, khám bệnh, chữa bệnh tại nhà và nguyên tắc xây dựng danh mục thiết bị y tế, dịch vụ kỹ thuật thuộc phạm vi được hưởng của người tham gia bảo hiểm y tế và quy định về mức hưởng tại khoản 17 Điều 1 của Luật này được áp dụng đối với các trường hợp sau đây có hiệu lực thi hành từ ngày 01 tháng 01 năm 2025:"
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "3",
+        "clause": "3.a",
+        "footnote": "114",
+        "quote": "a) Đối tượng quy định tại khoản 10 Điều 1 của Luật này mà đối tượng này đã được quy định tại Điều 12 của Luật Bảo hiểm y tế số 25/2008/QH12 đã được sửa đổi, bổ sung một số điều theo Luật số 32/2013/QH13, Luật số 46/2014/QH13, Luật số 97/2015/QH13, Luật số 35/2018/QH14, Luật số 68/2020/QH14 và Luật số 30/2023/QH15;"
       }
     ]
   },
@@ -2952,6 +3102,209 @@
     ]
   },
   {
+    "key": "health_groups_legacy",
+    "description": "Quyền lợi Điều 22 của nhóm đã thuộc Điều 12 theo luật trước năm 2025",
+    "value": {
+      "valid": [
+        "1.a",
+        "1.c",
+        "1.d",
+        "1.e",
+        "1.g",
+        "1.h",
+        "1.i",
+        "2.a",
+        "2.b",
+        "2.c",
+        "2.d",
+        "3.a",
+        "3.b",
+        "3.c",
+        "3.d",
+        "3.đ",
+        "3.e",
+        "3.g",
+        "3.h",
+        "3.i",
+        "3.k",
+        "3.l",
+        "3.m",
+        "3.n",
+        "3.o",
+        "3.p",
+        "3.q",
+        "3.r",
+        "3.s",
+        "4.a",
+        "4.b",
+        "4.c",
+        "4.d",
+        "4.đ",
+        "4.e",
+        "4.g",
+        "4.h",
+        "4.i",
+        "5.a",
+        "5.b",
+        "5.c",
+        "5.d"
+      ],
+      "full": [
+        "3.a",
+        "3.b",
+        "3.c",
+        "3.d",
+        "3.đ",
+        "3.e",
+        "3.h",
+        "3.i",
+        "3.o",
+        "3.r",
+        "3.s"
+      ],
+      "priority": [
+        "2.a",
+        "3.k",
+        "4.a",
+        "4.g"
+      ],
+      "special_service": [
+        "1.h",
+        "3.a",
+        "3.b",
+        "3.c",
+        "3.d",
+        "3.đ"
+      ],
+      "later_groups": [
+        "1.b",
+        "1.đ",
+        "3.t",
+        "3.u"
+      ],
+      "established": [
+        "3.e",
+        "3.h",
+        "3.i",
+        "4.a",
+        "4.b",
+        "4.d"
+      ]
+    },
+    "unit": "mã Điều 12",
+    "start": "2025-01-01",
+    "end": "2025-06-30",
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "12",
+        "clause": "1",
+        "quote": "1. Nhóm do người sử dụng lao động đóng hoặc người lao động đóng hoặc cùng đóng bao gồm: a) Người lao động làm việc theo hợp đồng lao động không xác định thời hạn, hợp đồng lao động xác định thời hạn có thời hạn từ đủ 01 tháng trở lên, kể cả trường hợp người lao động và người sử dụng lao động thỏa thuận bằng tên gọi khác nhưng có nội dung thể hiện về việc làm có trả công, tiền lương và sự quản lý, điều hành, giám sát của một bên; người quản lý doanh nghiệp, kiểm soát viên, người đại diện phần vốn nhà nước, người đại diện phần vốn của doanh nghiệp theo quy định của pháp luật; thành viên Hội đồng quản trị, Tổng giám đốc, Giám đốc, thành viên Ban kiểm soát hoặc kiểm soát viên và các chức danh quản lý khác được bầu của hợp tác xã, liên hiệp hợp tác xã theo quy định của Luật Hợp tác xã có hưởng tiền lương; b) Người quản lý doanh nghiệp, kiểm soát viên, người đại diện phần vốn nhà nước, người đại diện phần vốn của doanh nghiệp theo quy định của pháp luật; thành viên Hội đồng quản trị, Tổng giám đốc, Giám đốc, thành viên Ban kiểm soát hoặc kiểm soát viên và các chức danh quản lý khác được bầu của hợp tác xã, liên hiệp hợp tác xã theo quy định của Luật Hợp tác xã không hưởng tiền lương; c) Người lao động là công dân nước ngoài làm việc tại Việt Nam khi làm việc theo hợp đồng lao động xác định thời hạn có thời hạn từ đủ 12 tháng trở lên với người sử dụng lao động tại Việt Nam, trừ trường hợp là người di chuyển trong nội bộ doanh nghiệp theo quy định của pháp luật về người lao động nước ngoài làm việc tại Việt Nam hoặc tại thời điểm giao kết hợp đồng lao động đã đủ tuổi nghỉ hưu theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động hoặc điều ước quốc tế mà nước Cộng hòa xã hội chủ nghĩa Việt Nam là thành viên có quy định khác; d) Người lao động làm việc theo hợp đồng lao động không xác định thời hạn, hợp đồng lao động xác định thời hạn có thời hạn từ đủ 01 tháng trở lên, kể cả trường hợp người lao động và người sử dụng lao động thỏa thuận bằng tên gọi khác nhưng có nội dung thể hiện về việc làm có trả công, tiền lương và sự quản lý, điều hành, giám sát của một bên, thỏa thuận với người sử dụng lao động làm việc không trọn thời gian, có tiền lương trong tháng bằng hoặc cao hơn tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc thấp nhất theo quy định của pháp luật về bảo hiểm xã hội; đ) Chủ hộ kinh doanh của hộ kinh doanh có đăng ký kinh doanh thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc theo quy định của pháp luật về bảo hiểm xã hội; e) Cán bộ, công chức, viên chức; g) Người hoạt động không chuyên trách ở cấp xã theo quy định của pháp luật; h) Công nhân và viên chức quốc phòng đang phục vụ trong quân đội, công nhân công an đang công tác trong công an nhân dân; người làm công tác khác trong tổ chức cơ yếu quy định tại Luật Cơ yếu; i) Thân nhân của công nhân và viên chức quốc phòng đang phục vụ trong quân đội, thân nhân của công nhân công an đang công tác trong công an nhân dân không thuộc đối tượng tham gia bảo hiểm y tế theo quy định tại các điểm a, b, c, d, đ, e, g và h khoản này, khoản 2 và khoản 3 Điều này."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "12",
+        "clause": "2",
+        "quote": "2. Nhóm do cơ quan bảo hiểm xã hội đóng bao gồm: a) Người đang hưởng lương hưu, trợ cấp mất sức lao động hằng tháng; b) Người nghỉ việc hưởng trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng; người nghỉ việc hưởng trợ cấp ốm đau đối với người lao động bị mắc bệnh thuộc danh mục bệnh cần chữa trị dài ngày hoặc người lao động nghỉ việc hưởng chế độ ốm đau từ 14 ngày làm việc trở lên trong tháng theo quy định của pháp luật về bảo hiểm xã hội; người nghỉ việc hưởng chế độ thai sản từ 14 ngày làm việc trở lên trong tháng theo quy định của pháp luật về bảo hiểm xã hội; c) Cán bộ xã, phường, thị trấn đã nghỉ việc đang hưởng trợ cấp bảo hiểm xã hội hằng tháng; d) Người đang hưởng trợ cấp thất nghiệp."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "12",
+        "clause": "3",
+        "quote": "3. Nhóm do ngân sách nhà nước đóng bao gồm: a) Sĩ quan quân đội nhân dân, quân nhân chuyên nghiệp đang tại ngũ; sĩ quan, hạ sĩ quan nghiệp vụ và sĩ quan, hạ sĩ quan chuyên môn kỹ thuật đang công tác trong lực lượng công an nhân nhân; người làm công tác cơ yếu hưởng lương như đối với quân nhân; b) Hạ sĩ quan, binh sĩ quân đội nhân dân đang tại ngũ; hạ sĩ quan, chiến sĩ nghĩa vụ trong công an nhân dân; học viên quân đội, học viên công an, học viên cơ yếu hưởng sinh hoạt phí là người Việt Nam; c) Học viên quân đội, học viên công an, học viên cơ yếu hưởng sinh hoạt phí là người nước ngoài; d) Học viên đào tạo sĩ quan dự bị từ 03 tháng trở lên chưa tham gia bảo hiểm xã hội, bảo hiểm y tế; đ) Dân quân thường trực; e) Người có công với cách mạng theo quy định của Pháp lệnh Ưu đãi người có công với cách mạng; cựu chiến binh; g) Đại biểu Quốc hội, đại biểu Hội đồng nhân dân các cấp đương nhiệm; h) Trẻ em dưới 6 tuổi; i) Thân nhân của liệt sĩ, người có công nuôi dưỡng liệt sĩ theo quy định của Pháp lệnh Ưu đãi người có công với cách mạng; k) Thân nhân của người có công với cách mạng, vợ hoặc chồng liệt sĩ lấy chồng khác hoặc vợ khác đang hưởng trợ cấp tuất hằng tháng và cá nhân có liên quan theo quy định của Pháp lệnh Ưu đãi người có công với cách mạng, trừ đối tượng quy định tại điểm i khoản này; l) Thân nhân của các đối tượng quy định tại điểm a và điểm b khoản này theo quy định của pháp luật; m) Người đã hiến bộ phận cơ thể người theo quy định của pháp luật; n) Người nước ngoài đang học tập tại Việt Nam được cấp học bổng từ ngân sách của Nhà nước Việt Nam; o) Người thuộc hộ gia đình nghèo; người dân tộc thiểu số thuộc hộ gia đình cận nghèo đang cư trú tại xã, thôn thuộc vùng đồng bào dân tộc thiểu số và miền núi; người dân tộc thiểu số đang cư trú tại vùng có điều kiện kinh tế - xã hội khó khăn; người đang cư trú tại vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn; người đang sinh sống tại xã đảo, đặc khu; p) Cán bộ xã, phường, thị trấn đã nghỉ việc đang hưởng trợ cấp hằng tháng từ ngân sách nhà nước; q) Người đã thôi hưởng trợ cấp mất sức lao động đang hưởng trợ cấp hằng tháng từ ngân sách nhà nước; r) Người đang hưởng trợ cấp xã hội hằng tháng; người đang hưởng trợ cấp nuôi dưỡng hằng tháng theo quy định của pháp luật có liên quan; người đang hưởng trợ cấp tuất hằng tháng mà thuộc đối tượng hưởng trợ cấp xã hội; s) Người từ đủ 75 tuổi trở lên đang hưởng trợ cấp tuất hằng tháng, người từ đủ 70 tuổi đến dưới 75 tuổi thuộc hộ cận nghèo đang hưởng trợ cấp tuất hằng tháng; t) Người đang hưởng trợ cấp hưu trí xã hội hằng tháng theo quy định của pháp luật về bảo hiểm xã hội; u) Người lao động không đủ điều kiện hưởng lương hưu và chưa đủ tuổi hưởng trợ cấp hưu trí xã hội đang trong thời gian hưởng trợ cấp hằng tháng theo quy định của pháp luật về bảo hiểm xã hội."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "12",
+        "clause": "4",
+        "quote": "4. Nhóm được ngân sách nhà nước hỗ trợ mức đóng bao gồm: a) Người thuộc hộ gia đình cận nghèo; b) Học sinh, sinh viên; c) Người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở; d) Người thuộc hộ gia đình làm nông nghiệp, lâm nghiệp, ngư nghiệp và diêm nghiệp có mức sống trung bình theo quy định của pháp luật; đ) Nhân viên y tế thôn, bản; cô đỡ thôn, bản; e) Người hoạt động không chuyên trách ở thôn, tổ dân phố theo quy định của pháp luật; g) Người dân tộc thiểu số đang sinh sống tại các xã được xác định không còn thuộc vùng có điều kiện kinh tế - xã hội khó khăn, đặc biệt khó khăn thì được ngân sách nhà nước hỗ trợ đóng bảo hiểm y tế theo quy định của Chính phủ; h) Người được tặng danh hiệu Nghệ nhân nhân dân, Nghệ nhân ưu tú theo quy định của Luật Di sản văn hóa; i) Nạn nhân theo quy định của Luật Phòng, chống mua bán người."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "12",
+        "clause": "5",
+        "quote": "5. Nhóm tự đóng bảo hiểm y tế bao gồm: a) Người thuộc hộ gia đình tham gia bảo hiểm y tế theo hình thức hộ gia đình; b) Người sinh sống và làm việc, người được nuôi dưỡng, chăm sóc trong các tổ chức, cơ sở từ thiện, tôn giáo; c) Người lao động trong thời gian nghỉ không hưởng lương hoặc tạm hoãn hợp đồng lao động; d) Người không thuộc các trường hợp quy định tại các điểm a, b và c khoản này."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "1.a",
+        "quote": "a) 100% chi phí khám bệnh, chữa bệnh đối với đối tượng quy định tại các điểm a, b, c, d, đ, e, h, i, o, r và s khoản 3 Điều 12 của Luật này. Chi phí khám bệnh, chữa bệnh ngoài phạm vi được hưởng bảo hiểm y tế của đối tượng quy định tại các điểm a, b, c, d và đ khoản 3 Điều 12 của Luật này được chi trả từ nguồn kinh phí bảo hiểm y tế dành cho khám bệnh, chữa bệnh của nhóm đối tượng này; trường hợp nguồn kinh phí này không đủ thì do ngân sách nhà nước bảo đảm;"
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "1.đ,e",
+        "quote": "đ) 95% chi phí khám bệnh, chữa bệnh đối với các đối tượng quy định tại điểm a khoản 2, điểm k khoản 3, điểm a và điểm g khoản 4 Điều 12 của Luật này; e) 80% chi phí khám bệnh, chữa bệnh đối với đối tượng khác."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "3",
+        "clause": "3",
+        "footnote": "114",
+        "quote": "3. Quy định về phạm vi được hưởng tại khoản 16 Điều 1 của Luật này, trừ các quy định về khám bệnh, chữa bệnh từ xa, hỗ trợ khám bệnh, chữa bệnh từ xa, khám bệnh, chữa bệnh y học gia đình, khám bệnh, chữa bệnh tại nhà và nguyên tắc xây dựng danh mục thiết bị y tế, dịch vụ kỹ thuật thuộc phạm vi được hưởng của người tham gia bảo hiểm y tế và quy định về mức hưởng tại khoản 17 Điều 1 của Luật này được áp dụng đối với các trường hợp sau đây có hiệu lực thi hành từ ngày 01 tháng 01 năm 2025:"
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "3",
+        "clause": "3.a",
+        "footnote": "114",
+        "quote": "a) Đối tượng quy định tại khoản 10 Điều 1 của Luật này mà đối tượng này đã được quy định tại Điều 12 của Luật Bảo hiểm y tế số 25/2008/QH12 đã được sửa đổi, bổ sung một số điều theo Luật số 32/2013/QH13, Luật số 46/2014/QH13, Luật số 97/2015/QH13, Luật số 35/2018/QH14, Luật số 68/2020/QH14 và Luật số 30/2023/QH15;"
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "3",
+        "clause": "3.b",
+        "footnote": "114",
+        "quote": "b) Đối tượng quy định tại điểm a khoản này  khám bệnh, chữa bệnh tại cơ sở khám bệnh, chữa bệnh trước ngày 01 tháng 01 năm 2025 và kết thúc đợt điều trị từ ngày 01 tháng 01 năm 2025."
+      },
+      {
+        "path": "thong_tu/Thông-tư-30-2019-TT-BLĐTBXH.doc",
+        "article": "2",
+        "clause": "1",
+        "quote": "1. Người có công với cách mạng theo quy định tại Pháp lệnh Ưu đãi người có công với cách mạng;"
+      },
+      {
+        "path": "thong_tu/Thông-tư-30-2019-TT-BLĐTBXH.doc",
+        "article": "2",
+        "clause": "2",
+        "quote": "2. Thân nhân của người có công với cách mạng bao gồm:"
+      },
+      {
+        "path": "thong_tu/Thông-tư-30-2019-TT-BLĐTBXH.doc",
+        "article": "2",
+        "clause": "4",
+        "quote": "4. Cựu chiến binh, gồm:"
+      },
+      {
+        "path": "thong_tu/Thông-tư-30-2019-TT-BLĐTBXH.doc",
+        "article": "2",
+        "clause": "8",
+        "quote": "8. Trẻ em dưới 6 tuổi."
+      },
+      {
+        "path": "thong_tu/Thông-tư-30-2019-TT-BLĐTBXH.doc",
+        "article": "2",
+        "clause": "10",
+        "quote": "10. Người thuộc hộ gia đình cận nghèo theo tiêu chí chuẩn cận nghèo theo quy định của Chính phủ, Thủ tướng Chính phủ."
+      },
+      {
+        "path": "thong_tu/Thông-tư-30-2019-TT-BLĐTBXH.doc",
+        "article": "2",
+        "clause": "12",
+        "quote": "12. Học sinh, sinh viên đang theo học tại các Cơ sở giáo dục nghề nghiệp do Bộ Lao động - Thương binh và xã hội quản lý."
+      },
+      {
+        "path": "thong_tu/Thông-tư-30-2019-TT-BLĐTBXH.doc",
+        "article": "2",
+        "clause": "13",
+        "quote": "13. Người thuộc hộ gia đình làm nông nghiệp, lâm nghiệp, ngư nghiệp và diêm nghiệp có mức sống trung bình theo quy định của Chính phủ, Thủ tướng Chính phủ."
+      }
+    ],
+    "family": "health_groups"
+  },
+  {
     "key": "health_groups",
     "description": "Mã đối tượng của người khám theo Điều 12 và nhóm mức hưởng theo Điều 22",
     "value": {
@@ -3077,6 +3430,13 @@
         "article": "22",
         "clause": "1.đ,e",
         "quote": "đ) 95% chi phí khám bệnh, chữa bệnh đối với các đối tượng quy định tại điểm a khoản 2, điểm k khoản 3, điểm a và điểm g khoản 4 Điều 12 của Luật này; e) 80% chi phí khám bệnh, chữa bệnh đối với đối tượng khác."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "3",
+        "clause": "5.a",
+        "footnote": "114",
+        "quote": "a) Trường hợp người bệnh không thuộc đối tượng quy định tại điểm a và điểm b khoản 3 Điều này khám bệnh, chữa bệnh tại cơ sở khám bệnh, chữa bệnh trước ngày 01 tháng 7 năm 2025 và kết thúc đợt điều trị từ ngày 01 tháng 7 năm 2025 thì áp dụng theo quy định của Luật này;"
       }
     ]
   },

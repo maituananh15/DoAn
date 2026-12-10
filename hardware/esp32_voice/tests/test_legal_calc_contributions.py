@@ -67,7 +67,8 @@ class ContributionTests(unittest.TestCase):
         self.assertTrue(r.reason and r.sources)
 
     def test_prepaid_household_uses_original_payment_month(self):
-        r = self.premium(kind="household", household_rank=1, months=2,
+        # Một kỳ nộp trước hợp lệ theo Điều 7.8 NĐ 188.
+        r = self.premium(kind="household", household_rank=1, months=3,
                          paid_on=date(2026, 6, 1), period=date(2026, 7, 1))
         self.assertEqual(r.status, "no_authority")
         self.assertIn("base_before_july", r.missing_params)
@@ -136,3 +137,30 @@ class ContributionTests(unittest.TestCase):
                          .value("household_premium"), 227700)
         self.assertEqual(self.premium(kind="household", months=1, household_rank=0).status,
                          "need_input")
+
+    def test_r1_19_independent_funds_in_june(self):
+        args = dict(period=date(2026, 6, 30), region="IV", insured_wage=5_000_000)
+        for funds in (("social", "unemployment"), ("unemployment", "social")):
+            r = self.premium(**args, covered_funds=funds)
+            self.assertEqual(r.status, "no_authority")
+            self.assertIn("base_before_july", r.missing_params)
+            self.assertIn("employee_unemployment", {v.key for v in r.values})
+            self.assertEqual(r.value("employee_unemployment"), 50_000)
+            self.assertNotIn("employee_total", {v.key for v in r.values})
+
+    def test_r1_20_household_single_payment_period(self):
+        day = date(2026, 10, 1)
+        r = self.premium(kind="household", household_rank=1, period=day, paid_on=day, months=13)
+        self.assertEqual(r.status, "need_input")
+        for months in (3, 6, 12):
+            self.assertEqual(self.premium(kind="household", household_rank=1, period=day,
+                                          paid_on=day, months=months).value("household_premium"),
+                             months * 113_850)
+
+    def test_r1_23_voluntary_income_outside_known_limits(self):
+        args = dict(kind="voluntary", mode="gross", period=date(2026, 12, 10))
+        self.assertIn("rural_poverty_2026", self.premium(**args, chosen_income=5_000_000).missing_params)
+        for income in (-1, 0, 50_600_001):
+            r = self.premium(**args, chosen_income=income)
+            self.assertEqual(r.status, "need_input")
+            self.assertEqual(r.missing_slots[0].key, "chosen_income")

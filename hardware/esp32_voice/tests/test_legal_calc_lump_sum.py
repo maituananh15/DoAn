@@ -83,3 +83,33 @@ class LumpSumTests(unittest.TestCase):
                       paid_amount=5600000, state_support=1000000, paid_net_support=None)
         self.assertEqual(r.status, "need_input")
         self.assertEqual(r.missing_slots[0].key, "paid_net_support")
+
+    def test_r1_14_mixed_currently_subject_to_compulsory(self):
+        r = self.lump(regime="mixed", stopped=False, currently_compulsory=True,
+                      currently_voluntary=False)
+        self.assertEqual(r.status, "ineligible")
+        self.assertNotIn("lump_sum", {v.key for v in r.values})
+
+    def test_r1_15_pre2014_months_contradict_pre_reform_flag(self):
+        args = dict(mode="eligibility", claim_reason="waiting", months_pre2014=12, months_since2014=0,
+                    currently_compulsory=False, currently_voluntary=False, gap_months=12)
+        self.assertEqual(self.lump(**args, has_pre_reform=False).status, "need_input")
+        self.assertIs(self.lump(**args).value("eligible"), True)
+
+    def test_r1_16_split_inferable_from_total(self):
+        for pre, post in ((18, None), (None, 6)):
+            r = self.lump(total_months=24, months_pre2014=pre, months_since2014=post)
+            self.assertEqual(r.status, "ok")
+            self.assertEqual(r.value("lump_sum"), 17_500_000)
+
+    def test_r1_17_eligibility_without_any_preserved_month_count(self):
+        args = dict(mode="eligibility", months_since2014=None, total_months=None)
+        self.assertEqual(self.lump(**args, months_pre2014=0).status, "need_input")
+        self.assertIs(self.lump(**args, months_pre2014=1).value("eligible"), True)
+
+    def test_r1_18_unspecified_net_or_gross_subsidised_payment(self):
+        args = dict(regime="voluntary", claim_reason="emigration", months_since2014=6,
+                    paid_amount=6_204_000, state_support=396_000)
+        for net, value in ((True, 6_204_000), (False, 5_808_000)):
+            self.assertEqual(self.lump(**args, paid_net_support=net).value("lump_sum"), value)
+        self.assertEqual(self.lump(**args).status, "need_input")

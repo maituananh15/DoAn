@@ -127,3 +127,18 @@ class HealthCoverageTests(unittest.TestCase):
         facts = dict(route="self", old_tier="provincial_equivalent", rating=49)
         self.assertEqual(self.visit(**facts).value("effective_rate"), 40)
         self.assertEqual(self.visit(**facts, tier="deep", inpatient=True).value("effective_rate"), 32)
+
+    def test_r1_21_health_existing_groups_from_january_2025(self):
+        """Luật 51 Điều 3.3.a, VBHN 40 Điều 22.1 và TT 30/2019 Điều 2."""
+        for day in (date(2025, 7, 1), date(2025, 1, 1), date(2025, 6, 30)):
+            for code, expected in (("3.h", 100), ("4.a", 95), ("4.b", 80)):
+                with self.subTest(day=day, group=code):
+                    r = self.visit(visit_on=day, mode="group", groups=(code,))
+                    self.assertEqual((r.status, [v.amount for v in r.values]), ("ok", [expected]))
+        jan = date(2025, 1, 1)
+        self.assertEqual(self.visit(visit_on=jan, mode="group", groups=("3.t",)).status, "no_authority")
+        self.assertEqual(self.visit(visit_on=jan, mode="group", groups=("4.a", "3.t")).value("group_rate"), 95)
+        self.assertEqual(self.visit(visit_on=date(2024, 12, 31), treatment_end=jan,
+                                    mode="group", groups=("4.b",)).value("group_rate"), 80)
+        self.assertEqual(self.visit(visit_on=date(2025, 6, 30), treatment_end=date(2025, 7, 1),
+                                    mode="group", groups=("3.t",)).value("group_rate"), 80)

@@ -18,6 +18,7 @@ class Citation:
     quote: str
     start: date | None
     end: date | None
+    footnote: str | None = None  # Chú thích chứa điều khoản của luật sửa đổi trong VBHN.
 
     @property
     def paragraph(self):

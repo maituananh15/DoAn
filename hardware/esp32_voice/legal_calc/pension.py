@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from .common import (ask, career, choice, flag, ineligible, number, outside, percent,
                      period, rounded_years, run, spoken)
-from .dates import DateRange, EventDate, month_distance
+from .dates import DateRange, EventDate, month_distance, shift_month
 from .params import POLICY, NoAuthority
 from .retirement_age import age_qualified, schedule, transition_age
 from .types import CareerInput
@@ -34,8 +34,10 @@ class PensionInput(CareerInput):
     additional_months: int | None = None
     continue_paying: bool | None = None
     started_pension: EventDate | None = None
+    start_basis: str = "ordinary"  # ordinary, application (bảo lưu), buyback (đóng bù).
     adjustment_group: str | None = None
     june_pension: int | None = None
+    continued_pre1995: bool | None = None  # Đã nghỉ hưởng mất sức trước mốc và tiếp tục theo QĐ 91/613.
 
 
 def _rate(ctx, sex, scheme, months):
@@ -74,12 +76,12 @@ def _early_deduction(data, ctx, bb):
         age = number("age_at_retirement_months", age, "Khi nghỉ, bạn đủ bao nhiêu tháng tuổi?")
     elif born is None:
         ask("birth", "Bạn sinh tháng nào, năm nào, hoặc đủ bao nhiêu tháng tuổi khi nghỉ?")
-    retired = DateRange.of(ctx.event)
+    retired = period("retire_on", data.retire_on, "Bạn nghỉ việc vào tháng nào?")
     if born and age is not None and not (
         month_distance(born.end, retired.start) <= age <= month_distance(born.start, retired.end)
     ):
         ask("birth", "Tuổi lúc nghỉ và tháng sinh chưa khớp. Bạn kiểm tra lại được không?")
-    age_rule = ctx.param("retirement_schedule")
+    age_rule = ctx.param("retirement_schedule", retired)
     penalty = ctx.param("early_penalty")
     # Trong mỗi năm, số tháng nghỉ sớm giảm dần. Xét cả hai phía chỗ đổi năm.
     outcomes = set()
@@ -110,8 +112,15 @@ def _average_ratio(data, ctx, bb, tn):
     """Giữ tử và mẫu của bình quân để chỉ chia khi tính tiền hưu."""
     question = "Mức bình quân đã điều chỉnh để tính hưu là bao nhiêu đồng?"
     average = data.adjusted_average
-    if data.regime == "mixed" and (average is None or
-                                  (data.avg_compulsory is not None and data.avg_voluntary is not None)):
+    if not (bb and tn):
+        slot = "avg_compulsory" if bb else "avg_voluntary"
+        component = getattr(data, slot)
+        if component is not None:
+            component = number(slot, component, question, minimum=1)
+            if average is not None and number("adjusted_average", average, question, minimum=1) != component:
+                ask("adjusted_average", "Hai mức bình quân cho cùng thời gian đóng khác nhau. Mức nào đã được xác nhận?")
+            return component, 1
+    elif average is None or (data.avg_compulsory is not None and data.avg_voluntary is not None):
         ctx.param("mixed_floor")
         wage = number("avg_compulsory", data.avg_compulsory,
                       "Bình quân lương bắt buộc đã điều chỉnh là bao nhiêu đồng?", minimum=1)
@@ -124,8 +133,6 @@ def _average_ratio(data, ctx, bb, tn):
         ctx.step(f"Cộng lương của {bb} tháng bắt buộc với thu nhập của {tn} tháng tự nguyện.",
                  (wage, bb, income, tn), total, "mixed_contributions", "mixed_floor")
         return total, months
-    if average is None:
-        average = data.avg_compulsory if data.regime == "compulsory" else data.avg_voluntary
     return number("adjusted_average", average, question, minimum=1), 1
 
 
@@ -182,9 +189,15 @@ def _adjust(data, ctx):
              "adjust_existing_pension")
     gate = ctx.param("adjust_pre1995_gate")
     before = date.fromisoformat(gate["before"])
-    if data.adjustment_group in gate["groups"] and amount < gate["limit"] and start.start < before:
-        if start.end >= before:
-            ask("started_pension", "Bạn bắt đầu hưởng trước hay sau ngày 1 tháng 1 năm 1995?")
+    top_up = data.adjustment_group in gate["groups"] and amount < gate["limit"]
+    if top_up and start.end >= before:
+        continued = data.adjustment_group == "c" and flag(
+            "continued_pre1995", data.continued_pre1995,
+            "Bạn đã nghỉ hưởng mất sức trước ngày 1 tháng 1 năm 1995 rồi hưởng tiếp theo Quyết định 91 hoặc 613 chưa?")
+        if not continued and start.start < before:
+            ask("started_pension", "Bạn bắt đầu hưởng trước hay từ ngày 1 tháng 1 năm 1995?")
+        top_up = continued
+    if top_up:
         extra = ctx.param("adjust_pre1995_extra")
         previous = amount
         amount = amount + extra["extra"] if amount <= extra["threshold"] else extra["target"]
@@ -193,13 +206,40 @@ def _adjust(data, ctx):
     ctx.value("adjusted_pension", amount, "đồng/tháng")
 
 
+def _set_pension_period(data, ctx):
+    """Hồ sơ thông thường nghỉ trong tháng, hưởng từ đầu tháng liền kề."""
+    retired = (period("retire_on", data.retire_on, "Bạn nghỉ việc vào tháng nào?")
+               if data.retire_on is not None else None)
+    basis = choice("start_basis", data.start_basis, ("ordinary", "application", "buyback"),
+                   "Hồ sơ nghỉ thông thường, đang bảo lưu hay đã đóng bù?")
+    if data.started_pension is not None or basis != "ordinary" or data.early is True:
+        start = period("started_pension", data.started_pension,
+                       "Tháng đầu hưởng lương hưu được xác định trong hồ sơ là tháng nào?")
+        if retired is not None and month_distance(retired.end, start.start) < 0:
+            ask("started_pension", "Bạn kiểm tra lại tháng đầu hưởng và tháng nghỉ việc được không?")
+        ctx.event_key = "started_pension"
+    else:
+        start = DateRange(shift_month(retired.start.replace(day=1), 1),
+                          shift_month(retired.end.replace(day=1), 1))
+    ctx.event = start.start if start.start == start.end else start
+    ctx.param("pension_start_month")
+    ctx.step("Xét chế độ và mức lương hưu tại tháng bắt đầu hưởng.", (retired,) if retired else (), ctx.event,
+             "pension_start_month")
+
+
+def _check_special_age(ctx, months):
+    if months and months >= ctx.param("disability_bands")["special_job_years"] * 12:
+        outside("Cần tra mốc tuổi và điều kiện riêng của nghề đặc thù.")
+
+
 def _calculate(data, ctx):
     mode = choice("mode", data.mode, ("rate", "amount", "projection", "adjustment"),
                   "Bạn muốn tính tỷ lệ, số tiền, dự phóng hay điều chỉnh lương đang hưởng?")
     if mode == "adjustment":
         return _adjust(data, ctx)
-    if number("special_job_months", data.special_job_months, "Bạn đã làm nghề đặc thù bao nhiêu tháng?"):
-        outside("Cần tra mốc tuổi và điều kiện riêng của nghề đặc thù.")
+    if mode == "amount" or (mode == "rate" and data.started_pension is not None):
+        _set_pension_period(data, ctx)
+    special = number("special_job_months", data.special_job_months, "Bạn đã làm nghề đặc thù bao nhiêu tháng?")
     sex = choice("sex", data.sex, ("male", "female"), "Người tính lương hưu là nam hay nữ?")
     bb, tn = career(data, ctx)
     total = bb + tn
@@ -212,6 +252,8 @@ def _calculate(data, ctx):
     if mode != "projection" and total < minimum:
         ineligible("Thời gian thực đóng còn bảo lưu chưa đủ để hưởng lương hưu.")
     early = flag("early", data.early, "Bạn có xét nghỉ hưu sớm do suy giảm khả năng lao động không?")
+    if early:
+        _check_special_age(ctx, special)
     if mode == "projection":
         if early:
             outside("Dự phóng hưu sớm cần xét lại hồ sơ suy giảm tại thời điểm nghỉ.")
@@ -237,12 +279,15 @@ def _calculate(data, ctx):
             if data.birth is not None:
                 born = period("birth", data.birth, "Bạn sinh tháng nào, năm nào?")
                 fixed = transition_age(replace(data, voluntary_months=tn), ctx, sex) if tn else None
-                checked = age_qualified(born, DateRange.of(ctx.event), sex,
-                                        ctx.param("retirement_schedule"), fixed)
+                retired = DateRange.of(data.retire_on)
+                checked = age_qualified(born, retired, sex, ctx.param("retirement_schedule", retired), fixed)
                 if qualified is not None and qualified is not checked:
+                    if not checked:
+                        _check_special_age(ctx, special)
                     ask("age_qualified", "Tháng sinh và điều kiện tuổi khai báo chưa khớp. Bạn kiểm tra lại được không?")
                 qualified = checked
             if not flag("age_qualified", qualified, "Bạn đã đủ tuổi theo diện nghỉ hưu chưa?"):
+                _check_special_age(ctx, special)
                 ineligible("Hồ sơ chưa đủ tuổi hưởng lương hưu.")
     deduction = _early_deduction(data, ctx, bb) if early else 0
     rate = _rate(ctx, sex, scheme, total) - deduction
@@ -263,7 +308,8 @@ def _calculate(data, ctx):
 
 def calculate(data: PensionInput, policy=POLICY):
     key = "retire_on"
-    if data.as_of is not None and (data.mode == "adjustment" or
-                                   (data.mode == "rate" and data.retire_on is None and data.early is not True)):
+    if data.mode == "rate" and data.early is not True and data.retire_on is None:
+        key = "started_pension" if data.started_pension is not None else "as_of"
+    elif data.as_of is not None and data.mode == "adjustment":
         key = "as_of"
     return run(data, policy, key, _calculate)

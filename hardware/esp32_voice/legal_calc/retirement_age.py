@@ -1,6 +1,6 @@
 """C1 – lộ trình tuổi và tháng đầu tiên đủ tuổi nghỉ hưu."""
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from .common import ask, choice, flag, number, period, run, spoken
 from .dates import DateRange, EventDate, end_month, month_distance, shift_month
@@ -58,7 +58,11 @@ def _reached(born, sex, rule, fixed):
     first = born.replace(day=1)
     if fixed is not None:
         return end_month(shift_month(first, fixed)), fixed
-    start = shift_month(first, rule[sex + "_start_years"] * 12)
+    old_age = rule[sex + "_start_years"] * 12
+    start = shift_month(first, old_age)
+    transition = date.fromisoformat(rule["transition_retirement_on"])
+    if end_month(start) == transition:
+        return transition, old_age
     if start.year < rule["year"]:
         raise NoAuthority("retirement_birth_table", "Tháng đủ tuổi có thể thuộc lộ trình trước năm 2021.")
     # Chuyển năm có thể nâng ngưỡng tiếp. Dừng ở tháng đầu đạt đúng ngưỡng.
@@ -76,15 +80,50 @@ def age_qualified(birth, event, sex, rule, fixed=None):
     for born in (birth.start, birth.end):
         for at in (event.start, event.end):
             threshold = fixed or schedule(rule, sex, at.year)
-            yes = month_distance(born, at) >= threshold
-            if not yes and fixed is None and at.year > rule["year"]:
-                previous = date(at.year - 1, 12, 31)
-                yes = month_distance(born, previous) >= schedule(rule, sex, previous.year)
+            months = month_distance(born, at)
+            yes = months >= threshold
+            if not yes and fixed is None and months >= rule[sex + "_start_years"] * 12:
+                reached, _ = _reached(born, sex, rule, fixed)
+                yes = month_distance(reached, at) >= 0
             answers.add(yes)
     if len(answers) != 1:
         ask("birth" if birth.start != birth.end else "retire_on",
             "Bạn cho biết chính xác tháng sinh và tháng xét tuổi được không?")
     return answers.pop()
+
+
+def _latest_birth(on, months):
+    latest = shift_month(on, -months)
+    # Ví dụ người sinh 31/01 tròn một tháng vào ngày cuối tháng 02.
+    return end_month(latest) if on == end_month(on) else latest
+
+
+def _birth_range(data, ctx):
+    birth = None
+    if data.birth is not None:
+        birth = period("birth", data.birth, "Bạn sinh tháng mấy, năm nào?")
+        if birth.start != birth.end and data.official_incomplete is True:
+            if birth not in (DateRange.year(birth.start.year), DateRange.month(birth.start.year, birth.start.month)):
+                ask("birth", "Hồ sơ ghi năm sinh hay cả tháng và năm sinh?")
+            try:
+                ctx.param("record_birth_default")
+            except NoAuthority:
+                ctx.param("retirement_end_month")
+            birth = DateRange.of(birth.start)
+    if data.age_months is None:
+        if birth is None:
+            ask("birth", "Bạn sinh tháng mấy, năm nào?")
+        return birth
+    months = number("age_months", data.age_months, "Khi đó bạn đủ bao nhiêu tháng tuổi?")
+    on = period("age_on", data.age_on, "Bạn đủ số tháng tuổi đó vào ngày nào?")
+    oldest = date.min if month_distance(date.min, on.start) <= months else (
+        _latest_birth(on.start, months + 1) + timedelta(days=1))
+    youngest = _latest_birth(on.end, months)
+    if birth is not None:
+        oldest, youngest = max(oldest, birth.start), min(youngest, birth.end)
+        if oldest > youngest:
+            ask("birth", "Ngày sinh và tuổi tròn tại ngày đã khai chưa khớp. Bạn kiểm tra lại được không?")
+    return DateRange(oldest, youngest)
 
 
 def _calculate(data, ctx):
@@ -102,23 +141,7 @@ def _calculate(data, ctx):
                 ask("as_of", "Bạn muốn tra tuổi nghỉ hưu của năm nào?")
             age = ages.pop()
         else:
-            if data.birth is None and data.age_months is not None:
-                age_at = number("age_months", data.age_months, "Khi đó bạn đủ bao nhiêu tháng tuổi?")
-                on = period("age_on", data.age_on, "Bạn đủ số tháng tuổi đó vào tháng nào?")
-                birth = DateRange(shift_month(on.start, -age_at), shift_month(on.end, -age_at))
-            else:
-                birth = period("birth", data.birth, "Bạn sinh tháng mấy, năm nào?")
-            if birth.start != birth.end and data.official_incomplete is True:
-                if birth not in (DateRange.year(birth.start.year),
-                                 DateRange.month(birth.start.year, birth.start.month)):
-                    ask("birth", "Hồ sơ ghi năm sinh hay cả tháng và năm sinh?")
-                try:
-                    ctx.param("record_birth_default")
-                except NoAuthority:
-                    # NĐ 135 Điều 3.3 đã xử lý hồ sơ chỉ ghi năm. Nếu có
-                    # tháng thì kết quả theo tháng độc lập với ngày sinh.
-                    ctx.param("retirement_end_month")
-                birth = DateRange.of(birth.start)
+            birth = _birth_range(data, ctx)
             ctx.param("retirement_birth_table")
             ctx.param("retirement_end_month")
             if mode == "retirement_month":
@@ -126,11 +149,12 @@ def _calculate(data, ctx):
                 if limits[0] != limits[1]:
                     ask("birth", "Bạn sinh vào tháng nào?")
                 end, age = limits[0]
-                if fixed:
-                    ctx.param("voluntary_transition", end)
                 ctx.value("retirement_on", end, "ngày", kind="threshold")
                 ctx.step(f"Tháng đủ tuổi kết thúc vào {spoken(end)}.", (birth.start,), end,
                          "retirement_end_month")
+                if fixed:
+                    ctx.step("Tháng bắt đầu hưởng còn phụ thuộc vào thời gian đóng và thời điểm dừng đóng.",
+                             (end,), age, "voluntary_transition")
             else:
                 qualified = age_qualified(birth, as_of, s, rule, fixed)
                 ctx.value("age_qualified", qualified, "có/không", kind="threshold")

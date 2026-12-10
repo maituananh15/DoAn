@@ -36,7 +36,8 @@ class PensionTests(unittest.TestCase):
         self.assertIn("base_2026", {s.key for s in r.sources})
         self.assertEqual(self.pension(**(args | {"floor_group_months": 239})).value("pension"),
                          1650000)
-        self.assertEqual(self.pension(**(args | {"retire_on": date(2026, 6, 30)})).status,
+        # TT 12 Điều 15.1. Nghỉ tháng 5 thì hưởng tháng 6, trước mốc đổi sàn.
+        self.assertEqual(self.pension(**(args | {"retire_on": date(2026, 5, 31)})).status,
                          "no_authority")
 
     def test_X8_no_actual_money_if_ineligible(self):
@@ -144,3 +145,46 @@ class PensionTests(unittest.TestCase):
         self.assertEqual(self.pension(mode="amount", stopped=True, age_qualified=True,
                                      adjusted_average=-5000000).status, "need_input")
         self.assertEqual(self.pension(retire_on=date(2025, 6, 30)).status, "no_authority")
+
+    def test_r1_05_retirement_month_and_first_pension_month(self):
+        """TT 12 Điều 15.1 và NĐ 161 Điều 3.2. Cả hai bắt đầu hưởng từ tháng 7."""
+        args = dict(mode="amount", stopped=True, age_qualified=True)
+        reform = self.pension(**args, retire_on=date(2025, 6, 30), birth=date(1968, 10, 1),
+                              as_of=date(2025, 7, 1), compulsory_months=180, adjusted_average=5_000_000)
+        floor = self.pension(**args, retire_on=date(2026, 6, 30), birth=date(1969, 6, 1),
+                             as_of=date(2026, 7, 1), adjusted_average=3_000_000,
+                             start_before_reform=True, floor_group_months=240)
+        self.assertEqual((reform.status, floor.status), ("ok", "ok"))
+        self.assertEqual((reform.value("pension"), floor.value("pension")), (2_250_000, 2_530_000))
+        self.assertEqual(floor.values[-1].period, date(2026, 7, 1))
+        rate = self.pension(retire_on=None, as_of=date(2025, 6, 30), started_pension=date(2025, 7, 1))
+        self.assertEqual(rate.value("rate"), 55)
+        self.assertEqual(self.pension(mode="amount", start_basis="buyback", stopped=True,
+                                     age_qualified=True).missing_slots[0].key, "started_pension")
+
+    def test_r1_06_one_historical_special_job_month(self):
+        r = self.pension(special_job_months=1, early=False, work_class="normal")
+        self.assertEqual(r.status, "ok")
+        self.assertEqual(r.value("rate"), 55)
+
+    def test_r1_07_zero_weight_after_withdrawal(self):
+        r = self.pension(mode="amount", regime="mixed", stopped=True, age_qualified=True,
+                         compulsory_months=180, voluntary_months=12, withdrawn_voluntary=12,
+                         avg_compulsory=5_000_000)
+        self.assertEqual(r.status, "ok")
+        self.assertEqual(r.value("pension"), 2_250_000)
+
+    def test_r1_08_conflicting_single_scheme_averages(self):
+        r = self.pension(mode="amount", stopped=True, age_qualified=True, compulsory_months=180,
+                         adjusted_average=3_000_000, avg_compulsory=8_000_000)
+        self.assertEqual(r.status, "need_input")
+        self.assertNotIn("pension", {v.key for v in r.values})
+
+    def test_r1_10_original_loss_of_capacity_allowance_before_1995(self):
+        """NĐ 162 Điều 1.2 kể cả người tiếp tục hưởng theo QĐ 91/613."""
+        args = dict(mode="adjustment", started_pension=date(2010, 10, 1),
+                    adjustment_group="c", june_pension=3_000_000)
+        self.assertEqual(self.pension(**args).status, "need_input")
+        for qualified, amount in ((True, 3_540_000), (False, 3_240_000)):
+            self.assertEqual(self.pension(**args, continued_pre1995=qualified)
+                             .value("adjusted_pension"), amount)
