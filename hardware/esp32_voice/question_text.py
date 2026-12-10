@@ -105,7 +105,7 @@ def _is_duration(text, start, end):
     """'15 năm trước', 'mấy năm sau', 'năm trước đó' là khoảng thời gian, không phải năm lịch."""
     before = text[:start].split()
     last = before[-1].lower().strip(',.') if before else ''
-    return (last.isdigit() or bool(re.fullmatch(NUMBER_WORDS, last)) or last in QUANTITY_BEFORE
+    return (bool(re.fullmatch(r'\d+(?:[.,]\d+)?', last)) or bool(re.fullmatch(NUMBER_WORDS, last)) or last in QUANTITY_BEFORE
             or bool(DURATION_AFTER.match(text, end)))
 
 
@@ -119,9 +119,14 @@ def _relative_years(text, today):
 def _dates(text):
     def digits(m):
         day, month, year = (int(part) for part in m.groups())
-        valid = 1 <= day <= 31 and 1 <= month <= 12 and 1900 <= year <= 2100
-        return '/'.join(m.groups()) if valid else m.group()
-    return DATE_DOTS.sub(lambda m: '/'.join(m.groups()), DATE_DIGITS.sub(digits, text))
+        if m.re is DATE_DIGITS and not 1900 <= year <= 2100:
+            return m.group()
+        try:
+            date(year, month, day)
+        except ValueError:
+            return m.group()
+        return '/'.join(m.groups())
+    return DATE_DOTS.sub(digits, DATE_DIGITS.sub(digits, text))
 
 
 def clean_question(text, today=None):

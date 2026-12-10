@@ -47,10 +47,12 @@ def _deadline(text: str, today: date | None) -> str | None:
     if not match:
         return None
     day, month = int(match.group(1)), int(match.group(2))
-    if not (1 <= day <= 31 and 1 <= month <= 12):
-        return None
     year = int(match.group(3)) if match.group(3) else None
     # Năm không nêu thì chỉ tính ngày/tháng (dùng năm nhuận để 29/2 không lỗi), không kết luận đã quá hạn.
+    try:
+        date(year or 2024, month, day)
+    except ValueError:
+        return None
     end_year, end_month, end_day = _add_months(year or 2024, month, day, 3)
     when = f'{end_day}/{end_month}' + (f'/{end_year}' if year else '')
     sentence = ('Theo điểm c khoản 1 Điều 38 Luật Việc làm số 74/2025/QH15, hồ sơ hưởng trợ cấp thất nghiệp phải nộp '

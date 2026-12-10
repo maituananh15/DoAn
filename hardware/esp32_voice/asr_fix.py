@@ -180,3 +180,17 @@ def spoken_numbers(text):
             out.append(tokens[end])
             index = end + 1
     return re.sub(r'(\d) phần trăm\b', r'\1%', ' '.join(out))
+
+
+def spoken_integer(text):
+    """Đọc trọn một số đếm khi bên gọi đã xác định ô (ngày, tháng, số con...)."""
+    words = text.lower().split()
+    if len(words) == 1:
+        if words[0].isdecimal():
+            return int(words[0])
+        if words[0] in _DIGITS:
+            return _DIGITS[words[0]]
+    parsed = _parse_number(words + ['đồng'], 0)
+    if parsed and parsed[1] == len(words):
+        return parsed[0]
+    return None
