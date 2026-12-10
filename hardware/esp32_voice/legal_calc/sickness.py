@@ -1,0 +1,153 @@
+"""C8 – ốm đau, điều trị dài ngày và chăm từng con ốm."""
+from bisect import bisect_right
+from dataclasses import dataclass
+from decimal import Decimal
+
+from .common import ask, choice, flag, ineligible, number, outside, percent, run
+from .dates import DateRange, EventDate
+from .params import POLICY
+from .types import CalcInput
+
+
+@dataclass(frozen=True, kw_only=True)
+class SicknessInput(CalcInput):
+    leave_on: EventDate | None = None
+    kind: str | None = None  # self, long, child
+    mode: str = "amount"  # limit, rate, amount
+    participant_group: str | None = None  # employee: nhóm BB hưởng chế độ ốm đau
+    conditions: str | None = None  # normal, listed_hazard, hardship_area
+    eligible_event: bool | None = None  # Sự kiện thuộc Điều 42, không thuộc diện loại trừ.
+    overlapping: bool | None = None  # Các ngày yêu cầu trùng nghỉ chế độ khác.
+    compulsory_months: int | None = None
+    voluntary_months: int | None = None
+    child_age_months: int | None = None
+    year_days_used: int | Decimal | None = None  # Cùng người, cùng năm, cùng con nếu chăm con.
+    listed_long_illness: bool | None = None  # Đang điều trị tiếp bệnh đã xác nhận thuộc danh mục.
+    approved_work_days: int | Decimal | None = None  # Các ngày trọn và tối đa một phần ngày.
+    workday_fractions: tuple[int | Decimal, ...] | None = None  # Nhiều ngày không trọn.
+    salary_basis: int | None = None  # Căn cứ tháng đã xác định theo Điều 45.1.
+
+
+def _days(data, half):
+    def rounded(part):
+        whole = int(part)
+        fraction = part - whole
+        if not fraction:
+            return whole
+        return whole + (half if fraction < half else 1)
+
+    if data.workday_fractions is None:
+        raw = number("approved_work_days", data.approved_work_days, "Thực nghỉ bao nhiêu ngày làm việc?",
+                     decimal=True)
+        return rounded(raw)
+    if data.approved_work_days is not None or not isinstance(data.workday_fractions, (list, tuple)):
+        ask("workday_fractions", "Bạn cho thời gian thực nghỉ của từng ngày được không?")
+    return sum(rounded(number("workday_fractions", part, "Mỗi ngày nghỉ bao nhiêu phần ngày?",
+                              maximum=1, decimal=True)) for part in data.workday_fractions)
+
+
+def _annual_limit(data, ctx, kind):
+    if kind == "child":
+        rule = ctx.param("sick_child")
+        age = number("child_age_months", data.child_age_months, "Con đang ốm bao nhiêu tháng tuổi?")
+        idx = bisect_right([y * 12 for y in rule["ages"]], age)
+        if idx >= len(rule["days"]):
+            ineligible("Con đã vượt độ tuổi hưởng chế độ chăm con ốm.")
+        return rule["days"][idx], None, "sick_child"
+    months = number("compulsory_months", data.compulsory_months, "Bạn đã đóng bắt buộc bao nhiêu tháng?")
+    conditions = choice("conditions", data.conditions, ("normal", "listed_hazard", "hardship_area"),
+                        "Điều kiện làm việc khi nghỉ thuộc diện bình thường hay diện được tăng ngày?")
+    key = "sick_days_normal" if conditions == "normal" else "sick_days_hazard"
+    rule = ctx.param(key)
+    band = bisect_right([y * 12 for y in rule["thresholds"]], months)
+    return rule["days"][band], months, key
+
+
+def _long_rate(ctx, months):
+    rule = ctx.param("sick_long")
+    band = bisect_right([y * 12 for y in rule["thresholds"]], months)
+    return rule["rates"][band]
+
+
+def _continued_treatment(data, ctx):
+    ctx.param("sick_route")
+    return flag("listed_long_illness", data.listed_long_illness,
+                "Sau khi hết hạn thường, người nghỉ có tiếp tục điều trị bệnh thuộc danh mục dài ngày không?")
+
+
+def _calculate(data, ctx):
+    mode = choice("mode", data.mode, ("limit", "rate", "amount"), "Bạn hỏi hạn ngày, tỷ lệ hay tiền trợ cấp?")
+    if data.participant_group in ("military", "officer", "police", "cipher", "special"):
+        outside("Đối tượng này hưởng chế độ theo quy định chuyên ngành.")
+    ctx.param("sick_eligible")
+    span = DateRange.of(data.leave_on)
+    if span.start.year != span.end.year:
+        ask("leave_on", "Đợt nghỉ qua năm mới. Bạn cho số ngày theo từng năm được không?")
+    group = choice("participant_group", data.participant_group, ("employee", "voluntary", "other"),
+                   "Người nghỉ có thuộc nhóm tham gia bắt buộc được hưởng ốm đau không?")
+    if group != "employee":
+        ineligible("Người nghỉ không thuộc nhóm được hưởng chế độ ốm đau bắt buộc.")
+    if not flag("eligible_event", data.eligible_event, "Đợt nghỉ đã được xác nhận thuộc diện ốm đau chưa?"):
+        ineligible("Lý do nghỉ không đủ điều kiện hưởng ốm đau.")
+    if flag("overlapping", data.overlapping, "Các ngày đang đề nghị có trùng thời gian nghỉ chế độ khác không?"):
+        ineligible("Ngày nghỉ trùng với thời gian đã hưởng chế độ khác.")
+    kind = choice("kind", data.kind, ("self", "long", "child"), "Nghỉ cho bản thân, điều trị tiếp hay chăm con?")
+    limit, months, limit_key = _annual_limit(data, ctx, kind)
+    ctx.value("annual_limit", limit, "ngày làm việc", kind="ordinary_maximum" if kind == "long" else "maximum")
+    ctx.step("Xác định hạn ngày trong năm cho đúng người và đúng chế độ.", (), limit, limit_key)
+    if mode == "limit" and kind != "long":
+        return
+    used = number("year_days_used", data.year_days_used, "Đã hưởng bao nhiêu ngày trong năm cho trường hợp này?",
+                  decimal=True)
+    day_rule = ctx.param("sick_day_value")
+    if Decimal(used) % day_rule["half_day"]:
+        ask("year_days_used", "Số ngày đã được giải quyết sau quy đổi là bao nhiêu?")
+    remaining = max(0, limit - used)
+    if not remaining and kind == "self":
+        kind = "long"
+    if kind == "long":
+        if remaining:
+            ctx.param("sick_route")
+            ineligible("Chưa hết hạn hưởng thông thường để chuyển sang diện điều trị dài ngày.")
+        if not _continued_treatment(data, ctx):
+            ineligible("Đợt điều trị tiếp chưa thuộc danh mục bệnh dài ngày.")
+        rate = _long_rate(ctx, months)
+        rate_key = "sick_long"
+        ctx.step("Thời gian điều trị tiếp tính theo ngày làm việc được chỉ định.", (), None, "sick_route")
+    else:
+        ctx.value("remaining_days", remaining, "ngày làm việc", kind="maximum")
+        if not remaining:
+            ineligible("Đã dùng hết số ngày của chế độ này trong năm.")
+        rate_key = "sick_ordinary"
+        rate = ctx.param(rate_key)
+    ctx.value("rate", rate, "%")
+    if mode == "limit" or (mode == "rate" and data.approved_work_days is None
+                           and data.workday_fractions is None):
+        return
+    actual = _days(data, day_rule["half_day"])
+    days = actual if kind == "long" else min(actual, remaining)
+    weighted = days * rate
+    if kind == "self" and actual > days and _continued_treatment(data, ctx):
+        extra = actual - days
+        long_rate = _long_rate(ctx, months)
+        ctx.value("ordinary_days", days, "ngày làm việc")
+        ctx.value("long_days", extra, "ngày làm việc")
+        ctx.value("long_rate", long_rate, "%")
+        ctx.step("Áp tỷ lệ điều trị dài ngày cho phần sau khi hết hạn thường.",
+                 (days, rate, extra, long_rate), days * rate + extra * long_rate,
+                 rate_key, "sick_route", "sick_long")
+        weighted += extra * long_rate
+        days = actual
+    if mode == "rate":
+        return
+    ctx.param("sick_salary_base")
+    salary = number("salary_basis", data.salary_basis, "Tiền lương tháng làm căn cứ hưởng là bao nhiêu?", minimum=1)
+    amount = percent(salary, weighted) / day_rule["divisor"]
+    ctx.value("paid_days", days, "ngày làm việc")
+    ctx.value("amount", amount, "đồng")
+    ctx.step("Tính trợ cấp trên lương đóng và số ngày ở từng mức hưởng.",
+             (salary, weighted, day_rule["divisor"]), amount, rate_key, "sick_day_value", "sick_salary_base")
+
+
+def calculate(data: SicknessInput, policy=POLICY):
+    return run(data, policy, "leave_on", _calculate)

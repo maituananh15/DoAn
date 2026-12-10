@@ -1,0 +1,3227 @@
+[
+  {
+    "key": "round_months",
+    "description": "Điều kiện tính đủ 12 tháng/năm. Mức hưởng: lẻ 1–6 tháng = 0,5 năm, 7–11 = 1 năm",
+    "value": {
+      "months_per_year": 12,
+      "half_end": 6,
+      "half_year": 0.5
+    },
+    "unit": "năm, tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "5",
+        "clause": "6",
+        "quote": "6. Thời gian đóng bảo hiểm xã hội tối thiểu để xác định điều kiện hưởng lương hưu và trợ cấp tuất hằng tháng tính theo năm, một năm phải tính đủ 12 tháng. Trường hợp tính mức hưởng, thời gian đóng bảo hiểm xã hội có tháng lẻ từ 01 tháng đến 06 tháng được tính là nửa năm, từ 07 tháng đến 11 tháng được tính là một năm."
+      }
+    ]
+  },
+  {
+    "key": "reference_link",
+    "description": "Tham chiếu bằng lương cơ sở trong thời gian còn lương cơ sở",
+    "value": 1,
+    "unit": "lần",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "141",
+        "clause": "13",
+        "quote": "13. Khi chưa bãi bỏ mức lương cơ sở thì mức tham chiếu quy định tại Luật này bằng mức lương cơ sở. Tại thời điểm mức lương cơ sở bị bãi bỏ thì mức tham chiếu không thấp hơn mức lương cơ sở đó."
+      }
+    ]
+  },
+  {
+    "key": "base_2026",
+    "description": "2.530.000 đồng/tháng",
+    "value": 2530000,
+    "unit": "đồng/tháng",
+    "start": "2026-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-161-2026-NĐ-CP.docx",
+        "article": "3",
+        "clause": "2",
+        "quote": "2. Từ ngày 01 tháng 7 năm 2026, mức lương cơ sở là 2.530.000 đồng/tháng."
+      }
+    ],
+    "family": "base_salary"
+  },
+  {
+    "key": "min_wage_i",
+    "description": "5.310.000 đồng/tháng",
+    "value": 5310000,
+    "unit": "đồng/tháng",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-293-2025-NĐ-CP.docx",
+        "article": "3",
+        "clause": "1, dòng vùng I",
+        "quote": "Vùng: Vùng I | Mức lương tối thiểu tháng (Đơn vị: đồng/tháng): 5.310.000 | Mức lương tối thiểu giờ (Đơn vị: đồng/giờ): 25.500"
+      }
+    ]
+  },
+  {
+    "key": "min_wage_ii",
+    "description": "4.730.000 đồng/tháng",
+    "value": 4730000,
+    "unit": "đồng/tháng",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-293-2025-NĐ-CP.docx",
+        "article": "3",
+        "clause": "1, dòng vùng II",
+        "quote": "Vùng: Vùng II | Mức lương tối thiểu tháng (Đơn vị: đồng/tháng): 4.730.000 | Mức lương tối thiểu giờ (Đơn vị: đồng/giờ): 22.700"
+      }
+    ]
+  },
+  {
+    "key": "min_wage_iii",
+    "description": "4.140.000 đồng/tháng",
+    "value": 4140000,
+    "unit": "đồng/tháng",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-293-2025-NĐ-CP.docx",
+        "article": "3",
+        "clause": "1, dòng vùng III",
+        "quote": "Vùng: Vùng III | Mức lương tối thiểu tháng (Đơn vị: đồng/tháng): 4.140.000 | Mức lương tối thiểu giờ (Đơn vị: đồng/giờ): 20.000"
+      }
+    ]
+  },
+  {
+    "key": "min_wage_iv",
+    "description": "3.700.000 đồng/tháng",
+    "value": 3700000,
+    "unit": "đồng/tháng",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-293-2025-NĐ-CP.docx",
+        "article": "3",
+        "clause": "1, dòng vùng IV",
+        "quote": "Vùng: Vùng IV | Mức lương tối thiểu tháng (Đơn vị: đồng/tháng): 3.700.000 | Mức lương tối thiểu giờ (Đơn vị: đồng/giờ): 17.800"
+      }
+    ]
+  },
+  {
+    "key": "retirement_schedule",
+    "description": "Nam 60t3th (2021), +3th/năm đến 62t (2028). Nữ 55t4th, +4th/năm đến 60t (2035)",
+    "value": {
+      "year": 2021,
+      "male_start_years": 60,
+      "male_step": 3,
+      "male_cap_years": 62,
+      "female_start_years": 55,
+      "female_step": 4,
+      "female_cap_years": 60
+    },
+    "unit": "năm, tháng",
+    "start": "2021-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-135-2020-NĐ-CP.docx",
+        "article": "4",
+        "clause": "1",
+        "quote": "1. Kể từ ngày 01 tháng 01 năm 2021, tuổi nghỉ hưu của người lao động trong điều kiện lao động bình thường là đủ 60 tuổi 03 tháng đối với lao động nam và đủ 55 tuổi 04 tháng đối với lao động nữ; sau đó, cứ mỗi năm tăng thêm 03 tháng đối với lao động nam cho đến khi đủ 62 tuổi vào năm 2028 và cứ mỗi năm tăng thêm 04 tháng đối với lao động nữ cho đến khi đủ 60 tuổi vào năm 2035."
+      },
+      {
+        "path": "luat/Bộ-luật-45-2019-QH14.docx",
+        "article": "169",
+        "clause": "2",
+        "quote": "2. Tuổi nghỉ hưu của người lao động trong điều kiện lao động bình thường được điều chỉnh theo lộ trình cho đến khi đủ 62 tuổi đối với lao động nam vào năm 2028 và đủ 60 tuổi đối với lao động nữ vào năm 2035."
+      }
+    ]
+  },
+  {
+    "key": "retirement_end_month",
+    "description": "Ngày cuối tháng đạt tuổi, với trường hợp thông thường",
+    "value": "Ngày cuối tháng đạt tuổi, với trường hợp thông thường",
+    "unit": "quy tắc",
+    "start": "2021-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-135-2020-NĐ-CP.docx",
+        "article": "3",
+        "clause": "1",
+        "quote": "1. Thời điểm nghỉ hưu là kết thúc ngày cuối cùng của tháng đủ tuổi nghỉ hưu theo quy định."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-135-2020-NĐ-CP.docx",
+        "article": "3",
+        "clause": "1",
+        "quote": "Đối với trường hợp người lao động tiếp tục làm việc sau khi đã đủ tuổi nghỉ hưu theo quy định thì thời điểm nghỉ hưu là thời điểm chấm dứt hợp đồng lao động."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-135-2020-NĐ-CP.docx",
+        "article": "3",
+        "clause": "3",
+        "quote": "3. Trường hợp hồ sơ của người lao động không xác định được ngày, tháng sinh mà chỉ có năm sinh thì lấy ngày 01 tháng 01 của năm sinh để làm căn cứ xác định thời điểm nghỉ hưu và thời điểm hưởng chế độ hưu trí."
+      }
+    ]
+  },
+  {
+    "key": "record_birth_default",
+    "description": "Hồ sơ chính thức chỉ có năm: 01/01. Hồ sơ có tháng năm: ngày 01 của tháng đó",
+    "value": {
+      "day": 1,
+      "month": 1
+    },
+    "unit": "ngày, tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "12",
+        "clause": "2",
+        "quote": "2. Khi xác định điều kiện hưởng lương hưu đối với trường hợp hồ sơ của người lao động không xác định được ngày, tháng sinh mà chỉ có năm sinh thì lấy ngày 01 tháng 01 của năm sinh để làm căn cứ xác định tuổi của người lao động. Trường hợp không xác định được ngày sinh mà chỉ có tháng, năm sinh thì lấy ngày 01 của tháng, năm sinh để làm căn cứ xác định tuổi của người lao động."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-135-2020-NĐ-CP.docx",
+        "article": "3",
+        "clause": "3",
+        "quote": "3. Trường hợp hồ sơ của người lao động không xác định được ngày, tháng sinh mà chỉ có năm sinh thì lấy ngày 01 tháng 01 của năm sinh để làm căn cứ xác định thời điểm nghỉ hưu và thời điểm hưởng chế độ hưu trí."
+      }
+    ]
+  },
+  {
+    "key": "voluntary_transition",
+    "description": "Đóng tự nguyện trước 01/01/2021 và đủ 20 năm tự nguyện: nam 60, nữ 55 tuổi, có quyền chọn Điều 98",
+    "value": {
+      "before": "2021-01-01",
+      "years": 20,
+      "male": 60,
+      "female": 55
+    },
+    "unit": "ngày, năm",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "141",
+        "clause": "9",
+        "quote": "9. Người tham gia bảo hiểm xã hội tự nguyện trước ngày 01 tháng 01 năm 2021 và đủ 20 năm đóng bảo hiểm xã hội tự nguyện trở lên thì được hưởng lương hưu khi đủ 60 tuổi đối với nam, đủ 55 tuổi đối với nữ, trừ trường hợp người lao động có nguyện vọng hưởng lương hưu theo quy định tại Điều 98 của Luật này."
+      }
+    ]
+  },
+  {
+    "key": "min_compulsory_pension",
+    "description": "Từ 15 năm bắt buộc với các nhóm nêu tại khoản này",
+    "value": 15,
+    "unit": "năm",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "64",
+        "clause": "1",
+        "quote": "1. Đối tượng quy định tại các điểm a, b, c, g, h, i, k, l, m và n khoản 1 và khoản 2 Điều 2 của Luật này khi nghỉ việc có thời gian đóng bảo hiểm xã hội bắt buộc từ đủ 15 năm trở lên thì được hưởng lương hưu nếu thuộc một trong các trường hợp sau đây:"
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "64",
+        "clause": "1.a",
+        "quote": "a) Đủ tuổi nghỉ hưu theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động;"
+      }
+    ]
+  },
+  {
+    "key": "min_voluntary_pension",
+    "description": "Từ 15 năm đóng và đủ tuổi theo lộ trình",
+    "value": 15,
+    "unit": "năm",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "98",
+        "clause": "đoạn duy nhất",
+        "quote": "Người tham gia bảo hiểm xã hội tự nguyện được hưởng lương hưu khi đủ tuổi nghỉ hưu theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động và có thời gian đóng bảo hiểm xã hội từ đủ 15 năm trở lên."
+      }
+    ]
+  },
+  {
+    "key": "pension_rate_f",
+    "description": "Nữ: 45% ở 15 năm, +2 điểm/năm, trần 75%",
+    "value": {
+      "base": 45,
+      "years": 15,
+      "step": 2,
+      "cap": 75
+    },
+    "unit": "năm, %",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "66",
+        "clause": "1.a",
+        "quote": "a) Đối với lao động nữ bằng 45% mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại Điều 72 của Luật này tương ứng 15 năm đóng bảo hiểm xã hội, sau đó cứ thêm mỗi năm đóng thì tính thêm 2%, mức tối đa bằng 75%;"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "13",
+        "clause": "1",
+        "quote": "1. Mức lương hưu hằng tháng của người lao động được tính bằng tỷ lệ hưởng lương hưu hằng tháng nhân với mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại Điều 72 của Luật Bảo hiểm xã hội."
+      }
+    ]
+  },
+  {
+    "key": "pension_rate_m",
+    "description": "Nam: 40% ở 15 năm, +1 điểm/năm đến 20. Từ 20 năm: 45%, +2 điểm/năm, trần 75%",
+    "value": {
+      "base": 45,
+      "years": 20,
+      "step": 2,
+      "cap": 75,
+      "short_base": 40,
+      "short_years": 15,
+      "short_step": 1
+    },
+    "unit": "năm, %",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "66",
+        "clause": "1.b",
+        "quote": "b) Đối với lao động nam bằng 45% mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại Điều 72 của Luật này tương ứng 20 năm đóng bảo hiểm xã hội, sau đó cứ thêm mỗi năm đóng thì tính thêm 2%, mức tối đa bằng 75%. Trường hợp lao động nam có thời gian đóng bảo hiểm xã hội từ đủ 15 năm đến dưới 20 năm, mức lương hưu hằng tháng bằng 40% mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại Điều 72 của Luật này tương ứng 15 năm đóng bảo hiểm xã hội, sau đó cứ thêm mỗi năm đóng thì tính thêm 1%."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "13",
+        "clause": "1",
+        "quote": "1. Mức lương hưu hằng tháng của người lao động được tính bằng tỷ lệ hưởng lương hưu hằng tháng nhân với mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại Điều 72 của Luật Bảo hiểm xã hội."
+      }
+    ]
+  },
+  {
+    "key": "voluntary_pension_rates",
+    "description": "Tự nguyện tính trên bình quân thu nhập: nữ 45%/15 năm, nam 40%/15 hoặc 45%/20, cùng trần 75%",
+    "value": {
+      "female": {
+        "base": 45,
+        "years": 15,
+        "step": 2,
+        "cap": 75
+      },
+      "male": {
+        "base": 45,
+        "years": 20,
+        "step": 2,
+        "cap": 75,
+        "short_base": 40,
+        "short_years": 15,
+        "short_step": 1
+      }
+    },
+    "unit": "năm, %",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "99",
+        "clause": "1.a,b",
+        "quote": "a) Đối với lao động nữ bằng 45% mức bình quân thu nhập làm căn cứ đóng bảo hiểm xã hội quy định tại Điều 104 của Luật này tương ứng 15 năm đóng bảo hiểm xã hội, sau đó cứ thêm mỗi năm đóng thì tính thêm 2%, mức tối đa bằng 75%; b) Đối với lao động nam bằng 45% mức bình quân thu nhập làm căn cứ đóng bảo hiểm xã hội quy định tại Điều 104 của Luật này tương ứng 20 năm đóng bảo hiểm xã hội, sau đó cứ thêm mỗi năm đóng thì tính thêm 2%, mức tối đa bằng 75%. Trường hợp lao động nam có thời gian đóng bảo hiểm xã hội từ đủ 15 năm đến dưới 20 năm, mức lương hưu hằng tháng bằng 40% mức bình quân thu nhập làm căn cứ đóng bảo hiểm xã hội quy định tại Điều 104 của Luật này tương ứng 15 năm đóng bảo hiểm xã hội, sau đó cứ thêm mỗi năm đóng thì tính thêm 1%."
+      }
+    ]
+  },
+  {
+    "key": "disability_min",
+    "description": "Từ 20 năm bắt buộc cho lao động dân sự thuộc khoản này",
+    "value": 20,
+    "unit": "năm",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "65",
+        "clause": "1",
+        "quote": "1. Đối tượng quy định tại các điểm a, b, c, g, h, i, k, l, m và n khoản 1 và khoản 2 Điều 2 của Luật này khi nghỉ việc có thời gian đóng bảo hiểm xã hội bắt buộc từ đủ 20 năm trở lên thì được hưởng lương hưu với mức thấp hơn so với người đủ điều kiện hưởng lương hưu quy định tại các điểm a, b và c khoản 1 Điều 64 của Luật này nếu thuộc một trong các trường hợp sau đây:"
+      }
+    ]
+  },
+  {
+    "key": "disability_bands",
+    "description": "61–<81% sớm tối đa 5 năm, ≥81% tối đa 10 năm, ≥15 năm nghề đặc biệt nặng và ≥61% theo điểm c",
+    "value": {
+      "lower": 61,
+      "higher": 81,
+      "first_window": 5,
+      "second_window": 10,
+      "special_years": 15
+    },
+    "unit": "năm, %",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "65",
+        "clause": "1.a,b,c",
+        "quote": "a) Có tuổi thấp hơn tối đa 05 tuổi so với tuổi quy định tại điểm a khoản 1 Điều 64 của Luật này và bị suy giảm khả năng lao động từ 61% đến dưới 81%; b) Có tuổi thấp hơn tối đa 10 tuổi so với tuổi quy định tại điểm a khoản 1 Điều 64 của Luật này và bị suy giảm khả năng lao động từ 81% trở lên; c) Có từ đủ 15 năm trở lên làm nghề, công việc đặc biệt nặng nhọc, độc hại, nguy hiểm thuộc danh mục nghề, công việc đặc biệt nặng nhọc, độc hại, nguy hiểm do Bộ trưởng Bộ Lao động - Thương binh và Xã hội ban hành và bị suy giảm khả năng lao động từ 61% trở lên."
+      }
+    ]
+  },
+  {
+    "key": "early_penalty",
+    "description": "Trừ 2 điểm/năm, dư <6 tháng trừ 0, 6–11 tháng trừ 1 điểm",
+    "value": {
+      "yearly": 2,
+      "half_months": 6,
+      "half": 1
+    },
+    "unit": "tháng, điểm phần trăm",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "66",
+        "clause": "3",
+        "quote": "3. Mức lương hưu hằng tháng của đối tượng đủ điều kiện quy định tại Điều 65 của Luật này được tính như quy định tại khoản 1 Điều này, sau đó cứ mỗi năm nghỉ hưu trước tuổi quy định thì giảm 2%. Trường hợp thời gian nghỉ hưu trước tuổi dưới 06 tháng thì không giảm tỷ lệ phần trăm hưởng lương hưu, từ đủ 06 tháng đến dưới 12 tháng thì giảm 1%."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "13",
+        "clause": "2.a",
+        "quote": "a) Người lao động trong điều kiện lao động bình thường thì lấy mốc tuổi theo điểm a khoản 1 Điều 64 của Luật Bảo hiểm xã hội;"
+      }
+    ]
+  },
+  {
+    "key": "floor_transition",
+    "description": "Sàn 1 mức tham chiếu cho đúng nhóm, đã tham gia trước 01/07/2025 và ≥20 năm bắt buộc",
+    "value": {
+      "years": 20,
+      "before": "2025-07-01",
+      "minimum": 1
+    },
+    "unit": "năm, lần tham chiếu",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "13",
+        "clause": "1",
+        "quote": "Đối tượng quy định tại điểm a, b, c, d, đ, g và i khoản 1 Điều 2 của Luật Bảo hiểm xã hội đã tham gia bảo hiểm xã hội trước ngày 01 tháng 7 năm 2025 mà có thời gian đóng bảo hiểm xã hội bắt buộc theo các đối tượng này từ đủ 20 năm trở lên khi tính mức lương hưu hằng tháng thấp hơn mức tham chiếu thì được tính bằng mức tham chiếu."
+      }
+    ]
+  },
+  {
+    "key": "buyback_bb",
+    "description": "Còn thiếu tối đa 6 tháng: phần NLĐ + NSDLĐ vào riêng quỹ hưu trí, tử tuất theo mức trước khi nghỉ",
+    "value": 6,
+    "unit": "tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "33",
+        "clause": "7",
+        "quote": "7. Trường hợp thời gian đóng bảo hiểm xã hội bắt buộc còn thiếu tối đa 06 tháng để đủ điều kiện hưởng lương hưu hoặc trợ cấp tuất hằng tháng thì người lao động hoặc thân nhân của người lao động được đóng tiếp một lần cho số tháng còn thiếu với mức đóng hằng tháng bằng tổng mức đóng của người lao động và người sử dụng lao động trước khi người lao động nghỉ việc hoặc chết vào quỹ hưu trí và tử tuất. Thời gian đóng tiếp không được tính là thời gian làm nghề, công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm thuộc danh mục nghề, công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm do Bộ trưởng Bộ Lao động - Thương binh và Xã hội ban hành hoặc thời gian làm việc ở vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn."
+      }
+    ]
+  },
+  {
+    "key": "buyback_tn",
+    "description": "Đủ tuổi thường, thiếu ≤60 tháng để đủ 15 năm",
+    "value": 60,
+    "unit": "tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "7",
+        "clause": "1",
+        "quote": "1. Người tham gia bảo hiểm xã hội tự nguyện đã đủ tuổi nghỉ hưu theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động nhưng thời gian đóng bảo hiểm xã hội còn thiếu không quá 5 năm (60 tháng) thì được đóng một lần cho đủ 15 năm để hưởng lương hưu."
+      }
+    ]
+  },
+  {
+    "key": "buyback_compound",
+    "description": "Đóng bù tự nguyện theo lãi gộp, lãi suất bình quân tháng của năm trước liền kề",
+    "value": "Đóng bù tự nguyện theo lãi gộp, lãi suất bình quân tháng của năm trước liền kề",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "7",
+        "clause": "2",
+        "quote": "2. Mức đóng một lần cho thời gian đóng bảo hiểm xã hội còn thiếu được tính bằng tổng mức đóng của các tháng còn thiếu, áp dụng lãi gộp bằng lãi suất đầu tư quỹ bảo hiểm xã hội bình quân tháng của năm trước liền kề với năm đóng do Bảo hiểm xã hội Việt Nam công bố và được xác định theo công thức sau:"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "7",
+        "clause": "2",
+        "quote": "r: Lãi suất đầu tư quỹ bảo hiểm xã hội bình quân tháng của năm trước liền kề với năm đóng do Bảo hiểm xã hội Việt Nam công bố (%/tháng);"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "7",
+        "clause": "2",
+        "quote": "TNi: Mức thu nhập làm căn cứ đóng bảo hiểm xã hội tự nguyện do người tham gia bảo hiểm xã hội tự nguyện chọn tại thời điểm đóng (đồng/tháng);"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "7",
+        "clause": "2",
+        "quote": "t: Số tháng đóng bảo hiểm xã hội còn thiếu, nhận một trong các giá trị từ 1 đến 60;"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "7",
+        "clause": "2",
+        "quote": "i: Tham số tự nhiên có giá trị từ 1 đến t."
+      }
+    ]
+  },
+  {
+    "key": "withdraw_wait",
+    "description": "Có thời gian trước 01/07/2025, ≥12 tháng gián đoạn theo luật và tổng <20 năm",
+    "value": {
+      "gap": 12,
+      "limit_years": 20
+    },
+    "unit": "năm, tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "70",
+        "clause": "1.đ",
+        "quote": "đ) Người lao động có thời gian đóng bảo hiểm xã hội trước ngày Luật này có hiệu lực thi hành, sau 12 tháng không thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc mà cũng không tham gia bảo hiểm xã hội tự nguyện và có thời gian đóng bảo hiểm xã hội chưa đủ 20 năm;"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "14",
+        "clause": "1.a",
+        "quote": "a) Người lao động có thời gian đóng bảo hiểm xã hội trước ngày 01 tháng 7 năm 2025 (trước ngày Luật Bảo hiểm xã hội có hiệu lực thi hành) là người lao động mà tại thời điểm giải quyết hưởng bảo hiểm xã hội một lần còn thời gian đóng bảo hiểm xã hội trước ngày 01 tháng 7 năm 2025 để tính hưởng bảo hiểm xã hội;"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "14",
+        "clause": "1.b",
+        "quote": "b) Việc xác định 12 tháng không thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc là 12 tháng không đóng bảo hiểm xã hội được tính liên tục đến tháng liền kề trước tháng cơ quan bảo hiểm xã hội tiếp nhận đề nghị giải quyết hưởng bảo hiểm xã hội một lần, không bao gồm những tháng không phải đóng bảo hiểm xã hội bắt buộc theo quy định tại khoản 5 Điều 33 và khoản 3 Điều 34 của Luật Bảo hiểm xã hội."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "14",
+        "clause": "1.b",
+        "quote": "Tại thời điểm người lao động nộp hồ sơ đề nghị hưởng bảo hiểm xã hội một lần phải đang không thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc và đang không tham gia bảo hiểm xã hội tự nguyện."
+      }
+    ]
+  },
+  {
+    "key": "withdraw_other",
+    "description": "Định cư, bệnh liệt kê, suy giảm ≥81% hoặc khuyết tật đặc biệt nặng là những nhánh riêng",
+    "value": {
+      "impairment": 81
+    },
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "70",
+        "clause": "1.b,c,d",
+        "quote": "b) Ra nước ngoài để định cư; c) Người đang mắc một trong những bệnh ung thư, bại liệt, xơ gan mất bù, lao nặng, AIDS; d) Người có mức suy giảm khả năng lao động từ 81% trở lên; người khuyết tật đặc biệt nặng;"
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "70",
+        "clause": "1",
+        "quote": "1. Đối tượng quy định tại khoản 1 Điều 2 của Luật này đã chấm dứt tham gia bảo hiểm xã hội mà có đề nghị thì được hưởng bảo hiểm xã hội một lần nếu thuộc một trong các trường hợp sau đây:"
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "70",
+        "clause": "5",
+        "quote": "5. Thời điểm tính hưởng bảo hiểm xã hội một lần là thời điểm cơ quan bảo hiểm xã hội ban hành quyết định hưởng bảo hiểm xã hội một lần."
+      }
+    ]
+  },
+  {
+    "key": "withdraw_old_age",
+    "description": "Đủ tuổi mà đóng <15 năm",
+    "value": 15,
+    "unit": "năm",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "70",
+        "clause": "1.a",
+        "quote": "a) Đủ tuổi hưởng lương hưu mà chưa đủ 15 năm đóng bảo hiểm xã hội."
+      }
+    ]
+  },
+  {
+    "key": "withdraw_formula",
+    "description": "1,5 tháng bình quân/năm trước 2014, 2 tháng/năm từ 2014. Chuyển tháng lẻ trước 2014 sang giai đoạn sau",
+    "value": {
+      "before": 1.5,
+      "since": 2,
+      "split_year": 2014
+    },
+    "unit": "tháng bình quân/năm",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "70",
+        "clause": "3.a,b",
+        "quote": "a) Bằng 1,5 tháng mức bình quân tiền lương tháng đóng bảo hiểm xã hội đối với năm đóng trước năm 2014. Trường hợp có thời gian đóng bảo hiểm xã hội trước và sau năm 2014 mà thời gian đóng trước năm 2014 có tháng lẻ thì những tháng lẻ đó được chuyển sang giai đoạn đóng bảo hiểm xã hội từ năm 2014 trở đi để tính mức hưởng bảo hiểm xã hội một lần; b) Bằng 02 tháng mức bình quân tiền lương tháng đóng bảo hiểm xã hội đối với năm đóng từ năm 2014 trở đi;"
+      }
+    ]
+  },
+  {
+    "key": "withdraw_short",
+    "description": "Tổng <12 tháng: tiền đã đóng, trần 2 tháng bình quân",
+    "value": 2,
+    "unit": "tháng bình quân",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "70",
+        "clause": "3.c",
+        "quote": "c) Trường hợp thời gian đóng bảo hiểm xã hội chưa đủ một năm thì mức hưởng bằng số tiền đã đóng nhưng không quá 02 tháng mức bình quân tiền lương tháng đóng bảo hiểm xã hội."
+      }
+    ]
+  },
+  {
+    "key": "withdraw_tn",
+    "description": "Tự nguyện: 1,5/2 lần bình quân thu nhập, <1 năm trần 2, xử lý hỗ trợ ngân sách theo khoản 3",
+    "value": {
+      "before": 1.5,
+      "since": 2,
+      "split_year": 2014,
+      "short_cap": 2
+    },
+    "unit": "lần bình quân",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "102",
+        "clause": "2.a–c, 3",
+        "quote": "a) Bằng 1,5 lần của mức bình quân thu nhập tháng đóng bảo hiểm xã hội đối với năm đóng trước năm 2014. Trường hợp thời gian đóng bảo hiểm xã hội có cả trước và sau năm 2014 mà thời gian đóng trước năm 2014 có tháng lẻ thì những tháng lẻ đó được chuyển sang giai đoạn đóng bảo hiểm xã hội từ năm 2014 trở đi để tính mức hưởng bảo hiểm xã hội một lần; b) Bằng 02 lần của mức bình quân thu nhập tháng đóng bảo hiểm xã hội đối với năm đóng từ năm 2014 trở đi; c) Trường hợp thời gian đóng bảo hiểm xã hội chưa đủ một năm thì mức hưởng bằng số tiền đã đóng nhưng không quá 02 lần của mức bình quân thu nhập làm căn cứ đóng bảo hiểm xã hội. 3. Mức hưởng bảo hiểm xã hội một lần của đối tượng được Nhà nước hỗ trợ thực hiện theo quy định tại khoản 2 Điều này không bao gồm số tiền ngân sách nhà nước hỗ trợ đóng bảo hiểm xã hội tự nguyện, trừ trường hợp quy định tại điểm c và điểm d khoản 1 Điều này."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "9",
+        "clause": "1",
+        "quote": "MH = TC - M"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "11",
+        "clause": "6",
+        "quote": "6. Bảo hiểm xã hội một lần được thực hiện theo quy định tại Điều 102 của Luật Bảo hiểm xã hội và Điều 9 của Nghị định này. Mức hưởng bảo hiểm xã hội một lần được tính trên cơ sở mức bình quân tiền lương và thu nhập làm căn cứ đóng bảo hiểm xã hội quy định tại khoản 4 Điều này."
+      }
+    ]
+  },
+  {
+    "key": "withdraw_tn_transition",
+    "description": "Tự nguyện: suy giảm ≥81% hoặc khuyết tật đặc biệt nặng, hoặc nhánh chuyển tiếp 12 tháng, <20 năm",
+    "value": {
+      "impairment": 81,
+      "gap": 12,
+      "limit_years": 20
+    },
+    "unit": "%, tháng, năm",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "102",
+        "clause": "1.d,đ",
+        "quote": "d) Người có mức suy giảm khả năng lao động từ 81% trở lên; người khuyết tật đặc biệt nặng; đ) Người lao động có thời gian đóng bảo hiểm xã hội trước ngày Luật này có hiệu lực thi hành, sau 12 tháng không tiếp tục đóng bảo hiểm xã hội mà chưa đủ 20 năm đóng bảo hiểm xã hội."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "102",
+        "clause": "1",
+        "quote": "1. Đối tượng quy định tại khoản 4 Điều 2 của Luật này mà có yêu cầu thì được hưởng bảo hiểm xã hội một lần nếu thuộc một trong các trường hợp sau đây:"
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "102",
+        "clause": "1.a",
+        "quote": "a) Đủ tuổi nghỉ hưu theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động nhưng có thời gian đóng bảo hiểm xã hội chưa đủ 15 năm mà không tiếp tục tham gia bảo hiểm xã hội."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "102",
+        "clause": "1.b",
+        "quote": "b) Ra nước ngoài để định cư;"
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "102",
+        "clause": "1.c",
+        "quote": "c) Người đang mắc một trong những bệnh ung thư, bại liệt, xơ gan mất bù, lao nặng, AIDS;"
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "102",
+        "clause": "4",
+        "quote": "4. Thời điểm tính hưởng bảo hiểm xã hội một lần là thời điểm ghi trong quyết định của cơ quan bảo hiểm xã hội."
+      }
+    ]
+  },
+  {
+    "key": "bb_base",
+    "description": "Căn cứ đóng bắt buộc từ 1 đến 20 mức tham chiếu theo tháng đóng",
+    "value": {
+      "minimum": 1,
+      "maximum": 20
+    },
+    "unit": "lần tham chiếu",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "31",
+        "clause": "1.đ",
+        "quote": "đ) Tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc thấp nhất bằng mức tham chiếu và cao nhất bằng 20 lần mức tham chiếu tại thời điểm đóng."
+      }
+    ]
+  },
+  {
+    "key": "tn_base",
+    "description": "Sàn thu nhập = chuẩn hộ nghèo nông thôn, trần = 20 mức tham chiếu",
+    "value": {
+      "maximum": 20
+    },
+    "unit": "lần tham chiếu",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "31",
+        "clause": "2",
+        "quote": "2. Thu nhập làm căn cứ đóng bảo hiểm xã hội tự nguyện thấp nhất bằng mức chuẩn hộ nghèo của khu vực nông thôn và cao nhất bằng 20 lần mức tham chiếu tại thời điểm đóng."
+      }
+    ]
+  },
+  {
+    "key": "worker_rate",
+    "description": "NLĐ thuộc khoản 1 đóng 8% vào quỹ hưu trí và tử tuất",
+    "value": 8,
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "33",
+        "clause": "1.a",
+        "quote": "a) Mức đóng hằng tháng bằng 8% tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc vào quỹ hưu trí và tử tuất;"
+      }
+    ]
+  },
+  {
+    "key": "employer_rates",
+    "description": "NSDLĐ: 3% ốm đau, thai sản + 14% hưu trí, tử tuất",
+    "value": {
+      "sickness": 3,
+      "pension": 14
+    },
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "34",
+        "clause": "1.a,b",
+        "quote": "a) 3% vào quỹ ốm đau và thai sản; b) 14% vào quỹ hưu trí và tử tuất."
+      }
+    ]
+  },
+  {
+    "key": "manager_rates",
+    "description": "Người quản lý không hưởng lương, chủ hộ đúng diện: 3% + 22%",
+    "value": {
+      "sickness": 3,
+      "pension": 22
+    },
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "33",
+        "clause": "4.a",
+        "quote": "a) Mức đóng hằng tháng bằng 3% tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc vào quỹ ốm đau và thai sản, 22% tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc vào quỹ hưu trí và tử tuất;"
+      }
+    ]
+  },
+  {
+    "key": "voluntary_rate",
+    "description": "Tự nguyện: 22% thu nhập đã chọn",
+    "value": 22,
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "36",
+        "clause": "1",
+        "quote": "1. Đối tượng quy định tại khoản 4 Điều 2 của Luật này, hằng tháng đóng bằng 22% mức thu nhập làm căn cứ đóng bảo hiểm xã hội tự nguyện vào quỹ hưu trí và tử tuất."
+      }
+    ]
+  },
+  {
+    "key": "occupational_risk",
+    "description": "Quỹ TNLĐ-BNN: bình thường 0,5%, doanh nghiệp đủ điều kiện mức giảm 0,3%",
+    "value": {
+      "normal": 0.5,
+      "approved": 0.3
+    },
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "43",
+        "clause": "2.a, sửa khoản 1 Điều 4 NĐ 58",
+        "quote": "a) Mức đóng bình thường bằng 0,5% tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc; đồng thời được áp dụng đối với người lao động là cán bộ, công chức, viên chức và người thuộc lực lượng vũ trang thuộc các cơ quan của Đảng, Nhà nước, tổ chức chính trị - xã hội, quân đội, công an, đơn vị sự nghiệp công lập sử dụng ngân sách nhà nước; b) Mức đóng bằng 0,3% tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc được áp dụng đối với doanh nghiệp bảo đảm điều kiện theo quy định tại Điều 5 của Nghị định này.”"
+      }
+    ]
+  },
+  {
+    "key": "payroll_health",
+    "description": "BHYT đúng nhóm: 4,5% căn cứ, phần NSDLĐ 2/3, phần NLĐ 1/3",
+    "value": {
+      "rate": 4.5,
+      "employee_parts": 1,
+      "employer_parts": 2,
+      "parts": 3
+    },
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "6",
+        "clause": "1.a",
+        "quote": "a) Mức đóng hằng tháng của đối tượng quy định tại các điểm a, c, d và e khoản 1 Điều 12 của Luật Bảo hiểm y tế bằng 4,5% tiền lương tháng làm căn cứ đóng bảo hiểm xã hội bắt buộc, trong đó người sử dụng lao động đóng hai phần ba và người lao động đóng một phần ba;"
+      }
+    ]
+  },
+  {
+    "key": "payroll_unemployment",
+    "description": "BHTN: NLĐ 1%, NSDLĐ 1%",
+    "value": {
+      "employee": 1,
+      "employer": 1
+    },
+    "unit": "%",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-374-2025-NĐ-CP.docx",
+        "article": "4",
+        "clause": "1, 2",
+        "quote": "1. Người lao động đóng bằng 1% tiền lương tháng. 2. Người sử dụng lao động đóng bằng 1% quỹ tiền lương tháng của những người lao động đang tham gia bảo hiểm thất nghiệp."
+      }
+    ]
+  },
+  {
+    "key": "unemployment_payroll_cap",
+    "description": "Trần đóng BHTN = 20 lần lương tối thiểu tháng theo vùng tại thời điểm đóng",
+    "value": 20,
+    "unit": "lần",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-74-2025-QH15.docx",
+        "article": "34",
+        "clause": "2",
+        "quote": "2. Tiền lương làm căn cứ đóng bảo hiểm thất nghiệp cao nhất bằng 20 lần mức lương tối thiểu tháng theo vùng do Chính phủ công bố tại thời điểm đóng bảo hiểm thất nghiệp."
+      },
+      {
+        "path": "luat/Luật-74-2025-QH15.docx",
+        "article": "34",
+        "clause": "1.a",
+        "quote": "a) Người lao động thuộc đối tượng thực hiện chế độ tiền lương do Nhà nước quy định thì tiền lương làm căn cứ đóng bảo hiểm thất nghiệp là tiền lương tháng theo chức vụ, chức danh, ngạch, bậc và các khoản phụ cấp chức vụ, phụ cấp thâm niên vượt khung, phụ cấp thâm niên nghề, hệ số chênh lệch bảo lưu lương (nếu có);"
+      },
+      {
+        "path": "luat/Luật-74-2025-QH15.docx",
+        "article": "34",
+        "clause": "1.b",
+        "quote": "b) Người lao động thuộc đối tượng thực hiện chế độ tiền lương do người sử dụng lao động quyết định thì tiền lương làm căn cứ đóng bảo hiểm thất nghiệp là tiền lương tháng, bao gồm mức lương theo công việc hoặc chức danh, phụ cấp lương và các khoản bổ sung khác được thỏa thuận trả thường xuyên, ổn định trong mỗi kỳ trả lương."
+      }
+    ]
+  },
+  {
+    "key": "unemployment_hiring",
+    "description": "Tuyển mới người khuyết tật đã đăng ký: phần NSDLĐ 0%, tối đa 12 tháng đầu",
+    "value": {
+      "rate": 0,
+      "months": 12
+    },
+    "unit": "%, tháng",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-374-2025-NĐ-CP.docx",
+        "article": "5",
+        "clause": "1, 2",
+        "quote": "1. Người sử dụng lao động khi tuyển dụng mới và sử dụng người lao động là người khuyết tật thì được giảm mức đóng bảo hiểm thất nghiệp từ 1% xuống 0% tiền đóng bảo hiểm thất nghiệp thuộc trách nhiệm của người sử dụng lao động phải đóng cho người lao động là người khuyết tật trong thời gian người lao động làm việc nhưng thời gian hỗ trợ không quá 12 tháng đầu kể từ khi tuyển mới người lao động khuyết tật. 2. Người sử dụng lao động đăng ký tham gia bảo hiểm thất nghiệp đối với người lao động là người khuyết tật với cơ quan bảo hiểm xã hội để được thực hiện giảm đóng theo quy định tại khoản 1 Điều này và kèm theo bản sao giấy xác nhận khuyết tật của từng người lao động."
+      }
+    ]
+  },
+  {
+    "key": "household_health",
+    "description": "Người 1 đóng 4,5% lương cơ sở. Cùng tham gia trong năm tài chính: người 2/3/4/5+ bằng 70/60/50/40% mức người 1",
+    "value": {
+      "rate": 4.5,
+      "factors": [
+        100,
+        70,
+        60,
+        50,
+        40
+      ]
+    },
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "6",
+        "clause": "5.a,b",
+        "quote": "a) Mức đóng hằng tháng bằng 4,5% mức lương cơ sở và do đối tượng đóng theo hộ gia đình hoặc tự đóng theo cá nhân tham gia; b) Thành viên hộ gia đình quy định tại điểm a khoản 5 Điều 12 của Luật Bảo hiểm y tế cùng tham gia bảo hiểm y tế theo hình thức hộ gia đình trong năm tài chính thì được giảm trừ mức đóng như sau: người thứ nhất đóng bằng 4,5% mức lương cơ sở; người thứ hai, thứ ba, thứ tư đóng lần lượt bằng 70%, 60%, 50% mức đóng của người thứ nhất; từ người thứ năm trở đi đóng bằng 40% mức đóng của người thứ nhất."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "8",
+        "clause": "3.a",
+        "quote": "a) Số tiền đóng của người tham gia hằng tháng được xác định theo mức đóng bảo hiểm y tế nhân (x) với mức lương cơ sở tại thời điểm đóng bảo hiểm y tế;"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "8",
+        "clause": "3.b",
+        "quote": "b) Khi Nhà nước điều chỉnh mức đóng bảo hiểm y tế, điều chỉnh mức lương cơ sở, người tham gia không phải đóng bổ sung hoặc không được hoàn trả phần chênh lệch do điều chỉnh mức đóng bảo hiểm y tế, mức lương cơ sở đối với thời gian còn lại mà người tham gia đã đóng bảo hiểm y tế."
+      }
+    ]
+  },
+  {
+    "key": "voluntary_support",
+    "description": "Hỗ trợ lần lượt 50/40/30/20% trên mức đóng theo chuẩn nghèo nông thôn, lấy mức cao nhất đủ điều kiện",
+    "value": {
+      "poor": 50,
+      "island": 50,
+      "near_poor": 40,
+      "ethnic_minority": 30,
+      "other": 20,
+      "special_zone": 50
+    },
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "5",
+        "clause": "1.a–d",
+        "quote": "Người tham gia bảo hiểm xã hội tự nguyện được Nhà nước hỗ trợ tiền đóng theo tỷ lệ phần trăm (%) trên mức đóng bảo hiểm xã hội tự nguyện hằng tháng theo mức chuẩn hộ nghèo của khu vực nông thôn theo quy định tại khoản 2 Điều 31 và khoản 1 Điều 36 của Luật Bảo hiểm xã hội, cụ thể: a) Bằng 50% đối với người tham gia thuộc hộ nghèo, người đang sinh sống tại xã đảo, đặc khu theo quy định của Chính phủ, Thủ tướng Chính phủ; b) Bằng 40% đối với người tham gia thuộc hộ cận nghèo; c) Bằng 30% đối với người tham gia là người dân tộc thiểu số; d) Bằng 20% đối với người tham gia khác. Người tham gia bảo hiểm xã hội tự nguyện thuộc đối tượng hỗ trợ ở nhiều mức khác nhau thì được hỗ trợ theo mức cao nhất."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "5",
+        "clause": "1",
+        "quote": "Tùy theo điều kiện kinh tế - xã hội, khả năng cân đối ngân sách, kết hợp huy động các nguồn lực xã hội, Ủy ban nhân dân các tỉnh, thành phố trực thuộc trung ương trình Hội đồng nhân dân cùng cấp quyết định hỗ trợ tiền đóng bảo hiểm xã hội cho người tham gia bảo hiểm xã hội tự nguyện trên địa bàn ngoài mức hỗ trợ quy định tại Nghị định này."
+      }
+    ]
+  },
+  {
+    "key": "voluntary_support_limit",
+    "description": "Hỗ trợ tối đa 120 tháng",
+    "value": 120,
+    "unit": "tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "5",
+        "clause": "2",
+        "quote": "2. Thời gian hỗ trợ tùy thuộc vào thời gian tham gia bảo hiểm xã hội tự nguyện thực tế của mỗi người nhưng không quá 10 năm (120 tháng)."
+      }
+    ]
+  },
+  {
+    "key": "unemployment_qualifying",
+    "description": "12/24 tháng. Hợp đồng từ 1 đến dưới 12 tháng: 12/36",
+    "value": {
+      "required": 12,
+      "normal_window": 24,
+      "short_window": 36
+    },
+    "unit": "tháng",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-74-2025-QH15.docx",
+        "article": "38",
+        "clause": "1.b",
+        "quote": "b) Đã đóng bảo hiểm thất nghiệp từ đủ 12 tháng trở lên trong thời gian 24 tháng trước khi chấm dứt hợp đồng lao động, hợp đồng làm việc hoặc chấm dứt làm việc theo quy định của pháp luật. Trường hợp người lao động làm việc theo hợp đồng lao động có thời hạn từ đủ 01 tháng đến dưới 12 tháng thì phải đóng đủ 12 tháng trở lên trong thời gian 36 tháng trước khi chấm dứt hợp đồng lao động."
+      },
+      {
+        "path": "luat/Luật-74-2025-QH15.docx",
+        "article": "38",
+        "clause": "1.a",
+        "quote": "a) Chấm dứt hợp đồng lao động, hợp đồng làm việc hoặc chấm dứt làm việc theo quy định của pháp luật mà không thuộc một trong các trường hợp người lao động đơn phương chấm dứt hợp đồng lao động trái pháp luật theo quy định của Bộ luật Lao động hoặc người lao động nghỉ việc khi đủ điều kiện hưởng lương hưu."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-374-2025-NĐ-CP.docx",
+        "article": "3",
+        "clause": "1–6",
+        "quote": "1. Người lao động đã đóng bảo hiểm thất nghiệp của tháng chấm dứt hợp đồng lao động, hợp đồng làm việc hoặc chấm dứt làm việc theo quy định của pháp luật và được cơ quan bảo hiểm xã hội xác nhận trên sổ bảo hiểm xã hội. 2. Người lao động đã đóng bảo hiểm thất nghiệp của tháng liền kề trước tháng chấm dứt hợp đồng lao động, hợp đồng làm việc hoặc chấm dứt làm việc và được cơ quan bảo hiểm xã hội xác nhận trên sổ bảo hiểm xã hội. 3. Người lao động có tháng liền kề trước tháng chấm dứt hợp đồng lao động, hợp đồng làm việc, chấm dứt làm việc hoặc tháng chấm dứt hợp đồng lao động, hợp đồng làm việc, chấm dứt làm việc mà nghỉ việc do ốm đau, thai sản từ 14 ngày làm việc trở lên trong tháng, không hưởng tiền lương tháng tại đơn vị và được cơ quan bảo hiểm xã hội xác nhận trên sổ bảo hiểm xã hội. 4. Người lao động có tháng liền kề trước tháng chấm dứt hợp đồng lao động, hợp đồng làm việc, chấm dứt làm việc hoặc tháng chấm dứt hợp đồng lao động, hợp đồng làm việc, chấm dứt làm việc mà nghỉ việc không hưởng lương từ 14 ngày làm việc trở lên trong tháng tại đơn vị và được cơ quan bảo hiểm xã hội xác nhận trên sổ bảo hiểm xã hội. 5. Người lao động có tháng liền kề trước tháng chấm dứt hợp đồng lao động, hợp đồng làm việc, chấm dứt làm việc hoặc tháng chấm dứt hợp đồng lao động, hợp đồng làm việc, chấm dứt làm việc mà tạm hoãn thực hiện hợp đồng lao động hoặc hợp đồng làm việc từ 14 ngày làm việc trở lên trong tháng tại đơn vị và được cơ quan bảo hiểm xã hội xác nhận trên sổ bảo hiểm xã hội. 6. Người lao động nghỉ việc tại đơn vị sử dụng lao động không còn khả năng đóng bảo hiểm thất nghiệp cho người lao động quy định tại khoản 2 Điều 26 Nghị định số 158/2025/NĐ-CP ngày 25 tháng 6 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Bảo hiểm xã hội về bảo hiểm xã hội bắt buộc."
+      }
+    ]
+  },
+  {
+    "key": "unemployment_filing",
+    "description": "Hạn nộp đủ hồ sơ từ ngày chấm dứt việc làm hoặc từ ngày có xác nhận đối với đơn vị không có khả năng đóng",
+    "value": 3,
+    "unit": "tháng",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-74-2025-QH15.docx",
+        "article": "38",
+        "clause": "1.c",
+        "quote": "c) Đã nộp đủ hồ sơ hưởng trợ cấp thất nghiệp trong thời hạn 03 tháng kể từ ngày chấm dứt hợp đồng lao động, hợp đồng làm việc hoặc chấm dứt làm việc."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-374-2025-NĐ-CP.docx",
+        "article": "14",
+        "clause": "2.a",
+        "quote": "a) Trong thời hạn 03 tháng kể từ ngày chấm dứt hợp đồng lao động hoặc hợp đồng làm việc hoặc chấm dứt làm việc hoặc kể từ ngày có xác nhận của cơ quan có thẩm quyền đối với người sử dụng lao động không có khả năng đóng bảo hiểm thất nghiệp theo quy định tại khoản 6 Điều 3 Nghị định này, người lao động chưa có việc làm mà có nhu cầu hưởng trợ cấp thất nghiệp phải nộp trực tiếp hoặc qua Cổng Dịch vụ công Quốc gia 01 bộ hồ sơ đề nghị hưởng trợ cấp thất nghiệp cho tổ chức dịch vụ việc làm công tại địa phương nơi người lao động có nhu cầu nhận trợ cấp thất nghiệp."
+      }
+    ]
+  },
+  {
+    "key": "unemployment_wait",
+    "description": "10 ngày làm việc, xét toàn bộ các trường hợp loại trừ",
+    "value": 10,
+    "unit": "ngày làm việc",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-74-2025-QH15.docx",
+        "article": "38",
+        "clause": "1.d",
+        "quote": "d) Trong thời hạn 10 ngày làm việc kể từ ngày nộp đủ hồ sơ hưởng trợ cấp thất nghiệp mà người lao động không thuộc một trong các trường hợp có việc làm và thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc theo quy định tại Luật Bảo hiểm xã hội hoặc thực hiện nghĩa vụ quân sự, nghĩa vụ tham gia Công an nhân dân, dân quân thường trực hoặc đi học tập có thời hạn trên 12 tháng hoặc chấp hành quyết định áp dụng biện pháp đưa vào cơ sở giáo dục bắt buộc, cơ sở cai nghiện bắt buộc hoặc bị tạm giam, chấp hành hình phạt tù hoặc ra nước ngoài định cư hoặc chết."
+      }
+    ]
+  },
+  {
+    "key": "unemployment_amount",
+    "description": "60% bình quân 6 tháng đóng gần nhất, trần 5 lần lương tối thiểu vùng của tháng đóng cuối",
+    "value": {
+      "rate": 60,
+      "months": 6,
+      "cap": 5
+    },
+    "unit": "%, tháng, lần",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-74-2025-QH15.docx",
+        "article": "39",
+        "clause": "1",
+        "quote": "1. Mức hưởng trợ cấp thất nghiệp hằng tháng bằng 60% mức bình quân tiền lương tháng đóng bảo hiểm thất nghiệp của 06 tháng đã đóng bảo hiểm thất nghiệp gần nhất trước khi chấm dứt hợp đồng lao động, hợp đồng làm việc hoặc chấm dứt làm việc nhưng tối đa không quá 05 lần mức lương tối thiểu tháng theo vùng do Chính phủ công bố được áp dụng tại tháng cuối cùng đóng bảo hiểm thất nghiệp."
+      }
+    ]
+  },
+  {
+    "key": "unemployment_duration",
+    "description": "12–36 tháng → 3 tháng, sau đó cứ đủ 12 tháng thêm 1, tối đa 12 tháng",
+    "value": {
+      "start": 12,
+      "first_end": 36,
+      "initial": 3,
+      "increment": 12,
+      "cap": 12
+    },
+    "unit": "tháng",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-74-2025-QH15.docx",
+        "article": "39",
+        "clause": "2",
+        "quote": "2. Thời gian hưởng trợ cấp thất nghiệp được tính theo số tháng đóng bảo hiểm thất nghiệp, cứ đóng đủ 12 tháng đến đủ 36 tháng thì được hưởng 03 tháng trợ cấp thất nghiệp, sau đó, cứ đóng đủ thêm 12 tháng thì được hưởng thêm 01 tháng trợ cấp thất nghiệp nhưng thời gian hưởng trợ cấp thất nghiệp tối đa 12 tháng."
+      }
+    ]
+  },
+  {
+    "key": "unemployment_start",
+    "description": "Hưởng từ ngày làm việc thứ 11 kể từ khi nộp đủ hồ sơ",
+    "value": 11,
+    "unit": "ngày làm việc",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-74-2025-QH15.docx",
+        "article": "39",
+        "clause": "3",
+        "quote": "3. Thời điểm hưởng trợ cấp thất nghiệp là ngày làm việc thứ 11 kể từ ngày nộp đủ hồ sơ hưởng trợ cấp thất nghiệp."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-374-2025-NĐ-CP.docx",
+        "article": "45",
+        "clause": "3",
+        "quote": "3. Đối với thời hạn tính bằng ngày tại Nghị định này thì ngày đầu tiên của thời hạn không được tính mà tính từ ngày tiếp theo liền kề ngày được xác định. Nếu ngày tiếp theo liền kề trùng với ngày nghỉ lễ hoặc ngày nghỉ cuối tuần thì ngày đó được xác định tính từ ngày làm việc kế tiếp."
+      }
+    ]
+  },
+  {
+    "key": "health_group_full",
+    "description": "100% theo các điểm được dẫn tại khoản 3 Điều 12",
+    "value": 100,
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "1.a",
+        "quote": "a) 100% chi phí khám bệnh, chữa bệnh đối với đối tượng quy định tại các điểm a, b, c, d, đ, e, h, i, o, r và s khoản 3 Điều 12 của Luật này. Chi phí khám bệnh, chữa bệnh ngoài phạm vi được hưởng bảo hiểm y tế của đối tượng quy định tại các điểm a, b, c, d và đ khoản 3 Điều 12 của Luật này được chi trả từ nguồn kinh phí bảo hiểm y tế dành cho khám bệnh, chữa bệnh của nhóm đối tượng này; trường hợp nguồn kinh phí này không đủ thì do ngân sách nhà nước bảo đảm;"
+      }
+    ]
+  },
+  {
+    "key": "health_child",
+    "description": "Trẻ <6 tuổi, áp cho chính người đi khám",
+    "value": 6,
+    "unit": "năm",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "12",
+        "clause": "3.h",
+        "quote": "h) Trẻ em dưới 6 tuổi;"
+      }
+    ]
+  },
+  {
+    "key": "health_group_lower",
+    "description": "95% đúng nhóm điểm đ, 80% cho đối tượng khác sau khi xét chính sách đặc thù",
+    "value": {
+      "priority": 95,
+      "ordinary": 80
+    },
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "1.đ,e",
+        "quote": "đ) 95% chi phí khám bệnh, chữa bệnh đối với các đối tượng quy định tại điểm a khoản 2, điểm k khoản 3, điểm a và điểm g khoản 4 Điều 12 của Luật này; e) 80% chi phí khám bệnh, chữa bệnh đối với đối tượng khác."
+      }
+    ]
+  },
+  {
+    "key": "health_multi",
+    "description": "Nhiều nhóm cùng người: chọn quyền lợi cao nhất",
+    "value": "Nhiều nhóm cùng người: chọn quyền lợi cao nhất",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "2",
+        "quote": "2. Người thuộc nhiều đối tượng tham gia bảo hiểm y tế thì được hưởng quyền lợi bảo hiểm y tế theo đối tượng có quyền lợi cao nhất."
+      }
+    ]
+  },
+  {
+    "key": "health_primary",
+    "description": "100% chi phí trong phạm vi ở cấp ban đầu và trường hợp phòng khám đa khoa khu vực nêu tại điểm c",
+    "value": 100,
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "1.c",
+        "quote": "c) 100% chi phí khám bệnh, chữa bệnh tại cơ sở khám bệnh, chữa bệnh thuộc cấp khám bệnh, chữa bệnh ban đầu, bao gồm: trạm y tế; cơ sở khám bệnh, chữa bệnh y học gia đình; trạm y tế quân - dân y, phòng khám quân - dân y; trung tâm y tế cấp huyện có hoạt động khám bệnh, chữa bệnh được cấp giấy phép hoạt động theo hình thức tổ chức là phòng khám; y tế cơ quan, đơn vị, tổ chức do Bộ trưởng Bộ Y tế quy định; cơ sở khám bệnh, chữa bệnh thuộc cấp khám bệnh, chữa bệnh ban đầu trong quân đội, công an do Bộ trưởng Bộ Quốc phòng, Bộ trưởng Bộ Công an quy định.100% chi phí khám bệnh, chữa bệnh ngoại trú tại phòng khám đa khoa khu vực;"
+      }
+    ]
+  },
+  {
+    "key": "health_low_cost",
+    "description": "Chi phí một lượt <15% lương cơ sở, xét cả điều kiện về tuyến",
+    "value": 15,
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "17",
+        "clause": "1, 2",
+        "quote": "1. Mức chi phí cho một lần khám bệnh, chữa bệnh để xác định người tham gia bảo hiểm y tế được hưởng 100% chi phí khám bệnh, chữa bệnh bảo hiểm y tế quy định tại điểm b khoản 1 Điều 22 của Luật Bảo hiểm y tế là thấp hơn 15% mức lương cơ sở. 2. Quy định tại điểm b khoản 1 Điều 22 của Luật Bảo hiểm y tế và khoản 1 Điều này được áp dụng đối với các trường hợp người tham gia bảo hiểm y tế đi khám bệnh, chữa bệnh theo quy định tại các khoản 1, 3, 4 và 5 Điều 22 của Luật Bảo hiểm y tế."
+      }
+    ]
+  },
+  {
+    "key": "health_long",
+    "description": "≥5 năm liên tục và cùng chi trả đúng diện trong năm >6 lần tham chiếu",
+    "value": {
+      "years": 5,
+      "reference_multiple": 6
+    },
+    "unit": "năm, lần",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "1.d",
+        "quote": "d) 100% chi phí khám bệnh, chữa bệnh khi người bệnh có thời gian tham gia bảo hiểm y tế 5 năm liên tục trở lên và có số tiền cùng chi trả chi phí khám bệnh, chữa bệnh trong năm của những lần đi khám bệnh, chữa bệnh theo quy định tại khoản 3, các điểm a, b, c, đ và e khoản 4, khoản 5 Điều này, Điều 26 và Điều 27 của Luật này lớn hơn 6 lần mức tham chiếu;"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "18",
+        "clause": "2.a,b",
+        "quote": "a) Quỹ bảo hiểm y tế thanh toán 100% chi phí khám bệnh, chữa bệnh trong phạm vi được hưởng của người tham gia bảo hiểm y tế kể từ thời điểm người bệnh đồng thời đạt đủ điều kiện tham gia bảo hiểm y tế 05 năm liên tục trở lên và có số tiền cùng chi trả chi phí khám bệnh, chữa bệnh trong năm tài chính lớn hơn 06 tháng lương cơ sở đến hết ngày 31 tháng 12 của năm đó; trường hợp người tham gia bảo hiểm y tế đến khám bệnh, chữa bệnh trước ngày 01 tháng 01 và kết thúc lượt khám bệnh, chữa bệnh, ra viện kể từ ngày 01 tháng 01 năm sau thì chi phí điều trị được xác định theo từng năm để tính số tiền cùng chi trả; b) Cơ quan bảo hiểm xã hội tổng hợp thông tin số tiền cùng chi trả luỹ kế trong năm tài chính của người bệnh, thời điểm người bệnh tham gia bảo hiểm y tế đủ 05 năm liên tục trở lên và thông báo trên Cổng tiếp nhận dữ liệu của Bảo hiểm xã hội Việt Nam. Cơ sở khám bệnh, chữa bệnh căn cứ số tiền cùng chi trả luỹ kế và thời điểm người bệnh tham gia bảo hiểm y tế đủ 05 năm liên tục trở lên để xác định thời điểm người bệnh đủ điều kiện để được hưởng miễn cùng chi trả trong lần khám bệnh, chữa bệnh của người bệnh;"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "18",
+        "clause": "2.c",
+        "quote": "c) Trường hợp mức lương cơ sở thay đổi trong năm, cách xác định số tiền còn lại phải cùng chi trả từ thời điểm mức lương cơ sở thay đổi đến hết ngày 31 tháng 12 năm đó như sau"
+      }
+    ]
+  },
+  {
+    "key": "health_emergency",
+    "description": "Cấp cứu ở bất kỳ cơ sở: 100% mức hưởng của người đó",
+    "value": 100,
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "5",
+        "quote": "5. Người tham gia bảo hiểm y tế được hưởng 100% mức hưởng quy định tại khoản 1 Điều này khi khám bệnh, chữa bệnh tại bất kỳ cơ sở khám bệnh, chữa bệnh nào trong trường hợp cấp cứu."
+      }
+    ]
+  },
+  {
+    "key": "health_self_full",
+    "description": "100% mức hưởng trong các trường hợp được liệt kê, gồm nội trú cấp cơ bản và ngoại lệ tuyến huyện cũ",
+    "value": 100,
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "4.a–đ",
+        "quote": "a) 100% mức hưởng khi khám bệnh, chữa bệnh tại cơ sở khám bệnh, chữa bệnh cấp cơ bản hoặc cấp chuyên sâu trong trường hợp chẩn đoán xác định, điều trị một số bệnh hiếm, bệnh hiểm nghèo, bệnh cần phẫu thuật hoặc sử dụng kỹ thuật cao do Bộ trưởng Bộ Y tế quy định; b) 100% mức hưởng đối với người dân tộc thiểu số và người thuộc hộ nghèo đang sinh sống tại vùng có điều kiện kinh tế - xã hội khó khăn, vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn, người đang sinh sống tại xã đảo, đặc khu khi khám bệnh, chữa bệnh nội trú tại cơ sở khám bệnh, chữa bệnh cấp chuyên sâu; c) 100% mức hưởng khi khám bệnh, chữa bệnh tại cơ sở khám bệnh, chữa bệnh cấp ban đầu; d) 100% mức hưởng khi khám bệnh, chữa bệnh nội trú tại cơ sở khám bệnh, chữa bệnh cấp cơ bản; đ) 100% mức hưởng khi khám bệnh, chữa bệnh tại cơ sở khám bệnh, chữa bệnh cấp cơ bản, cấp chuyên sâu mà trước ngày 01 tháng 01 năm 2025 đã được cơ quan có thẩm quyền xác định là tuyến huyện;"
+      }
+    ]
+  },
+  {
+    "key": "health_inpatient",
+    "description": "Nội trú cấp chuyên sâu 40% mức hưởng, ngoại lệ áp theo a,b,đ,h, gồm tuyến tỉnh cũ 100%",
+    "value": {
+      "deep": 40,
+      "former_provincial": 100
+    },
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "4.g,h",
+        "quote": "g) 40% mức hưởng khi khám bệnh, chữa bệnh nội trú tại cơ sở khám bệnh, chữa bệnh cấp chuyên sâu, trừ trường hợp quy định tại các điểm a, b, đ và h khoản này; h) 50% mức hưởng khi khám bệnh, chữa bệnh ngoại trú theo lộ trình do Chính phủ quy định và 100% mức hưởng khi khám bệnh, chữa bệnh nội trú trong trường hợp khám bệnh, chữa bệnh tại cơ sở khám bệnh, chữa bệnh cấp chuyên sâu mà trước ngày 01 tháng 01 năm 2025 đã được cơ quan có thẩm quyền xác định là tuyến tỉnh."
+      }
+    ]
+  },
+  {
+    "key": "health_outpatient_low",
+    "description": "Ngoại trú cơ bản <50 điểm hoặc tạm xếp: 100% mức hưởng với ngoại lệ tuyến cũ ghi trong khoản",
+    "value": {
+      "below": 50,
+      "rate": 100
+    },
+    "unit": "điểm, %",
+    "start": "2025-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "19",
+        "clause": "1",
+        "quote": "1. Từ ngày 01 tháng 01 năm 2025, khi khám bệnh, chữa bệnh ngoại trú tại cơ sở khám bệnh, chữa bệnh cấp cơ bản đạt số điểm dưới 50 điểm hoặc được tạm xếp cấp cơ bản, người tham gia bảo hiểm y tế được quỹ bảo hiểm y tế thanh toán 100% mức hưởng, trừ cơ sở khám bệnh, chữa bệnh cấp cơ bản mà trước ngày 01 tháng 01 năm 2025 đã được cơ quan có thẩm quyền xác định là tuyến tỉnh hoặc tuyến trung ương."
+      }
+    ]
+  },
+  {
+    "key": "health_outpatient_mid",
+    "description": "Ngoại trú cơ bản 50–<70 điểm: 50% mức hưởng",
+    "value": {
+      "lower": 50,
+      "upper_exclusive": 70,
+      "rate": 50
+    },
+    "unit": "điểm, %",
+    "start": "2026-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "19",
+        "clause": "2",
+        "quote": "2. Từ ngày 01 tháng 7 năm 2026, khi khám bệnh, chữa bệnh ngoại trú tại cơ sở khám bệnh, chữa bệnh cấp cơ bản đạt số điểm từ 50 điểm đến dưới 70 điểm, người tham gia bảo hiểm y tế được quỹ bảo hiểm y tế thanh toán 50% mức hưởng."
+      }
+    ]
+  },
+  {
+    "key": "health_outpatient_old",
+    "description": "50% mức hưởng ngoại trú cho đúng cơ sở/cấp và tuyến cũ quy định",
+    "value": 50,
+    "unit": "%",
+    "start": "2026-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "19",
+        "clause": "3, 4",
+        "quote": "3. Từ ngày 01 tháng 7 năm 2026, khi khám bệnh, chữa bệnh ngoại trú tại cơ sở khám bệnh, chữa bệnh cấp cơ bản mà trước ngày 01 tháng 01 năm 2025 đã được cơ quan có thẩm quyền xác định là tuyến tỉnh hoặc tuyến trung ương hoặc tương đương tuyến tỉnh hoặc tuyến trung ương, người tham gia bảo hiểm y tế được quỹ bảo hiểm y tế thanh toán 50% mức hưởng. 4. Từ ngày 01 tháng 7 năm 2026, khi khám bệnh, chữa bệnh ngoại trú tại cơ sở khám bệnh, chữa bệnh cấp chuyên sâu mà trước ngày 01 tháng 01 năm 2025 đã được cơ quan có thẩm quyền xác định là tuyến tỉnh theo quy định tại điểm h khoản 4 Điều 22 của Luật Bảo hiểm y tế, người tham gia bảo hiểm y tế được quỹ bảo hiểm y tế thanh toán 50% mức hưởng."
+      }
+    ]
+  },
+  {
+    "key": "sick_days_normal",
+    "description": "Mốc đóng bắt buộc <15/15–<30/≥30 năm: 30/40/60 ngày làm việc",
+    "value": {
+      "thresholds": [
+        15,
+        30
+      ],
+      "days": [
+        30,
+        40,
+        60
+      ]
+    },
+    "unit": "năm, ngày làm việc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "43",
+        "clause": "1.a",
+        "quote": "a) Làm việc trong điều kiện bình thường thì được hưởng 30 ngày nếu đã đóng bảo hiểm xã hội bắt buộc dưới 15 năm; 40 ngày nếu đã đóng từ đủ 15 năm đến dưới 30 năm; 60 ngày nếu đã đóng từ đủ 30 năm trở lên;"
+      }
+    ]
+  },
+  {
+    "key": "sick_days_hazard",
+    "description": "Cùng mốc, nghề/vùng đủ điều kiện: 40/50/70 ngày làm việc",
+    "value": {
+      "thresholds": [
+        15,
+        30
+      ],
+      "days": [
+        40,
+        50,
+        70
+      ]
+    },
+    "unit": "năm, ngày làm việc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "43",
+        "clause": "1.b",
+        "quote": "b) Làm nghề, công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm thuộc danh mục nghề, công việc nặng nhọc, độc hại, nguy hiểm hoặc đặc biệt nặng nhọc, độc hại, nguy hiểm do Bộ trưởng Bộ Lao động - Thương binh và Xã hội ban hành hoặc làm việc ở vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn thì được hưởng 40 ngày nếu đã đóng bảo hiểm xã hội bắt buộc dưới 15 năm; 50 ngày nếu đã đóng từ đủ 15 năm đến dưới 30 năm; 70 ngày nếu đã đóng từ đủ 30 năm trở lên."
+      }
+    ]
+  },
+  {
+    "key": "sick_child",
+    "description": "Mỗi con, mỗi cha/mẹ đủ điều kiện mỗi năm: <3 tuổi 20 ngày, 3–<7 tuổi 15 ngày làm việc",
+    "value": {
+      "ages": [
+        3,
+        7
+      ],
+      "days": [
+        20,
+        15
+      ]
+    },
+    "unit": "năm, ngày làm việc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "44",
+        "clause": "1–3",
+        "quote": "1. Thời gian hưởng chế độ khi chăm sóc con ốm đau trong một năm (từ ngày 01 tháng 01 đến ngày 31 tháng 12) cho mỗi con tối đa là 20 ngày nếu con dưới 03 tuổi; tối đa là 15 ngày nếu con từ đủ 03 tuổi đến dưới 07 tuổi. 2. Trường hợp cả cha và mẹ cùng tham gia bảo hiểm xã hội bắt buộc thì thời gian hưởng chế độ khi chăm sóc con ốm đau của mỗi người theo quy định tại khoản 1 Điều này. 3. Thời gian nghỉ việc hưởng chế độ khi chăm sóc con ốm đau quy định tại Điều này tính theo ngày làm việc không kể ngày nghỉ lễ, tết, ngày nghỉ hằng tuần."
+      }
+    ]
+  },
+  {
+    "key": "sick_ordinary",
+    "description": "75% lương làm căn cứ ở nhánh thường và chăm con",
+    "value": 75,
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "45",
+        "clause": "2",
+        "quote": "2. Mức hưởng trợ cấp ốm đau của người lao động quy định tại khoản 1 Điều 43 và Điều 44 của Luật này bằng 75% tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại khoản 1 Điều này."
+      }
+    ]
+  },
+  {
+    "key": "sick_long",
+    "description": "Dài ngày sau khi hết hạn thường: ≥30 năm BB 65%, 15–<30 năm 55%, <15 năm 50%",
+    "value": {
+      "thresholds": [
+        15,
+        30
+      ],
+      "rates": [
+        50,
+        55,
+        65
+      ]
+    },
+    "unit": "năm, %",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "45",
+        "clause": "3.a–c",
+        "quote": "a) Bằng 65% tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại khoản 1 Điều này nếu đã đóng bảo hiểm xã hội bắt buộc từ đủ 30 năm trở lên; b) Bằng 55% tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại khoản 1 Điều này nếu đã đóng bảo hiểm xã hội bắt buộc từ đủ 15 năm đến dưới 30 năm; c) Bằng 50% tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại khoản 1 Điều này nếu đã đóng bảo hiểm xã hội bắt buộc dưới 15 năm."
+      }
+    ]
+  },
+  {
+    "key": "sick_officer",
+    "description": "Đối tượng khoản 3 Điều 43: 100%",
+    "value": 100,
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "45",
+        "clause": "4",
+        "quote": "4. Mức hưởng trợ cấp ốm đau của người lao động quy định tại khoản 3 Điều 43 của Luật này bằng 100% tiền lương làm căn cứ đóng bảo hiểm xã hội quy định tại khoản 1 Điều này."
+      }
+    ]
+  },
+  {
+    "key": "sick_day_value",
+    "description": "1 ngày = mức tháng/24. Dưới nửa ngày tính 0,5, từ nửa ngày đến dưới 1 ngày tính 1",
+    "value": {
+      "divisor": 24,
+      "half_day": 0.5
+    },
+    "unit": "ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "45",
+        "clause": "5",
+        "quote": "5. Mức hưởng trợ cấp ốm đau một ngày được tính bằng mức hưởng trợ cấp ốm đau theo tháng chia cho 24 ngày. Mức hưởng trợ cấp ốm đau nửa ngày được tính bằng một nửa mức hưởng trợ cấp ốm đau một ngày. Khi tính mức hưởng trợ cấp ốm đau đối với người lao động nghỉ việc hưởng chế độ ốm đau không trọn ngày thì trường hợp nghỉ việc dưới nửa ngày được tính là nửa ngày; từ nửa ngày đến dưới một ngày được tính là một ngày."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "4",
+        "clause": "5",
+        "quote": "5. Trường hợp người lao động có thời gian nghỉ việc hưởng chế độ ốm đau từ cuối năm trước chuyển tiếp sang đầu năm sau thì thời gian nghỉ việc hưởng chế độ ốm đau của năm nào tính vào thời gian hưởng chế độ ốm đau của năm đó."
+      }
+    ]
+  },
+  {
+    "key": "mat_ordinary",
+    "description": "Bắt buộc: đủ 6 trong 12 tháng trước sinh",
+    "value": {
+      "required": 6,
+      "window": 12
+    },
+    "unit": "tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "50",
+        "clause": "2",
+        "quote": "2. Đối tượng quy định tại các điểm b, c, d và đ khoản 1 Điều này phải đóng bảo hiểm xã hội bắt buộc từ đủ 06 tháng trở lên trong thời gian 12 tháng liền kề trước khi sinh con hoặc nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi dưới 06 tháng tuổi."
+      }
+    ]
+  },
+  {
+    "key": "mat_prescribed",
+    "description": "Dưỡng thai theo chỉ định: tổng BB ≥12 tháng và ≥3 trong 12 tháng trước sinh",
+    "value": {
+      "total": 12,
+      "required": 3,
+      "window": 12
+    },
+    "unit": "tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "50",
+        "clause": "3",
+        "quote": "3. Đối tượng quy định tại điểm b và điểm c khoản 1 Điều này đã đóng bảo hiểm xã hội bắt buộc từ đủ 12 tháng trở lên mà khi mang thai phải nghỉ việc để dưỡng thai theo chỉ định của người hành nghề khám bệnh, chữa bệnh thuộc cơ sở khám bệnh, chữa bệnh thì phải đóng bảo hiểm xã hội bắt buộc từ đủ 03 tháng trở lên trong thời gian 12 tháng liền kề trước khi sinh con."
+      }
+    ]
+  },
+  {
+    "key": "mat_fertility",
+    "description": "Nghỉ điều trị vô sinh: ≥6 tháng BB trong 24 tháng trước sinh",
+    "value": {
+      "required": 6,
+      "window": 24
+    },
+    "unit": "tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "50",
+        "clause": "5",
+        "quote": "5. Đối tượng quy định tại điểm b khoản 1 Điều này đã đóng bảo hiểm xã hội bắt buộc từ đủ 06 tháng trở lên trong thời gian 24 tháng liền kề trước khi sinh con đối với trường hợp phải nghỉ việc để điều trị vô sinh."
+      }
+    ]
+  },
+  {
+    "key": "mat_prenatal",
+    "description": "Khám thai tối đa 5 lần, mỗi lần không quá 2 ngày làm việc",
+    "value": {
+      "visits": 5,
+      "days": 2
+    },
+    "unit": "lần, ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "51",
+        "clause": "1, 2",
+        "quote": "1. Lao động nữ mang thai được nghỉ việc hưởng chế độ thai sản để đi khám thai tối đa 05 lần, mỗi lần không quá 02 ngày. 2. Thời gian nghỉ việc hưởng chế độ thai sản khi khám thai được tính theo ngày làm việc không kể ngày nghỉ lễ, tết, ngày nghỉ hằng tuần."
+      }
+    ]
+  },
+  {
+    "key": "mat_loss_days",
+    "description": "Tuổi thai <5, 5–<13, 13–<22, ≥22 tuần: tối đa 10/20/40/50 ngày",
+    "value": {
+      "weeks": [
+        5,
+        13,
+        22
+      ],
+      "days": [
+        10,
+        20,
+        40,
+        50
+      ]
+    },
+    "unit": "tuần, ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "52",
+        "clause": "1",
+        "quote": "1. Thời gian nghỉ việc hưởng chế độ thai sản khi sảy thai, phá thai, thai chết trong tử cung, thai chết trong khi chuyển dạ, thai ngoài tử cung do người hành nghề khám bệnh, chữa bệnh thuộc cơ sở khám bệnh, chữa bệnh chỉ định nhưng tối đa theo quy định sau đây:"
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "52",
+        "clause": "1.a–d",
+        "quote": "a) 10 ngày nếu thai dưới 05 tuần tuổi; b) 20 ngày nếu thai từ đủ 05 tuần tuổi đến dưới 13 tuần tuổi; c) 40 ngày nếu thai từ đủ 13 tuần tuổi đến dưới 22 tuần tuổi; d) 50 ngày nếu thai từ đủ 22 tuần tuổi trở lên."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "52",
+        "clause": "3",
+        "quote": "3. Thời gian nghỉ việc hưởng chế độ thai sản quy định tại khoản 1 Điều này tính cả ngày nghỉ lễ, tết, ngày nghỉ hằng tuần."
+      }
+    ]
+  },
+  {
+    "key": "mat_loss_birth",
+    "description": "≥22 tuần và đủ Điều 50, chỉ các biến cố liệt kê được nghỉ như sinh con",
+    "value": 22,
+    "unit": "tuần",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "52",
+        "clause": "2",
+        "quote": "2. Trường hợp lao động nữ mang thai từ đủ 22 tuần tuổi trở lên đủ điều kiện quy định tại khoản 2 hoặc khoản 3 hoặc khoản 5 Điều 50 của Luật này mà bị sảy thai, phá thai, thai chết trong tử cung, thai chết trong khi chuyển dạ thì lao động nữ và người chồng được nghỉ việc hưởng chế độ thai sản như trường hợp lao động nữ sinh con."
+      }
+    ]
+  },
+  {
+    "key": "mat_mother_old",
+    "description": "6 tháng, từ con thứ 2 trong cùng lần sinh thêm 1 tháng/con. Nghỉ trước sinh ≤2 tháng",
+    "value": {
+      "normal": 6,
+      "extra": 1,
+      "prenatal_max": 2
+    },
+    "unit": "tháng",
+    "start": "2021-01-01",
+    "end": "2026-06-30",
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Bộ-luật-45-2019-QH14.docx",
+        "article": "139",
+        "clause": "1",
+        "quote": "1. Lao động nữ được nghỉ thai sản trước và sau khi sinh con là 06 tháng; thời gian nghỉ trước khi sinh không quá 02 tháng. Trường hợp lao động nữ sinh đôi trở lên thì tính từ con thứ 02 trở đi, cứ mỗi con, người mẹ được nghỉ thêm 01 tháng."
+      }
+    ],
+    "family": "mat_mother"
+  },
+  {
+    "key": "mat_mother_new",
+    "description": "6 tháng, sinh con thứ hai 7 tháng. Đa thai thêm 1 tháng/con từ con thứ hai. Trước sinh ≤2 tháng",
+    "value": {
+      "normal": 6,
+      "second_child": 7,
+      "extra": 1,
+      "prenatal_max": 2
+    },
+    "unit": "tháng",
+    "start": "2026-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-113-2025-QH15.docx",
+        "article": "29",
+        "clause": "1",
+        "quote": "“1. Lao động nữ được nghỉ thai sản trước và sau khi sinh con là 06 tháng; trường hợp sinh con thứ hai, lao động nữ được nghỉ thai sản trước và sau khi sinh con là 07 tháng; thời gian nghỉ trước khi sinh không quá 02 tháng. Trường hợp lao động nữ sinh đôi trở lên thì tính từ con thứ hai trở đi, cứ mỗi con, người mẹ được nghỉ thêm 01 tháng.”."
+      }
+    ],
+    "family": "mat_mother"
+  },
+  {
+    "key": "mat_father_base",
+    "description": "5 ngày làm việc thông thường, 7 ngày khi phẫu thuật hoặc sinh dưới 32 tuần",
+    "value": {
+      "normal": 5,
+      "surgery_or_preterm": 7,
+      "weeks": 32
+    },
+    "unit": "ngày làm việc, tuần",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "53",
+        "clause": "2.a,b",
+        "quote": "a) 05 ngày làm việc; b) 07 ngày làm việc khi vợ sinh con phải phẫu thuật hoặc sinh con dưới 32 tuần tuổi;"
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "53",
+        "clause": "2",
+        "quote": "2. Lao động nam đang tham gia bảo hiểm xã hội bắt buộc khi vợ sinh con được nghỉ việc hưởng chế độ thai sản với thời gian như sau:"
+      }
+    ]
+  },
+  {
+    "key": "mat_father_multi_old",
+    "description": "Sinh đôi 10 ngày làm việc, mỗi con từ con thứ ba +3 ngày",
+    "value": {
+      "twins": 10,
+      "extra": 3
+    },
+    "unit": "ngày làm việc",
+    "start": "2025-07-01",
+    "end": "2026-06-30",
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "53",
+        "clause": "2.c",
+        "quote": "c) Trường hợp vợ sinh đôi thì được nghỉ 10 ngày làm việc. Trường hợp sinh ba trở lên thì được nghỉ thêm 03 ngày làm việc cho mỗi con tính từ con thứ ba trở đi;"
+      }
+    ],
+    "family": "mat_father_multi"
+  },
+  {
+    "key": "mat_father_multi_new",
+    "description": "Sinh đôi hoặc sinh con thứ hai: 10 ngày làm việc. Từ con thứ ba trong lần sinh nhiều con: +3 ngày",
+    "value": {
+      "twins": 10,
+      "second_child": 10,
+      "extra": 3
+    },
+    "unit": "ngày làm việc",
+    "start": "2026-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-113-2025-QH15.docx",
+        "article": "29",
+        "clause": "2",
+        "quote": "“c) Trường hợp vợ sinh đôi hoặc vợ sinh con thứ hai thì được nghỉ 10 ngày làm việc. Trường hợp sinh ba trở lên thì được nghỉ thêm 03 ngày làm việc cho mỗi con tính từ con thứ ba trở đi;”."
+      }
+    ],
+    "family": "mat_father_multi"
+  },
+  {
+    "key": "mat_father_surgery",
+    "description": "Đôi phải phẫu thuật 14 ngày làm việc, mỗi con từ con thứ ba thêm 3 ngày",
+    "value": {
+      "twins": 14,
+      "extra": 3
+    },
+    "unit": "ngày làm việc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "53",
+        "clause": "2.d",
+        "quote": "d) Trường hợp vợ sinh đôi phải phẫu thuật thì được nghỉ 14 ngày làm việc. Trường hợp sinh ba trở lên phải phẫu thuật thì được nghỉ thêm 03 ngày làm việc cho mỗi con tính từ con thứ ba trở đi."
+      }
+    ]
+  },
+  {
+    "key": "mat_father_window",
+    "description": "Ngày bắt đầu từng đợt nghỉ trong 60 ngày từ ngày vợ sinh",
+    "value": 60,
+    "unit": "ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "53",
+        "clause": "3",
+        "quote": "3. Ngày bắt đầu nghỉ việc hưởng chế độ thai sản quy định tại khoản 2 Điều này phải trong khoảng thời gian 60 ngày kể từ ngày vợ sinh con, trường hợp người lao động nghỉ nhiều lần thì ngày bắt đầu nghỉ việc của lần cuối cùng phải trong khoảng thời gian 60 ngày đầu kể từ ngày vợ sinh con và tổng thời gian nghỉ việc hưởng chế độ thai sản không quá thời gian quy định tại khoản 2 Điều này."
+      }
+    ]
+  },
+  {
+    "key": "mat_birth_grant",
+    "description": "2 lần tham chiếu tại tháng sinh cho mỗi con đủ điều kiện",
+    "value": 2,
+    "unit": "lần",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "58",
+        "clause": "4",
+        "quote": "4. Mức trợ cấp một lần cho mỗi con quy định tại các khoản 1, 2 và 3 Điều này bằng 02 lần mức tham chiếu tại tháng lao động nữ sinh con, nhận con do nhờ mang thai hộ, nhận nuôi con nuôi."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "58",
+        "clause": "1",
+        "quote": "1. Lao động nữ sinh con có đủ điều kiện quy định tại khoản 2 hoặc khoản 3 hoặc khoản 5 Điều 50 của Luật này thì được trợ cấp một lần khi sinh con. Lao động nữ sinh con nhưng không đủ điều kiện quy định tại khoản 2 hoặc khoản 3 hoặc khoản 5 Điều 50 của Luật này mà người chồng có đủ điều kiện quy định tại khoản 2 Điều 50 của Luật này thì người chồng được trợ cấp một lần."
+      }
+    ]
+  },
+  {
+    "key": "mat_salary",
+    "description": "100% bình quân 6 tháng đóng BB gần nhất trước nghỉ, nhóm được liệt kê chưa đủ 6 tháng dùng các tháng thực đóng",
+    "value": {
+      "rate": 100,
+      "months": 6
+    },
+    "unit": "%, tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "59",
+        "clause": "1",
+        "quote": "1. Trợ cấp thai sản một tháng của người lao động quy định tại các điều 51, 52, 53, 54, 55, 56 và 57 của Luật này bằng 100% mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc của 06 tháng gần nhất trước khi nghỉ việc hưởng chế độ thai sản. Đối với người lao động đóng bảo hiểm xã hội bắt buộc chưa đủ 06 tháng thì trợ cấp thai sản của người lao động quy định tại Điều 51, Điều 52, các khoản 2, 5, 6 và 7 Điều 53, các khoản 1, 2 và 4 Điều 54, khoản 2 Điều 55 và Điều 57 của Luật này là mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc của các tháng đã đóng."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "50",
+        "clause": "1",
+        "quote": "1. Đối tượng quy định tại các điểm a, b, c, d, i, k, l, m và n khoản 1 và khoản 2 Điều 2 của Luật này được hưởng chế độ thai sản khi thuộc một trong các trường hợp sau đây: a) Lao động nữ mang thai; b) Lao động nữ sinh con; c) Lao động nữ mang thai hộ; d) Lao động nữ nhờ mang thai hộ; đ) Người lao động nhận nuôi con nuôi dưới 06 tháng tuổi; e) Người lao động sử dụng các biện pháp tránh thai mà các biện pháp đó phải được thực hiện tại cơ sở khám bệnh, chữa bệnh; g) Lao động nam đang tham gia bảo hiểm xã hội bắt buộc có vợ sinh con, vợ mang thai hộ sinh con."
+      }
+    ]
+  },
+  {
+    "key": "mat_day_divisor",
+    "description": "Khám thai/cha nghỉ khi vợ sinh: chia 24. Ngày lẻ sinh con, Điều 52/57: chia 30",
+    "value": {
+      "visit_or_father": 24,
+      "other": 30
+    },
+    "unit": "ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "59",
+        "clause": "2, 3",
+        "quote": "2. Trợ cấp thai sản một ngày đối với trường hợp quy định tại Điều 51 và khoản 2 Điều 53 của Luật này được tính bằng trợ cấp thai sản một tháng chia cho 24 ngày. 3. Trợ cấp thai sản khi sinh con, nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi dưới 06 tháng tuổi được tính theo mức trợ cấp thai sản quy định tại khoản 1 Điều này, trường hợp có ngày lẻ hoặc trường hợp quy định tại Điều 52 và Điều 57 của Luật này thì mức trợ cấp mỗi ngày được tính bằng mức trợ cấp thai sản một tháng chia cho 30 ngày."
+      }
+    ]
+  },
+  {
+    "key": "mat_voluntary_elig",
+    "description": "Tự nguyện hoặc hỗn hợp: từ 6 tháng trong 12 tháng",
+    "value": {
+      "required": 6,
+      "window": 12
+    },
+    "unit": "tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "94",
+        "clause": "1",
+        "quote": "1. Đối tượng có thời gian đóng bảo hiểm xã hội tự nguyện hoặc vừa có thời gian đóng bảo hiểm xã hội bắt buộc vừa có thời gian đóng bảo hiểm xã hội tự nguyện từ đủ 06 tháng trở lên trong thời gian 12 tháng trước khi sinh con được hưởng trợ cấp thai sản khi thuộc một trong các trường hợp sau đây:"
+      }
+    ]
+  },
+  {
+    "key": "mat_voluntary_choice",
+    "description": "Cùng đủ tự nguyện: chỉ một cha/mẹ. Một người đủ hai chế độ: hưởng BB. Khác cha/mẹ khác chế độ: xét riêng",
+    "value": "Cùng đủ tự nguyện: chỉ một cha/mẹ. Một người đủ hai chế độ: hưởng BB. Khác cha/mẹ khác chế độ: xét riêng",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "94",
+        "clause": "3–6",
+        "quote": "3. Trường hợp cả cha và mẹ cùng tham gia bảo hiểm xã hội đủ điều kiện hưởng trợ cấp thai sản quy định tại khoản 1 Điều này thì chỉ cha hoặc mẹ được hưởng trợ cấp thai sản. 4. Trường hợp người quy định tại khoản 1 Điều này vừa có đủ điều kiện hưởng trợ cấp thai sản trong bảo hiểm xã hội tự nguyện và vừa có đủ điều kiện hưởng chế độ thai sản trong bảo hiểm xã hội bắt buộc thì chỉ được hưởng chế độ thai sản trong bảo hiểm xã hội bắt buộc. 5. Trường hợp mẹ đủ điều kiện hưởng chế độ thai sản trong bảo hiểm xã hội bắt buộc, cha đủ điều kiện hưởng trợ cấp thai sản trong bảo hiểm xã hội tự nguyện thì mẹ được hưởng chế độ thai sản trong bảo hiểm xã hội bắt buộc và cha được hưởng trợ cấp thai sản trong bảo hiểm xã hội tự nguyện. 6. Trường hợp cha đủ điều kiện hưởng chế độ thai sản trong bảo hiểm xã hội bắt buộc, mẹ đủ điều kiện hưởng trợ cấp thai sản trong bảo hiểm xã hội tự nguyện thì cha được hưởng chế độ thai sản trong bảo hiểm xã hội bắt buộc và mẹ được hưởng trợ cấp thai sản trong bảo hiểm xã hội tự nguyện."
+      }
+    ]
+  },
+  {
+    "key": "mat_voluntary_grant",
+    "description": "2.000.000 đồng mỗi con sinh ra và mỗi thai chết thuộc diện từ 22 tuần",
+    "value": {
+      "amount": 2000000,
+      "weeks": 22
+    },
+    "unit": "đồng, tuần",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "95",
+        "clause": "1",
+        "quote": "1. Mức trợ cấp thai sản là 2.000.000 đồng cho mỗi con được sinh ra và mỗi thai từ 22 tuần tuổi trở lên chết trong tử cung, thai chết trong khi chuyển dạ."
+      }
+    ]
+  },
+  {
+    "key": "recovery_sick_window",
+    "description": "Đã nghỉ ốm ≥30 ngày/năm, trong 30 ngày sau đợt ốm, tối đa 10 ngày dưỡng sức/năm, nghỉ liên tục",
+    "value": {
+      "sick": 30,
+      "window": 30,
+      "cap": 10
+    },
+    "unit": "ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "46",
+        "clause": "1",
+        "quote": "1. Người lao động đã nghỉ việc hưởng chế độ ốm đau từ đủ 30 ngày trở lên trong một năm, trong khoảng thời gian 30 ngày kể từ ngày hết thời gian nghỉ việc hưởng chế độ ốm đau mà sức khỏe chưa phục hồi thì được nghỉ dưỡng sức, phục hồi sức khỏe tối đa 10 ngày trong một năm (từ ngày 01 tháng 01 đến ngày 31 tháng 12). Thời gian nghỉ dưỡng sức, phục hồi sức khỏe liên tục bao gồm cả ngày nghỉ lễ, tết, ngày nghỉ hằng tuần. Người lao động đủ điều kiện nghỉ dưỡng sức, phục hồi sức khỏe trong năm nào thì thời gian nghỉ việc hưởng dưỡng sức, phục hồi sức khỏe được tính cho năm đó. Trường hợp có thời gian nghỉ dưỡng sức, phục hồi sức khỏe từ cuối năm trước chuyển tiếp sang đầu năm sau thì thời gian nghỉ đó được tính cho năm trước."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "7",
+        "clause": "3",
+        "quote": "3. Trường hợp người lao động đang nghỉ hằng năm, nghỉ việc riêng, nghỉ không hưởng lương theo quy định của pháp luật lao động, nghỉ hưởng nguyên lương theo pháp luật chuyên ngành khác hoặc người lao động không nghỉ việc thì không được hưởng dưỡng sức, phục hồi sức khỏe sau khi ốm đau."
+      }
+    ]
+  },
+  {
+    "key": "recovery_sick_days",
+    "description": "Dài ngày/phẫu thuật/khác: tối đa 10/7/5 ngày",
+    "value": {
+      "long_illness": 10,
+      "surgery": 7,
+      "other": 5
+    },
+    "unit": "ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "46",
+        "clause": "2.a–c",
+        "quote": "a) 10 ngày đối với người lao động sức khỏe chưa phục hồi sau thời gian ốm đau do mắc bệnh cần chữa trị dài ngày; b) 07 ngày đối với người lao động sức khỏe chưa phục hồi sau thời gian ốm đau do phải phẫu thuật; c) 05 ngày đối với trường hợp khác."
+      }
+    ]
+  },
+  {
+    "key": "recovery_sick_pay",
+    "description": "Mỗi ngày dưỡng sức sau ốm bằng 30% tham chiếu",
+    "value": 30,
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "46",
+        "clause": "3",
+        "quote": "3. Mức hưởng cho một ngày nghỉ dưỡng sức, phục hồi sức khỏe sau khi ốm đau bằng 30% mức tham chiếu."
+      }
+    ]
+  },
+  {
+    "key": "recovery_mat_window",
+    "description": "Trong 30 ngày từ khi hết các chế độ thai sản được liệt kê, ngày nghỉ liên tục",
+    "value": 30,
+    "unit": "ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "60",
+        "clause": "1",
+        "quote": "1. Trong thời gian 30 ngày kể từ ngày hết thời gian nghỉ việc hưởng chế độ thai sản quy định tại Điều 52, khoản 1 hoặc khoản 4 Điều 53, điểm a khoản 3 Điều 54 của Luật này, lao động nữ chưa phục hồi sức khỏe thì được nghỉ dưỡng sức, phục hồi sức khoẻ. Thời gian nghỉ dưỡng sức, phục hồi sức khỏe liên tục bao gồm cả ngày nghỉ lễ, tết, ngày nghỉ hằng tuần. Trường hợp có thời gian nghỉ dưỡng sức, phục hồi sức khỏe từ cuối năm trước chuyển tiếp sang đầu năm sau thì thời gian nghỉ đó được tính cho năm trước."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "60",
+        "clause": "4",
+        "quote": "4. Không áp dụng quy định tại các khoản 1, 2 và 3 Điều này trong trường hợp lao động nữ trở lại làm việc trước khi hết thời gian nghỉ việc hưởng chế độ thai sản khi sinh con quy định tại khoản 1 Điều 53 của Luật này."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "11",
+        "clause": "1, 2",
+        "quote": "1. Thời gian tối đa nghỉ việc hưởng dưỡng sức, phục hồi sức khỏe sau thai sản theo quy định tại khoản 2 Điều 60 của Luật Bảo hiểm xã hội được tính cho từng lần nghỉ việc hưởng chế độ thai sản. 2. Trường hợp người lao động đang nghỉ hằng năm, nghỉ việc riêng, nghỉ không hưởng lương theo quy định của pháp luật lao động, nghỉ hưởng nguyên lương theo pháp luật chuyên ngành khác hoặc người lao động không nghỉ việc thì không được hưởng dưỡng sức, phục hồi sức khỏe sau thai sản."
+      }
+    ]
+  },
+  {
+    "key": "recovery_mat_days",
+    "description": "Đa thai/phẫu thuật/trường hợp khác: tối đa 10/7/5 ngày",
+    "value": {
+      "multiple": 10,
+      "surgery": 7,
+      "other": 5
+    },
+    "unit": "ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "60",
+        "clause": "2.a–c",
+        "quote": "a) 10 ngày đối với lao động nữ sinh một lần từ hai con trở lên; b) 07 ngày đối với lao động nữ sinh con phải phẫu thuật; c) 05 ngày đối với trường hợp khác."
+      }
+    ]
+  },
+  {
+    "key": "recovery_mat_pay",
+    "description": "Mỗi ngày dưỡng sức sau thai sản bằng 30% tham chiếu",
+    "value": 30,
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "60",
+        "clause": "3",
+        "quote": "3. Mức hưởng cho một ngày nghỉ dưỡng sức, phục hồi sức khỏe sau thai sản bằng 30% mức tham chiếu."
+      }
+    ]
+  },
+  {
+    "key": "funeral_gate",
+    "description": "Đủ 12 tháng BB hoặc thuộc các diện độc lập được liệt kê",
+    "value": 12,
+    "unit": "tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "85",
+        "clause": "1",
+        "quote": "1. Người sau đây khi chết thì tổ chức, cá nhân lo mai táng được nhận một lần trợ cấp mai táng:"
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "85",
+        "clause": "1.a–c",
+        "quote": "a) Đối tượng quy định tại khoản 1 và khoản 2 Điều 2 của Luật này có thời gian đóng bảo hiểm xã hội bắt buộc từ đủ 12 tháng trở lên; b) Chết do tai nạn lao động, bệnh nghề nghiệp theo quy định của pháp luật về an toàn, vệ sinh lao động; c) Người đang hưởng hoặc đang tạm dừng hưởng lương hưu; người đang hưởng hoặc đang tạm dừng hưởng trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng đã nghỉ việc."
+      }
+    ]
+  },
+  {
+    "key": "funeral_amount",
+    "description": "10 lần tham chiếu tháng chết",
+    "value": 10,
+    "unit": "lần",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "85",
+        "clause": "2",
+        "quote": "2. Mức trợ cấp mai táng bằng 10 lần mức tham chiếu tại tháng mà người quy định tại khoản 1 Điều này chết."
+      }
+    ]
+  },
+  {
+    "key": "survivor_gate",
+    "description": "≥15 năm BB hoặc các diện khác, gồm đang hưởng chế độ TNLĐ-BNN đúng diện suy giảm ≥61%",
+    "value": {
+      "years": 15,
+      "impairment": 61
+    },
+    "unit": "năm, %",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "86",
+        "clause": "1",
+        "quote": "1. Đối tượng quy định tại khoản 1 Điều 2 của Luật này khi chết hoặc bị Tòa án tuyên bố là đã chết thuộc một trong các trường hợp sau đây thì thân nhân quy định tại khoản 2 Điều này được hưởng tiền tuất hằng tháng:"
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "86",
+        "clause": "1.a–d",
+        "quote": "a) Có thời gian đóng bảo hiểm xã hội bắt buộc từ đủ 15 năm trở lên; b) Đang hưởng lương hưu hoặc đang tạm dừng hưởng lương hưu; c) Chết do tai nạn lao động, bệnh nghề nghiệp theo quy định của pháp luật về an toàn, vệ sinh lao động; d) Đang hưởng hoặc đang tạm dừng hưởng trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng với mức suy giảm khả năng lao động từ 61% trở lên."
+      }
+    ]
+  },
+  {
+    "key": "survivor_people",
+    "description": "Con đến đủ 18 tuổi, ngưỡng suy giảm 81% cho các diện theo khoản 2, tuổi vợ/chồng/cha mẹ theo BLLĐ",
+    "value": {
+      "child": 18,
+      "impairment": 81
+    },
+    "unit": "năm, %",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "86",
+        "clause": "2.a–đ",
+        "quote": "a) Các con bao gồm cả con khi người mẹ đang mang thai mà người cha chết, con khi lao động nữ mang thai hộ đang mang thai mà người cha hoặc người mẹ nhờ mang thai hộ chết thì được hưởng đến khi đủ 18 tuổi; b) Con bị suy giảm khả năng lao động từ 81% trở lên; c) Vợ, chồng đủ tuổi theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động. Vợ, chồng chưa đủ tuổi theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động mà bị suy giảm khả năng lao động từ 81% trở lên; d) Cha đẻ, mẹ đẻ; cha đẻ, mẹ đẻ của vợ hoặc của chồng; thành viên khác của gia đình đủ tuổi theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động mà người quy định tại khoản 1 Điều này đang có nghĩa vụ nuôi dưỡng theo quy định của pháp luật về hôn nhân và gia đình; đ) Cha đẻ, mẹ đẻ; cha đẻ, mẹ đẻ của vợ hoặc của chồng; thành viên khác của gia đình chưa đủ tuổi theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động bị suy giảm khả năng lao động từ 81% trở lên mà người tham gia bảo hiểm xã hội đang có nghĩa vụ nuôi dưỡng theo quy định của pháp luật về hôn nhân và gia đình."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "18",
+        "clause": "2.a",
+        "quote": "a) Thời điểm xem xét tuổi đối với thân nhân của người lao động là kết thúc ngày cuối cùng của tháng người lao động chết.;"
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "18",
+        "clause": "2.d",
+        "quote": "d) Việc thực hiện giám định mức suy giảm khả năng lao động của thân nhân người lao động để hưởng trợ cấp tuất hằng tháng phải đảm bảo thời hạn theo quy định tại khoản 4 Điều 86 của Luật Bảo hiểm xã hội, trừ trường hợp thân nhân của người lao động trước đó đã có Biên bản giám định mức suy giảm khả năng lao động của Hội đồng giám định y khoa kết luận bị suy giảm khả năng lao động từ 81% trở lên hoặc thân nhân của người lao động là người khuyết tật đặc biệt nặng mà giấy xác nhận mức độ khuyết tật đặc biệt nặng có thể hiện kết luận của Hội đồng giám định y khoa ghi rõ tỷ lệ phần trăm suy giảm khả năng lao động từ 81% trở lên."
+      }
+    ]
+  },
+  {
+    "key": "survivor_exclusion",
+    "description": "Riêng b,c,d,đ: hưởng lương và đóng BB, hoặc hưởng khoản quy định ≥1 tham chiếu thì loại trừ",
+    "value": 1,
+    "unit": "lần tham chiếu",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "86",
+        "clause": "3",
+        "quote": "3. Không áp dụng trợ cấp tuất hằng tháng đối với thân nhân quy định tại các điểm b, c, d và đ khoản 2 Điều này là người đang hưởng tiền lương và tham gia bảo hiểm xã hội bắt buộc hoặc đang hưởng lương hưu, trợ cấp mất sức lao động hằng tháng, trợ cấp hằng tháng mà mức hưởng bằng hoặc cao hơn mức tham chiếu, không bao gồm khoản trợ cấp theo quy định của pháp luật về ưu đãi người có công với cách mạng."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "18",
+        "clause": "2.c",
+        "quote": "c) Việc xác định tình trạng của thân nhân người lao động để làm căn cứ giải quyết trợ cấp tuất hằng tháng theo quy định tại khoản 3 Điều 86 của Luật Bảo hiểm xã hội được xác định tại tháng người lao động chết. Trường hợp sau đó tình trạng của thân nhân người lao động có sự thay đổi thì không căn cứ vào đó để xem xét lại việc giải quyết chế độ tử tuất;"
+      }
+    ]
+  },
+  {
+    "key": "survivor_rates",
+    "description": "Mỗi thân nhân 50%, thiếu người trực tiếp nuôi dưỡng 70% tham chiếu",
+    "value": {
+      "normal": 50,
+      "without_carer": 70
+    },
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "87",
+        "clause": "1",
+        "quote": "1. Mức trợ cấp tuất hằng tháng đối với mỗi thân nhân bằng 50% mức tham chiếu; trường hợp thân nhân không có người trực tiếp nuôi dưỡng thì mức trợ cấp tuất hằng tháng bằng 70% mức tham chiếu."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "18",
+        "clause": "3",
+        "quote": "3. Thân nhân không có người trực tiếp nuôi dưỡng được hưởng mức trợ cấp tuất hằng tháng bằng 70% mức tham chiếu theo quy định tại khoản 1 Điều 87 của Luật Bảo hiểm xã hội là thân nhân theo quy định tại khoản 2 Điều 86 của Luật Bảo hiểm xã hội thuộc một trong các trường hợp sau đây: a) Tất cả các con đều chưa đủ 18 tuổi hoặc con đủ 18 tuổi trở lên nhưng bị suy giảm khả năng lao động từ 81% trở lên mà cả cha và mẹ đều đã chết; b) Vợ, chồng đủ tuổi theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động hoặc vợ, chồng chưa đủ tuổi theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động nhưng bị suy giảm khả năng lao động từ 81% trở lên mà không có con hoặc có con nhưng đều chưa đủ 18 tuổi hoặc đủ 18 tuổi trở lên nhưng bị suy giảm khả năng lao động từ 81% trở lên; c) Cha đủ tuổi theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động hoặc chưa đủ tuổi theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động nhưng bị suy giảm khả năng lao động từ 81% trở lên mà mẹ đã chết và không có con hoặc có con nhưng đều chưa đủ 18 tuổi hoặc đủ 18 tuổi trở lên nhưng bị suy giảm khả năng lao động từ 81% trở lên; d) Mẹ đủ tuổi theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động hoặc chưa đủ tuổi theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động nhưng bị suy giảm khả năng lao động từ 81% trở lên mà cha đã chết và không có con hoặc có con nhưng đều chưa đủ 18 tuổi hoặc đủ 18 tuổi trở lên nhưng bị suy giảm khả năng lao động từ 81% trở lên."
+      }
+    ]
+  },
+  {
+    "key": "survivor_cap",
+    "description": "Một người mất: tối đa 4 thân nhân. Từ 2 người mất đủ diện: thân nhân hưởng 2 lần mức quy định",
+    "value": {
+      "beneficiaries": 4,
+      "multiple": 2
+    },
+    "unit": "người, lần",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "87",
+        "clause": "2",
+        "quote": "2. Trường hợp một người chết hoặc bị Tòa án tuyên bố là đã chết thuộc đối tượng quy định tại khoản 1 Điều 86 của Luật này thì số thân nhân được hưởng trợ cấp tuất hằng tháng tối đa 04 người; trường hợp có từ 02 người chết hoặc bị Tòa án tuyên bố là đã chết trở lên thì thân nhân được hưởng 02 lần mức trợ cấp quy định tại khoản 1 Điều này."
+      }
+    ]
+  },
+  {
+    "key": "survivor_pension_lump",
+    "description": "Chết trong 2 tháng đầu hưởng hưu: 48 tháng tiền hưu. Từ tháng thứ 3 trừ 0,5 mỗi tháng, sàn 3 tháng",
+    "value": {
+      "window": 2,
+      "base": 48,
+      "decrement": 0.5,
+      "minimum": 3
+    },
+    "unit": "tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "89",
+        "clause": "2.a,b",
+        "quote": "a) Trường hợp chết trong 02 tháng đầu thì mức trợ cấp tuất một lần bằng 48 tháng lương hưu của tháng đang hưởng; b) Trường hợp chết từ tháng thứ ba trở đi thì cứ mỗi tháng mức trợ cấp tuất một lần giảm 0,5 tháng lương hưu so với mức trợ cấp quy định tại điểm a khoản này nhưng không thấp hơn 03 tháng lương hưu của tháng đang hưởng."
+      }
+    ]
+  },
+  {
+    "key": "social_age",
+    "description": "Từ 75 tuổi, hoặc 70–<75 thuộc nghèo/cận nghèo. Xét lương hưu/trợ cấp BHXH dưới mức và văn bản đề nghị",
+    "value": {
+      "normal": 75,
+      "poor": 70
+    },
+    "unit": "tuổi",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "21",
+        "clause": "1",
+        "quote": "1. Công dân Việt Nam được hưởng trợ cấp hưu trí xã hội khi có đủ các điều kiện sau đây:"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-176-2025-NĐ-CP.docx",
+        "article": "2",
+        "clause": "1.a–c, 2",
+        "quote": "a) Từ đủ 75 tuổi trở lên; b) Không hưởng lương hưu hoặc trợ cấp bảo hiểm xã hội hằng tháng; hoặc đang hưởng lương hưu hoặc trợ cấp bảo hiểm xã hội hằng tháng thấp hơn mức trợ cấp hưu trí quy định tại Nghị định này; c) Có văn bản đề nghị hưởng trợ cấp hưu trí xã hội. 2. Công dân Việt Nam từ đủ 70 tuổi đến dưới 75 tuổi thuộc hộ nghèo, hộ cận nghèo theo quy định của Chính phủ và đáp ứng đủ điều kiện quy định tại điểm b và điểm c khoản 1 Điều này."
+      }
+    ]
+  },
+  {
+    "key": "social_grant",
+    "description": "500.000 đồng/tháng. Nếu đồng thời đủ diện trợ cấp xã hội hằng tháng, chọn chế độ cao hơn",
+    "value": 500000,
+    "unit": "đồng/tháng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-176-2025-NĐ-CP.docx",
+        "article": "3",
+        "clause": "1",
+        "quote": "1. Đối tượng quy định tại Điều 2 Nghị định này được hưởng trợ cấp hưu trí xã hội hằng tháng mức 500.000 đồng/tháng. Trường hợp đối tượng quy định tại Điều 2 Nghị định này đồng thời thuộc đối tượng hưởng trợ cấp xã hội hằng tháng thì được hưởng chế độ trợ cấp cao hơn."
+      }
+    ]
+  },
+  {
+    "key": "mixed_contributions",
+    "description": "Cộng tháng BB và TN để tính hưu hỗn hợp",
+    "value": "Cộng tháng BB và TN để tính hưu hỗn hợp",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "11",
+        "clause": "1",
+        "quote": "1. Người vừa có thời gian đóng bảo hiểm xã hội bắt buộc vừa có thời gian đóng bảo hiểm xã hội tự nguyện thì thời gian tính hưởng chế độ hưu trí là tổng thời gian đã đóng bảo hiểm xã hội bắt buộc và bảo hiểm xã hội tự nguyện."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "11",
+        "clause": "4",
+        "quote": "Tổng các mức thu nhập làm căn cứ đóng bảo hiểm xã hội tự nguyện là tổng các mức thu nhập làm căn cứ đóng bảo hiểm xã hội tự nguyện đã được điều chỉnh theo quy định tại Điều 10 của Nghị định này."
+      }
+    ]
+  },
+  {
+    "key": "mixed_floor",
+    "description": "Bình quân hỗn hợp đã điều chỉnh. Sàn 1 tham chiếu khi đủ 20 năm BB thuộc đúng nhóm chuyển tiếp",
+    "value": {
+      "years": 20,
+      "before": "2025-07-01",
+      "minimum": 1
+    },
+    "unit": "năm, lần tham chiếu",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "11",
+        "clause": "3",
+        "quote": "3. Mức lương hưu hằng tháng được tính bằng tỷ lệ hưởng lương hưu hằng tháng nhân với mức bình quân tiền lương và thu nhập tháng đóng bảo hiểm xã hội theo quy định tại khoản 4 Điều này. Trường hợp người vừa có thời gian đóng bảo hiểm xã hội bắt buộc vừa có thời gian đóng bảo hiểm xã hội tự nguyện đã tham gia bảo hiểm xã hội theo đối tượng theo quy định tại các điểm a, b, c, d, đ, g và i khoản 1 Điều 2 của Luật Bảo hiểm xã hội từ trước ngày 01 tháng 7 năm 2025 và có thời gian đóng bảo hiểm xã hội bắt buộc theo các đối tượng này từ đủ 20 năm trở lên khi tính mức lương hưu hằng tháng thấp hơn mức tham chiếu thì được tính bằng mức tham chiếu."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "11",
+        "clause": "3",
+        "quote": "3. Mức lương hưu hằng tháng được tính bằng tỷ lệ hưởng lương hưu hằng tháng nhân với mức bình quân tiền lương và thu nhập tháng đóng bảo hiểm xã hội theo quy định tại khoản 4 Điều này."
+      }
+    ]
+  },
+  {
+    "key": "adjust_existing_pension",
+    "description": "Điều chỉnh một lần +8% trên kỳ 06/2026 cho đối tượng khoản 1 Điều 1",
+    "value": {
+      "increase": 8,
+      "base_month": "2026-06-01",
+      "groups": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "đ",
+        "e",
+        "g",
+        "h",
+        "i"
+      ]
+    },
+    "unit": "%, kỳ",
+    "start": "2026-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "2",
+        "clause": "1",
+        "quote": "1. Từ ngày 01 tháng 7 năm 2026, điều chỉnh tăng thêm 8% trên mức lương hưu, trợ cấp bảo hiểm xã hội và trợ cấp hằng tháng của tháng 6 năm 2026 đối với các đối tượng quy định tại khoản 1 Điều 1 của Nghị định này."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "1",
+        "clause": "1",
+        "quote": "1. Nghị định này điều chỉnh mức lương hưu, trợ cấp bảo hiểm xã hội và trợ cấp hằng tháng đối với các đối tượng hưởng lương hưu, trợ cấp bảo hiểm xã hội và trợ cấp hằng tháng trước ngày 01 tháng 7 năm 2026, bao gồm:"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "1",
+        "clause": "1.a",
+        "quote": "a) Cán bộ, công chức, công nhân, viên chức và người lao động (kể cả người có thời gian tham gia bảo hiểm xã hội tự nguyện, người nghỉ hưu từ quỹ bảo hiểm xã hội nông dân Nghệ An chuyển sang theo Quyết định số 41/2009/QĐ-TTg về việc chuyển bảo hiểm xã hội nông dân Nghệ An sang bảo hiểm xã hội tự nguyện); quân nhân, công an nhân dân và người làm công tác cơ yếu đang hưởng lương hưu hằng tháng."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "1",
+        "clause": "1.b",
+        "quote": "b) Cán bộ xã, phường, thị trấn quy định tại Nghị định số 33/2023/NĐ-CP quy định về cán bộ, công chức cấp xã và người hoạt động không chuyên trách ở cấp xã, ở thôn, tổ dân phố, Nghị định số 34/2019/NĐ-CP sửa đổi, bổ sung một số quy định về cán bộ, công chức cấp xã và người hoạt động không chuyên trách ở cấp xã, ở thôn, tổ dân phố, Nghị định số 92/2009/NĐ-CP về chức danh, số lượng, một số chế độ, chính sách đối với cán bộ, công chức ở xã, phường, thị trấn và những người hoạt động không chuyên trách ở cấp xã, Nghị định số 121/2003/NĐ-CP về chế độ, chính sách đối với cán bộ, công chức ở xã, phường, thị trấn và Nghị định số 09/1998/NĐ-CP sửa đổi, bổ sung Nghị định số 50/CP ngày 26 tháng 7 năm 1995 của Chính phủ về chế độ sinh hoạt phí đối với cán bộ xã, phường, thị trấn đang hưởng lương hưu, trợ cấp hằng tháng."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "1",
+        "clause": "1.c",
+        "quote": "c) Người đang hưởng trợ cấp mất sức lao động hằng tháng theo quy định của pháp luật; người đang hưởng trợ cấp hằng tháng theo Quyết định số 91/2000/QĐ-TTg về việc trợ cấp cho những người đã hết tuổi lao động tại thời điểm ngừng hưởng trợ cấp mất sức lao động hằng tháng, Quyết định số 613/QĐ-TTg ngày 06 tháng 5 năm 2010 về việc trợ cấp hằng tháng cho những người có từ đủ 15 năm đến dưới 20 năm công tác thực tế đã hết thời hạn hưởng trợ cấp mất sức lao động; công nhân cao su đang hưởng trợ cấp hằng tháng theo Quyết định số 206-CP ngày 30 tháng 5 năm 1979 của Hội đồng Chính phủ về chính sách đối với công nhân mới giải phóng làm nghề nặng nhọc, có hại sức khỏe nay già yếu phải thôi việc."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "1",
+        "clause": "1.d",
+        "quote": "d) Cán bộ xã, phường, thị trấn đang hưởng trợ cấp hằng tháng theo Quyết định số 130-CP ngày 20 tháng 6 năm 1975 của Hội đồng Chính phủ bổ sung chính sách, chế độ đãi ngộ đối với cán bộ xã và Quyết định số 111-HĐBT ngày 13 tháng 10 năm 1981 của Hội đồng Bộ trưởng về việc sửa đổi, bổ sung một số chính sách, chế độ đối với cán bộ xã, phường."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "1",
+        "clause": "1.đ",
+        "quote": "đ) Quân nhân đang hưởng chế độ trợ cấp hằng tháng theo Quyết định số 142/2008/QĐ-TTg về thực hiện chế độ đối với quân nhân tham gia kháng chiến chống Mỹ cứu nước có dưới 20 năm công tác trong quân đội đã phục viên, xuất ngũ về địa phương, được sửa đổi, bổ sung bởi Quyết định số 38/2010/QĐ-TTg và Quyết định số 22/2025/QĐ-TTg."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "1",
+        "clause": "1.e",
+        "quote": "e) Công an nhân dân đang hưởng trợ cấp hằng tháng theo Quyết định số 53/2010/QĐ-TTg quy định về chế độ đối với cán bộ, chiến sĩ Công an nhân dân tham gia kháng chiến chống Mỹ có dưới 20 năm công tác trong Công an nhân dân đã thôi việc, xuất ngũ về địa phương."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "1",
+        "clause": "1.g",
+        "quote": "g) Quân nhân, công an nhân dân, người làm công tác cơ yếu hưởng lương như đối với quân nhân, công an nhân dân đang hưởng trợ cấp hằng tháng theo Quyết định số 62/2011/QĐ-TTg về chế độ, chính sách đối với đối tượng tham gia chiến tranh bảo vệ Tổ quốc, làm nhiệm vụ quốc tế ở Căm-pu-chi-a, giúp bạn Lào sau ngày 30 tháng 4 năm 1975 đã phục viên, xuất ngũ, thôi việc, được sửa đổi, bổ sung bởi Quyết định số 22/2025/QĐ-TTg."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "1",
+        "clause": "1.h",
+        "quote": "h) Người đang hưởng trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "1",
+        "clause": "1.i",
+        "quote": "i) Người đang hưởng trợ cấp hằng tháng theo quy định tại Điều 23 của Luật Bảo hiểm xã hội số 41/2024/QH15."
+      }
+    ]
+  },
+  {
+    "key": "adjust_pre1995_gate",
+    "description": "Nhóm điểm a–g nêu trong khoản, nghỉ hưởng trước 01/01/1995 và mức sau điều chỉnh dưới 3.800.000",
+    "value": {
+      "before": "1995-01-01",
+      "limit": 3800000,
+      "groups": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "đ",
+        "e",
+        "g"
+      ]
+    },
+    "unit": "ngày, đồng",
+    "start": "2026-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "1",
+        "clause": "2",
+        "quote": "2. Các đối tượng quy định tại các điểm a, b, c, d, đ, e và g khoản 1 Điều này nghỉ hưởng lương hưu, trợ cấp bảo hiểm xã hội, trợ cấp hằng tháng trước ngày 01 tháng 01 năm 1995 (bao gồm những người đã nghỉ hưởng trợ cấp mất sức lao động trước ngày 01 tháng 01 năm 1995, sau đó được tiếp tục hưởng trợ cấp theo Quyết định số 91/2000/QĐ-TTg và Quyết định số 613/QĐ-TTg), sau khi thực hiện điều chỉnh theo quy định tại khoản 1 Điều 2 của Nghị định này có mức lương hưu, trợ cấp bảo hiểm xã hội, trợ cấp hằng tháng thấp hơn 3.800.000 đồng/tháng."
+      }
+    ]
+  },
+  {
+    "key": "adjust_pre1995_extra",
+    "description": "Sau tăng: ≤3.500.000 cộng 300.000, trên 3.500.000 đến dưới 3.800.000 nâng lên 3.800.000",
+    "value": {
+      "threshold": 3500000,
+      "extra": 300000,
+      "target": 3800000
+    },
+    "unit": "đồng/tháng",
+    "start": "2026-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-162-2026-NĐ-CP.docx",
+        "article": "2",
+        "clause": "2.a,b",
+        "quote": "2. Từ ngày 01 tháng 7 năm 2026, người đang hưởng lương hưu, trợ cấp bảo hiểm xã hội, trợ cấp hằng tháng theo quy định tại khoản 2 Điều 1 của Nghị định này, sau khi điều chỉnh theo quy định tại khoản 1 Điều này, có mức hưởng thấp hơn 3.800.000 đồng/tháng thì được điều chỉnh như sau: a) Tăng thêm 300.000 đồng/người/tháng đối với những người có mức hưởng bằng hoặc thấp hơn 3.500.000 đồng/người/tháng; b) Tăng lên bằng 3.800.000 đồng/người/tháng đối với những người có mức hưởng cao hơn 3.500.000 đồng/người/tháng nhưng thấp hơn 3.800.000 đồng/người/tháng."
+      }
+    ]
+  },
+  {
+    "key": "birth_control",
+    "description": "Đặt dụng cụ tránh thai tối đa 7 ngày, triệt sản tối đa 15 ngày, tính cả ngày nghỉ",
+    "value": {
+      "iud": 7,
+      "sterilization": 15
+    },
+    "unit": "ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "57",
+        "clause": "1–2",
+        "quote": "1. Thời gian người lao động nghỉ việc hưởng chế độ thai sản khi thực hiện các biện pháp tránh thai do người hành nghề khám bệnh, chữa bệnh thuộc cơ sở khám bệnh, chữa bệnh chỉ định nhưng không quá 07 ngày đối với lao động nữ đặt dụng cụ tránh thai trong tử cung và không quá 15 ngày đối với người lao động thực hiện biện pháp triệt sản. 2. Thời gian nghỉ việc hưởng chế độ thai sản quy định tại khoản 1 Điều này tính cả ngày nghỉ lễ, tết, ngày nghỉ hằng tuần."
+      }
+    ]
+  },
+  {
+    "key": "maternity_days_multiloss",
+    "description": "Khi mang đa thai tính thời gian nghỉ và trợ cấp một lần theo số thai kể cả con/thai chết theo khoản này",
+    "value": "Khi mang đa thai tính thời gian nghỉ và trợ cấp một lần theo số thai kể cả con/thai chết theo khoản này",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "53",
+        "clause": "4",
+        "quote": "4. Trường hợp lao động nữ mang thai đôi trở lên mà khi sinh nếu có thai chết trong tử cung, thai chết trong khi chuyển dạ thì thời gian nghỉ việc hưởng chế độ thai sản và trợ cấp một lần khi sinh con được tính theo số thai bao gồm cả con sống, con chết và thai chết."
+      }
+    ]
+  },
+  {
+    "key": "sick_salary_base",
+    "description": "Ưu tiên tháng đóng gần nhất trước nghỉ, dùng tháng đầu hoặc tháng tham gia trở lại khi đúng trường hợp",
+    "value": "Ưu tiên tháng đóng gần nhất trước nghỉ, dùng tháng đầu hoặc tháng tham gia trở lại khi đúng trường hợp",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "45",
+        "clause": "1.a,b",
+        "quote": "a) Tiền lương làm căn cứ đóng bảo hiểm xã hội của tháng gần nhất trước tháng nghỉ việc hưởng chế độ ốm đau; b) Tiền lương làm căn cứ đóng bảo hiểm xã hội của tháng đầu tiên tham gia bảo hiểm xã hội hoặc tháng tham gia trở lại nếu phải nghỉ việc hưởng chế độ ốm đau ngay trong tháng đầu tiên tham gia hoặc tháng tham gia trở lại."
+      }
+    ]
+  },
+  {
+    "key": "sick_route",
+    "description": "Dài ngày: sau khi hết hạn thông thường. Nhóm điểm d khoản 1 Điều 2 theo nội trú/chỉ định",
+    "value": "Dài ngày: sau khi hết hạn thông thường. Nhóm điểm d khoản 1 Điều 2 theo nội trú/chỉ định",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "43",
+        "clause": "2",
+        "quote": "2. Hết thời hạn hưởng chế độ ốm đau quy định tại khoản 1 Điều này mà vẫn tiếp tục điều trị thì người lao động nghỉ việc do mắc bệnh thuộc danh mục bệnh cần chữa trị dài ngày do Bộ trưởng Bộ Y tế ban hành được hưởng tiếp chế độ ốm đau với mức theo quy định tại khoản 3 Điều 45 của Luật này. Thời gian nghỉ hưởng chế độ ốm đau theo quy định tại khoản này tính theo ngày làm việc không kể ngày nghỉ lễ, tết, ngày nghỉ hằng tuần."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "43",
+        "clause": "3",
+        "quote": "3. Thời gian hưởng chế độ ốm đau đối với đối tượng quy định tại điểm d khoản 1 Điều 2 của Luật này căn cứ vào thời gian điều trị nội trú tại cơ sở khám bệnh, chữa bệnh và thời gian mà người lao động phải nghỉ việc theo chỉ định của người hành nghề khám bệnh, chữa bệnh thuộc cơ sở khám bệnh, chữa bệnh."
+      }
+    ]
+  },
+  {
+    "key": "sickness_last_episode",
+    "description": "Dưỡng sức sau ốm căn cứ lần nghỉ ốm cuối cùng trước khi dưỡng sức",
+    "value": "Dưỡng sức sau ốm căn cứ lần nghỉ ốm cuối cùng trước khi dưỡng sức",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "7",
+        "clause": "2",
+        "quote": "2. Việc xác định thời gian nghỉ dưỡng sức, phục hồi sức khỏe tối đa theo quy định tại khoản 2 Điều 46 của Luật Bảo hiểm xã hội được căn cứ theo lần nghỉ việc hưởng chế độ ốm đau cuối cùng trước khi nghỉ dưỡng sức, phục hồi sức khỏe là ốm đau do mắc bệnh cần chữa trị dài ngày hoặc ốm đau do phải phẫu thuật hoặc ốm đau khác."
+      }
+    ]
+  },
+  {
+    "key": "health_payer_sickness",
+    "description": "Ốm ≥14 ngày làm việc/tháng theo diện nêu trong điều hoặc bệnh dài ngày theo luật",
+    "value": 14,
+    "unit": "ngày làm việc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "12",
+        "clause": "2.b",
+        "quote": "b) Người nghỉ việc hưởng trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng; người nghỉ việc hưởng trợ cấp ốm đau đối với người lao động bị mắc bệnh thuộc danh mục bệnh cần chữa trị dài ngày hoặc người lao động nghỉ việc hưởng chế độ ốm đau từ 14 ngày làm việc trở lên trong tháng theo quy định của pháp luật về bảo hiểm xã hội; người nghỉ việc hưởng chế độ thai sản từ 14 ngày làm việc trở lên trong tháng theo quy định của pháp luật về bảo hiểm xã hội;"
+      }
+    ]
+  },
+  {
+    "key": "health_priority",
+    "description": "Chọn mức quyền lợi cao nhất khi đồng thời có nhiều trường hợp",
+    "value": "Chọn mức quyền lợi cao nhất khi đồng thời có nhiều trường hợp",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "17",
+        "clause": "4",
+        "quote": "4. Người tham gia bảo hiểm y tế thuộc nhiều trường hợp có mức hưởng khác nhau quy định tại khoản 1 Điều 22 của Luật Bảo hiểm y tế thì áp dụng theo trường hợp có mức hưởng cao nhất. Trường hợp áp dụng mức hưởng quy định tại các điểm a, b, c và d khoản 1 Điều 22 của Luật Bảo hiểm y tế thì không áp dụng mức hưởng theo đối tượng quy định tại các điểm đ và e khoản 1 Điều 22 của Luật Bảo hiểm y tế."
+      }
+    ]
+  },
+  {
+    "key": "mixed_age",
+    "description": "Lộ trình BB nếu đủ 15 năm BB, suy giảm nếu đủ 20 năm BB/≥61%, hoặc chuyển tiếp tự nguyện",
+    "value": {
+      "normal": 15,
+      "early": 20,
+      "impairment": 61
+    },
+    "unit": "năm, %",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-159-2025-NĐ-CP.docx",
+        "article": "11",
+        "clause": "2.a–c",
+        "quote": "a) Trường hợp người tham gia bảo hiểm xã hội tự nguyện có từ đủ 15 năm đóng bảo hiểm xã hội bắt buộc trở lên thì điều kiện về tuổi đời hưởng lương hưu được thực hiện theo quy định tại Điều 64 của Luật Bảo hiểm xã hội, trừ trường hợp quy định tại điểm b và điểm c khoản này. b) Trường hợp người tham gia bảo hiểm xã hội tự nguyện có từ đủ 20 năm đóng bảo hiểm xã hội bắt buộc trở lên mà bị suy giảm khả năng lao động từ 61% trở lên thì điều kiện về tuổi đời hưởng lương hưu được thực hiện theo quy định tại Điều 65 của Luật Bảo hiểm xã hội. c) Trường hợp người tham gia bảo hiểm xã hội tự nguyện trước ngày 01 tháng 01 năm 2021 và đủ 20 năm đóng bảo hiểm xã hội tự nguyện trở lên thì được hưởng lương hưu khi đủ 60 tuổi đối với nam, đủ 55 tuổi đối với nữ."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "111",
+        "clause": "1.a",
+        "quote": "a) Có từ đủ 15 năm đóng bảo hiểm xã hội bắt buộc trở lên nếu thuộc đối tượng quy định tại Điều 64 của Luật này, có từ đủ 20 năm đóng bảo hiểm xã hội bắt buộc trở lên nếu thuộc đối tượng quy định tại Điều 65 của Luật này thì điều kiện, mức hưởng lương hưu thực hiện theo chính sách bảo hiểm xã hội bắt buộc;"
+      }
+    ]
+  },
+  {
+    "key": "mat_continued",
+    "description": "Nghỉ việc trước sinh khi đã đủ điều kiện tại khoản 2, 3 hoặc 5 Điều 50",
+    "value": "Nghỉ việc trước sinh khi đã đủ điều kiện tại khoản 2, 3 hoặc 5 Điều 50",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "50",
+        "clause": "4",
+        "quote": "4. Đối tượng đủ điều kiện quy định tại khoản 2 hoặc khoản 3 hoặc khoản 5 Điều này mà chấm dứt hợp đồng lao động, hợp đồng làm việc hoặc thôi việc trước thời điểm sinh con hoặc nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi dưới 06 tháng tuổi thì vẫn được hưởng chế độ thai sản theo quy định tại các điều 53, 54, 55 và 56 và các khoản 1, 2 và 3 Điều 58 của Luật này. Thời gian hưởng chế độ thai sản không được tính là thời gian đóng bảo hiểm xã hội."
+      }
+    ]
+  },
+  {
+    "key": "withdraw_subsidy_exception",
+    "description": "Bệnh nêu tại điểm c hoặc thuộc điểm d khoản 1: tính cả tiền hỗ trợ đóng tự nguyện của Nhà nước",
+    "value": "Bệnh nêu tại điểm c hoặc thuộc điểm d khoản 1: tính cả tiền hỗ trợ đóng tự nguyện của Nhà nước",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "70",
+        "clause": "4",
+        "quote": "4. Trường hợp quy định tại điểm c và điểm d khoản 1 Điều này thì mức hưởng bảo hiểm xã hội một lần được tính theo số năm đã đóng và căn cứ đóng bảo hiểm xã hội bao gồm số tiền ngân sách nhà nước hỗ trợ đóng bảo hiểm xã hội tự nguyện; việc tính mức hưởng mỗi năm thực hiện theo quy định tại các điểm a, b và c khoản 3 Điều này."
+      }
+    ]
+  },
+  {
+    "key": "maternity_month_cutoff",
+    "description": "Trước ngày 15 loại tháng sinh. Từ ngày 15 chỉ đưa vào cửa sổ 12 hoặc 24 tháng nếu có đóng tháng ấy",
+    "value": 15,
+    "unit": "ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "8",
+        "clause": "2.a,b",
+        "quote": "a) Trường hợp sinh con hoặc nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi trước ngày 15 của tháng thì tháng sinh con hoặc nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi không tính vào thời gian 12 tháng hoặc 24 tháng trước khi sinh con hoặc nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi; b) Trường hợp sinh con hoặc nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi từ ngày 15 trở đi của tháng và tháng đó có đóng bảo hiểm xã hội bắt buộc thì tháng sinh con hoặc nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi được tính vào thời gian 12 tháng hoặc 24 tháng trước khi sinh con hoặc nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi. Trường hợp tháng đó không đóng bảo hiểm xã hội bắt buộc thì thực hiện theo quy định tại điểm a khoản này."
+      }
+    ]
+  },
+  {
+    "key": "social_local_authority",
+    "description": "Khoản hỗ trợ thêm phụ thuộc quyết định của địa phương",
+    "value": "Khoản hỗ trợ thêm phụ thuộc quyết định của địa phương",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-176-2025-NĐ-CP.docx",
+        "article": "3",
+        "clause": "2",
+        "quote": "2. Tùy theo điều kiện kinh tế - xã hội, khả năng cân đối ngân sách, huy động các nguồn lực xã hội, Ủy ban nhân dân cấp tỉnh trình Hội đồng nhân dân cùng cấp quyết định hỗ trợ thêm cho người hưởng trợ cấp hưu trí xã hội."
+      }
+    ]
+  },
+  {
+    "key": "survivor_reference_start",
+    "description": "Tuất hằng tháng từ ngày đầu tháng sau tháng chết, con sinh sau khi cha/mẹ chết xét từ tháng sinh",
+    "value": "Tuất hằng tháng từ ngày đầu tháng sau tháng chết, con sinh sau khi cha/mẹ chết xét từ tháng sinh",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "87",
+        "clause": "3",
+        "quote": "3. Thời điểm hưởng trợ cấp tuất hằng tháng được tính kể từ ngày đầu tiên của tháng liền kề sau tháng mà đối tượng quy định tại khoản 1 Điều 86 của Luật này chết hoặc bị Tòa án tuyên bố là đã chết. Trường hợp con được sinh sau thời điểm người cha, người cha là chồng của người mẹ nhờ mang thai hộ hoặc người mẹ nhờ mang thai hộ chết thì thời điểm hưởng trợ cấp tuất hằng tháng của con tính từ tháng con được sinh."
+      }
+    ]
+  },
+  {
+    "key": "retirement_birth_table",
+    "description": "Dùng bảng lộ trình, đối chiếu Phụ lục I theo tháng năm sinh",
+    "value": "Dùng bảng lộ trình, đối chiếu Phụ lục I theo tháng năm sinh",
+    "unit": "quy tắc",
+    "start": "2021-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-135-2020-NĐ-CP.docx",
+        "article": "4",
+        "clause": "2",
+        "quote": "Việc đối chiếu tháng, năm sinh của người lao động tương ứng với tuổi nghỉ hưu quy định tại khoản này theo Phụ lục I ban hành kèm theo Nghị định này."
+      }
+    ]
+  },
+  {
+    "key": "retirement_floor_law",
+    "description": "Sàn chuyển tiếp bằng 1 tham chiếu, chỉ các điểm a,b,c,d,đ,g,i khoản 1 Điều 2 và đủ 20 năm bắt buộc",
+    "value": {
+      "years": 20,
+      "before": "2025-07-01",
+      "minimum": 1
+    },
+    "unit": "năm, lần tham chiếu",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "141",
+        "clause": "11",
+        "quote": "11. Đối tượng quy định tại điểm a, b, c, d, đ, g và i khoản 1 Điều 2 của Luật này đã tham gia bảo hiểm xã hội trước ngày Luật này có hiệu lực thi hành mà có thời gian đóng bảo hiểm xã hội bắt buộc từ đủ 20 năm trở lên thì mức lương hưu hằng tháng thấp nhất bằng mức tham chiếu."
+      }
+    ]
+  },
+  {
+    "key": "base_before_july",
+    "description": "Lương cơ sở dùng cho tháng 06/2026 và giai đoạn trước 01/07/2026",
+    "value": null,
+    "unit": "đồng/tháng",
+    "start": "2025-07-01",
+    "end": "2026-06-30",
+    "scope": "national",
+    "sources": [],
+    "reason": "NĐ 73/2024, Điều 3 khoản 2. Ví dụ TT 88 và NĐ 188 không xác lập hiệu lực cho tháng 06/2026.",
+    "family": "base_salary"
+  },
+  {
+    "key": "min_wage_2025",
+    "description": "Lương tối thiểu vùng khi tháng đóng BHTN cuối thuộc năm 2025",
+    "value": null,
+    "unit": "đồng/tháng",
+    "start": "2025-01-01",
+    "end": "2025-12-31",
+    "scope": "national",
+    "sources": [],
+    "reason": "Cần bảng NĐ 74/2024 theo đúng thời kỳ. NĐ 293 Điều 5.2 chỉ nêu việc hết hiệu lực."
+  },
+  {
+    "key": "buyback_interest_2026",
+    "description": "Lãi suất quỹ bình quân tháng của năm 2025 dùng khi đóng bù năm 2026",
+    "value": null,
+    "unit": "%/tháng",
+    "start": "2026-01-01",
+    "end": "2026-12-31",
+    "scope": "national",
+    "sources": [],
+    "reason": "Cần công bố BHXH Việt Nam. NĐ 159 Điều 7.2 định nghĩa r, không ấn định trị số."
+  },
+  {
+    "key": "rural_poverty_2026",
+    "description": "Chuẩn thu nhập hộ nghèo nông thôn để tính đóng/hỗ trợ TN năm 2026",
+    "value": null,
+    "unit": "đồng/tháng",
+    "start": "2026-01-01",
+    "end": "2026-12-31",
+    "scope": "national",
+    "sources": [],
+    "reason": "Luật 41 Điều 31.2 và NĐ 159 Điều 5 nêu cách dùng. Chưa có điều khoản quy định số tiền cho kỳ này."
+  },
+  {
+    "key": "local_social_extra",
+    "description": "Số tiền hỗ trợ hưu trí xã hội thêm của từng tỉnh",
+    "value": null,
+    "unit": "đồng/tháng",
+    "start": null,
+    "end": null,
+    "scope": "local",
+    "sources": [],
+    "reason": "NĐ 176 Điều 3.2 trao thẩm quyền, thiếu nghị quyết địa phương gắn với nơi và kỳ hỏi."
+  },
+  {
+    "key": "local_voluntary_extra",
+    "description": "Mức hỗ trợ thêm tiền đóng tự nguyện của từng tỉnh",
+    "value": null,
+    "unit": "đồng/tháng",
+    "start": null,
+    "end": null,
+    "scope": "local",
+    "sources": [],
+    "reason": "NĐ 159 Điều 5.1 cho phép hỗ trợ thêm. Cần nghị quyết cụ thể khi hỏi thực đóng tại tỉnh."
+  },
+  {
+    "key": "health_special_2026",
+    "description": "Quyền lợi BHYT đặc thù năm 2026 của hộ cận nghèo và người ≥75 tuổi hưởng trợ cấp hưu trí xã hội",
+    "value": null,
+    "unit": "%",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [],
+    "reason": "Cần văn bản đặc thù NQ 261/2025/QH15, không lấy mức mặc định tại Điều 22 VBHN 40 cho hai nhóm này."
+  },
+  {
+    "key": "unemployment_transition",
+    "description": "Hồ sơ đã nộp nhưng còn chờ quyết định khi Luật 74 có hiệu lực",
+    "value": "pending",
+    "unit": "quy tắc",
+    "start": "2026-01-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-74-2025-QH15.docx",
+        "article": "54",
+        "clause": "1",
+        "quote": "1. Luật này có hiệu lực thi hành từ ngày 01 tháng 01 năm 2026."
+      },
+      {
+        "path": "luat/Luật-74-2025-QH15.docx",
+        "article": "55",
+        "clause": "4",
+        "quote": "4. Người lao động và người sử dụng lao động đã nộp hồ sơ đề nghị hưởng chế độ bảo hiểm thất nghiệp trước ngày Luật này có hiệu lực thi hành nhưng chưa có quyết định hưởng chế độ bảo hiểm thất nghiệp thì thực hiện theo quy định tại Luật này."
+      }
+    ]
+  },
+  {
+    "key": "health_groups",
+    "description": "Mã đối tượng của người khám theo Điều 12 và nhóm mức hưởng theo Điều 22",
+    "value": {
+      "valid": [
+        "1.a",
+        "1.b",
+        "1.c",
+        "1.d",
+        "1.đ",
+        "1.e",
+        "1.g",
+        "1.h",
+        "1.i",
+        "2.a",
+        "2.b",
+        "2.c",
+        "2.d",
+        "3.a",
+        "3.b",
+        "3.c",
+        "3.d",
+        "3.đ",
+        "3.e",
+        "3.g",
+        "3.h",
+        "3.i",
+        "3.k",
+        "3.l",
+        "3.m",
+        "3.n",
+        "3.o",
+        "3.p",
+        "3.q",
+        "3.r",
+        "3.s",
+        "3.t",
+        "3.u",
+        "4.a",
+        "4.b",
+        "4.c",
+        "4.d",
+        "4.đ",
+        "4.e",
+        "4.g",
+        "4.h",
+        "4.i",
+        "5.a",
+        "5.b",
+        "5.c",
+        "5.d"
+      ],
+      "full": [
+        "3.a",
+        "3.b",
+        "3.c",
+        "3.d",
+        "3.đ",
+        "3.e",
+        "3.h",
+        "3.i",
+        "3.o",
+        "3.r",
+        "3.s"
+      ],
+      "priority": [
+        "2.a",
+        "3.k",
+        "4.a",
+        "4.g"
+      ],
+      "special_service": [
+        "1.h",
+        "3.a",
+        "3.b",
+        "3.c",
+        "3.d",
+        "3.đ"
+      ]
+    },
+    "unit": "mã Điều 12",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "12",
+        "clause": "1",
+        "quote": "1. Nhóm do người sử dụng lao động đóng hoặc người lao động đóng hoặc cùng đóng bao gồm: a) Người lao động làm việc theo hợp đồng lao động không xác định thời hạn, hợp đồng lao động xác định thời hạn có thời hạn từ đủ 01 tháng trở lên, kể cả trường hợp người lao động và người sử dụng lao động thỏa thuận bằng tên gọi khác nhưng có nội dung thể hiện về việc làm có trả công, tiền lương và sự quản lý, điều hành, giám sát của một bên; người quản lý doanh nghiệp, kiểm soát viên, người đại diện phần vốn nhà nước, người đại diện phần vốn của doanh nghiệp theo quy định của pháp luật; thành viên Hội đồng quản trị, Tổng giám đốc, Giám đốc, thành viên Ban kiểm soát hoặc kiểm soát viên và các chức danh quản lý khác được bầu của hợp tác xã, liên hiệp hợp tác xã theo quy định của Luật Hợp tác xã có hưởng tiền lương; b) Người quản lý doanh nghiệp, kiểm soát viên, người đại diện phần vốn nhà nước, người đại diện phần vốn của doanh nghiệp theo quy định của pháp luật; thành viên Hội đồng quản trị, Tổng giám đốc, Giám đốc, thành viên Ban kiểm soát hoặc kiểm soát viên và các chức danh quản lý khác được bầu của hợp tác xã, liên hiệp hợp tác xã theo quy định của Luật Hợp tác xã không hưởng tiền lương; c) Người lao động là công dân nước ngoài làm việc tại Việt Nam khi làm việc theo hợp đồng lao động xác định thời hạn có thời hạn từ đủ 12 tháng trở lên với người sử dụng lao động tại Việt Nam, trừ trường hợp là người di chuyển trong nội bộ doanh nghiệp theo quy định của pháp luật về người lao động nước ngoài làm việc tại Việt Nam hoặc tại thời điểm giao kết hợp đồng lao động đã đủ tuổi nghỉ hưu theo quy định tại khoản 2 Điều 169 của Bộ luật Lao động hoặc điều ước quốc tế mà nước Cộng hòa xã hội chủ nghĩa Việt Nam là thành viên có quy định khác; d) Người lao động làm việc theo hợp đồng lao động không xác định thời hạn, hợp đồng lao động xác định thời hạn có thời hạn từ đủ 01 tháng trở lên, kể cả trường hợp người lao động và người sử dụng lao động thỏa thuận bằng tên gọi khác nhưng có nội dung thể hiện về việc làm có trả công, tiền lương và sự quản lý, điều hành, giám sát của một bên, thỏa thuận với người sử dụng lao động làm việc không trọn thời gian, có tiền lương trong tháng bằng hoặc cao hơn tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc thấp nhất theo quy định của pháp luật về bảo hiểm xã hội; đ) Chủ hộ kinh doanh của hộ kinh doanh có đăng ký kinh doanh thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc theo quy định của pháp luật về bảo hiểm xã hội; e) Cán bộ, công chức, viên chức; g) Người hoạt động không chuyên trách ở cấp xã theo quy định của pháp luật; h) Công nhân và viên chức quốc phòng đang phục vụ trong quân đội, công nhân công an đang công tác trong công an nhân dân; người làm công tác khác trong tổ chức cơ yếu quy định tại Luật Cơ yếu; i) Thân nhân của công nhân và viên chức quốc phòng đang phục vụ trong quân đội, thân nhân của công nhân công an đang công tác trong công an nhân dân không thuộc đối tượng tham gia bảo hiểm y tế theo quy định tại các điểm a, b, c, d, đ, e, g và h khoản này, khoản 2 và khoản 3 Điều này."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "12",
+        "clause": "2",
+        "quote": "2. Nhóm do cơ quan bảo hiểm xã hội đóng bao gồm: a) Người đang hưởng lương hưu, trợ cấp mất sức lao động hằng tháng; b) Người nghỉ việc hưởng trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng; người nghỉ việc hưởng trợ cấp ốm đau đối với người lao động bị mắc bệnh thuộc danh mục bệnh cần chữa trị dài ngày hoặc người lao động nghỉ việc hưởng chế độ ốm đau từ 14 ngày làm việc trở lên trong tháng theo quy định của pháp luật về bảo hiểm xã hội; người nghỉ việc hưởng chế độ thai sản từ 14 ngày làm việc trở lên trong tháng theo quy định của pháp luật về bảo hiểm xã hội; c) Cán bộ xã, phường, thị trấn đã nghỉ việc đang hưởng trợ cấp bảo hiểm xã hội hằng tháng; d) Người đang hưởng trợ cấp thất nghiệp."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "12",
+        "clause": "3",
+        "quote": "3. Nhóm do ngân sách nhà nước đóng bao gồm: a) Sĩ quan quân đội nhân dân, quân nhân chuyên nghiệp đang tại ngũ; sĩ quan, hạ sĩ quan nghiệp vụ và sĩ quan, hạ sĩ quan chuyên môn kỹ thuật đang công tác trong lực lượng công an nhân nhân; người làm công tác cơ yếu hưởng lương như đối với quân nhân; b) Hạ sĩ quan, binh sĩ quân đội nhân dân đang tại ngũ; hạ sĩ quan, chiến sĩ nghĩa vụ trong công an nhân dân; học viên quân đội, học viên công an, học viên cơ yếu hưởng sinh hoạt phí là người Việt Nam; c) Học viên quân đội, học viên công an, học viên cơ yếu hưởng sinh hoạt phí là người nước ngoài; d) Học viên đào tạo sĩ quan dự bị từ 03 tháng trở lên chưa tham gia bảo hiểm xã hội, bảo hiểm y tế; đ) Dân quân thường trực; e) Người có công với cách mạng theo quy định của Pháp lệnh Ưu đãi người có công với cách mạng; cựu chiến binh; g) Đại biểu Quốc hội, đại biểu Hội đồng nhân dân các cấp đương nhiệm; h) Trẻ em dưới 6 tuổi; i) Thân nhân của liệt sĩ, người có công nuôi dưỡng liệt sĩ theo quy định của Pháp lệnh Ưu đãi người có công với cách mạng; k) Thân nhân của người có công với cách mạng, vợ hoặc chồng liệt sĩ lấy chồng khác hoặc vợ khác đang hưởng trợ cấp tuất hằng tháng và cá nhân có liên quan theo quy định của Pháp lệnh Ưu đãi người có công với cách mạng, trừ đối tượng quy định tại điểm i khoản này; l) Thân nhân của các đối tượng quy định tại điểm a và điểm b khoản này theo quy định của pháp luật; m) Người đã hiến bộ phận cơ thể người theo quy định của pháp luật; n) Người nước ngoài đang học tập tại Việt Nam được cấp học bổng từ ngân sách của Nhà nước Việt Nam; o) Người thuộc hộ gia đình nghèo; người dân tộc thiểu số thuộc hộ gia đình cận nghèo đang cư trú tại xã, thôn thuộc vùng đồng bào dân tộc thiểu số và miền núi; người dân tộc thiểu số đang cư trú tại vùng có điều kiện kinh tế - xã hội khó khăn; người đang cư trú tại vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn; người đang sinh sống tại xã đảo, đặc khu; p) Cán bộ xã, phường, thị trấn đã nghỉ việc đang hưởng trợ cấp hằng tháng từ ngân sách nhà nước; q) Người đã thôi hưởng trợ cấp mất sức lao động đang hưởng trợ cấp hằng tháng từ ngân sách nhà nước; r) Người đang hưởng trợ cấp xã hội hằng tháng; người đang hưởng trợ cấp nuôi dưỡng hằng tháng theo quy định của pháp luật có liên quan; người đang hưởng trợ cấp tuất hằng tháng mà thuộc đối tượng hưởng trợ cấp xã hội; s) Người từ đủ 75 tuổi trở lên đang hưởng trợ cấp tuất hằng tháng, người từ đủ 70 tuổi đến dưới 75 tuổi thuộc hộ cận nghèo đang hưởng trợ cấp tuất hằng tháng; t) Người đang hưởng trợ cấp hưu trí xã hội hằng tháng theo quy định của pháp luật về bảo hiểm xã hội; u) Người lao động không đủ điều kiện hưởng lương hưu và chưa đủ tuổi hưởng trợ cấp hưu trí xã hội đang trong thời gian hưởng trợ cấp hằng tháng theo quy định của pháp luật về bảo hiểm xã hội."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "12",
+        "clause": "4",
+        "quote": "4. Nhóm được ngân sách nhà nước hỗ trợ mức đóng bao gồm: a) Người thuộc hộ gia đình cận nghèo; b) Học sinh, sinh viên; c) Người tham gia lực lượng tham gia bảo vệ an ninh, trật tự ở cơ sở; d) Người thuộc hộ gia đình làm nông nghiệp, lâm nghiệp, ngư nghiệp và diêm nghiệp có mức sống trung bình theo quy định của pháp luật; đ) Nhân viên y tế thôn, bản; cô đỡ thôn, bản; e) Người hoạt động không chuyên trách ở thôn, tổ dân phố theo quy định của pháp luật; g) Người dân tộc thiểu số đang sinh sống tại các xã được xác định không còn thuộc vùng có điều kiện kinh tế - xã hội khó khăn, đặc biệt khó khăn thì được ngân sách nhà nước hỗ trợ đóng bảo hiểm y tế theo quy định của Chính phủ; h) Người được tặng danh hiệu Nghệ nhân nhân dân, Nghệ nhân ưu tú theo quy định của Luật Di sản văn hóa; i) Nạn nhân theo quy định của Luật Phòng, chống mua bán người."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "12",
+        "clause": "5",
+        "quote": "5. Nhóm tự đóng bảo hiểm y tế bao gồm: a) Người thuộc hộ gia đình tham gia bảo hiểm y tế theo hình thức hộ gia đình; b) Người sinh sống và làm việc, người được nuôi dưỡng, chăm sóc trong các tổ chức, cơ sở từ thiện, tôn giáo; c) Người lao động trong thời gian nghỉ không hưởng lương hoặc tạm hoãn hợp đồng lao động; d) Người không thuộc các trường hợp quy định tại các điểm a, b và c khoản này."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "1.a",
+        "quote": "a) 100% chi phí khám bệnh, chữa bệnh đối với đối tượng quy định tại các điểm a, b, c, d, đ, e, h, i, o, r và s khoản 3 Điều 12 của Luật này. Chi phí khám bệnh, chữa bệnh ngoài phạm vi được hưởng bảo hiểm y tế của đối tượng quy định tại các điểm a, b, c, d và đ khoản 3 Điều 12 của Luật này được chi trả từ nguồn kinh phí bảo hiểm y tế dành cho khám bệnh, chữa bệnh của nhóm đối tượng này; trường hợp nguồn kinh phí này không đủ thì do ngân sách nhà nước bảo đảm;"
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "1.đ,e",
+        "quote": "đ) 95% chi phí khám bệnh, chữa bệnh đối với các đối tượng quy định tại điểm a khoản 2, điểm k khoản 3, điểm a và điểm g khoản 4 Điều 12 của Luật này; e) 80% chi phí khám bệnh, chữa bệnh đối với đối tượng khác."
+      }
+    ]
+  },
+  {
+    "key": "health_full_percent",
+    "description": "Toàn bộ mức hưởng khi khám đúng quy định, hoặc toàn bộ chi phí khi đủ điều kiện ngoại lệ",
+    "value": 100,
+    "unit": "% mức hưởng",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "1",
+        "quote": "1. Người tham gia bảo hiểm y tế khi khám bệnh, chữa bệnh theo quy định tại Điều 26 và Điều 27 của Luật này được quỹ bảo hiểm y tế thanh toán chi phí khám bệnh, chữa bệnh trong phạm vi được hưởng với mức hưởng như sau:"
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "3",
+        "quote": "3. Người đăng ký khám bệnh, chữa bệnh bảo hiểm y tế ban đầu tại cơ sở khám bệnh, chữa bệnh cấp chuyên sâu và cấp cơ bản khi khám bệnh, chữa bệnh không đúng nơi đăng ký khám bệnh, chữa bệnh bảo hiểm y tế ban đầu do thay đổi nơi tạm trú, nơi lưu trú thì được khám bệnh, chữa bệnh tại cơ sở khám bệnh, chữa bệnh cấp cơ bản phù hợp với nơi tạm trú, lưu trú mới và được quỹ bảo hiểm y tế thanh toán theo quy định tại khoản 1 Điều này. Bộ trưởng Bộ Y tế quy định thủ tục, trường hợp lưu trú được khám bệnh, chữa bệnh bảo hiểm y tế quy định tại khoản này."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "1.b",
+        "quote": "b) 100% chi phí khám bệnh, chữa bệnh đối với trường hợp chi phí cho một lần khám bệnh, chữa bệnh thấp hơn mức do Chính phủ quy định;"
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "22",
+        "clause": "1.d",
+        "quote": "d) 100% chi phí khám bệnh, chữa bệnh khi người bệnh có thời gian tham gia bảo hiểm y tế 5 năm liên tục trở lên và có số tiền cùng chi trả chi phí khám bệnh, chữa bệnh trong năm của những lần đi khám bệnh, chữa bệnh theo quy định tại khoản 3, các điểm a, b, c, đ và e khoản 4, khoản 5 Điều này, Điều 26 và Điều 27 của Luật này lớn hơn 6 lần mức tham chiếu;"
+      }
+    ]
+  },
+  {
+    "key": "sick_eligible",
+    "description": "Nhóm và các ngày nghỉ đủ điều kiện hưởng ốm đau",
+    "value": "article_42",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "42",
+        "clause": "1",
+        "quote": "1. Đối tượng quy định tại các điểm a, b, c, d, i, k, l, m và n khoản 1 và khoản 2 Điều 2 của Luật này được hưởng chế độ ốm đau khi nghỉ việc thuộc một trong các trường hợp sau đây, trừ trường hợp quy định tại khoản 2 Điều này: a) Điều trị khi mắc bệnh mà không phải bệnh nghề nghiệp; b) Điều trị khi bị tai nạn mà không phải là tai nạn lao động; c) Điều trị khi bị tai nạn khi đi từ nơi ở đến nơi làm việc hoặc từ nơi làm việc về nơi ở theo tuyến đường và thời gian hợp lý theo quy định của pháp luật về an toàn, vệ sinh lao động; d) Điều trị, phục hồi chức năng lao động khi thương tật, bệnh tật tái phát do tai nạn lao động, bệnh nghề nghiệp hoặc do bị tai nạn quy định tại điểm c khoản này; đ) Hiến, lấy, ghép mô, bộ phận cơ thể người theo quy định của pháp luật; e) Chăm sóc con dưới 07 tuổi bị ốm đau."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "42",
+        "clause": "2",
+        "quote": "2. Người lao động không được hưởng chế độ ốm đau trong các trường hợp sau đây: a) Tự gây thương tích hoặc tự gây tổn hại cho sức khỏe của mình; b) Sử dụng chất ma túy, tiền chất ma túy theo danh mục do Chính phủ quy định, trừ trường hợp sử dụng thuốc tiền chất hoặc thuốc dạng phối hợp có chứa tiền chất theo chỉ định của người hành nghề khám bệnh, chữa bệnh thuộc cơ sở khám bệnh, chữa bệnh; c) Trong thời gian lần đầu phải nghỉ việc để điều trị, phục hồi chức năng lao động khi bị tai nạn lao động, bệnh nghề nghiệp; d) Trong thời gian nghỉ việc theo quy định tại khoản 1 Điều này trùng với thời gian nghỉ theo quy định của pháp luật về lao động hoặc đang nghỉ việc hưởng nguyên lương theo quy định của pháp luật chuyên ngành khác hoặc đang nghỉ việc hưởng chế độ thai sản, dưỡng sức phục hồi sức khỏe theo quy định của pháp luật về bảo hiểm xã hội."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "4",
+        "clause": "4",
+        "quote": "4. Trường hợp người lao động nghỉ việc thuộc các trường hợp theo quy định tại khoản 1 Điều 42 của Luật Bảo hiểm xã hội mà có thời gian nghỉ việc trùng với thời gian nghỉ theo quy định của pháp luật về lao động hoặc nghỉ việc hưởng nguyên lương theo quy định của pháp luật chuyên ngành khác hoặc nghỉ việc hưởng chế độ thai sản, dưỡng sức phục hồi sức khỏe theo quy định của pháp luật về bảo hiểm xã hội thì thời gian trùng không được tính để hưởng chế độ ốm đau; thời gian nghỉ việc không trùng với thời gian nghỉ theo quy định của pháp luật về lao động hoặc nghỉ việc hưởng nguyên lương theo quy định của pháp luật chuyên ngành khác hoặc nghỉ việc hưởng chế độ thai sản, dưỡng sức phục hồi sức khỏe theo quy định của pháp luật về bảo hiểm xã hội được tính hưởng chế độ ốm đau theo quy định."
+      }
+    ]
+  },
+  {
+    "key": "survivor_lump_gate",
+    "description": "Xét thân nhân và nguyện vọng trước khi tính tuất một lần",
+    "value": "article_88",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "88",
+        "clause": "1",
+        "quote": "1. Các đối tượng sau đây chết hoặc bị Tòa án tuyên bố là đã chết thì thân nhân được xét hưởng trợ cấp tuất một lần: a) Người đang tham gia bảo hiểm xã hội hoặc đang bảo lưu thời gian đóng bảo hiểm xã hội; b) Người đang hưởng hoặc đang tạm dừng hưởng lương hưu; người đang hưởng hoặc đang tạm dừng hưởng trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng đã nghỉ việc."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "88",
+        "clause": "2",
+        "quote": "2. Đối tượng quy định tại khoản 1 Điều này khi chết thì thân nhân được hưởng tiền tuất một lần trong các trường hợp sau đây: a) Không đủ điều kiện quy định tại điểm a khoản 1 Điều 86 của Luật này; b) Thuộc một trong các trường hợp quy định tại khoản 1 Điều 86 của Luật này nhưng không có thân nhân hưởng tiền tuất hằng tháng quy định tại khoản 2 Điều 86 của Luật này; c) Thân nhân thuộc diện hưởng trợ cấp tuất hằng tháng theo quy định tại khoản 2 Điều 86 của Luật này nhưng có nguyện vọng hưởng trợ cấp tuất một lần; d) Trường hợp không có thân nhân quy định tại khoản 7 Điều 3 của Luật này thì trợ cấp tuất một lần được thực hiện theo quy định của pháp luật về thừa kế."
+      }
+    ]
+  },
+  {
+    "key": "social_transition",
+    "description": "Người hưởng trợ cấp xã hội thuộc diện chuyển tiếp được miễn văn bản đề nghị",
+    "value": "transferred",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "nghi_dinh/Nghị-định-176-2025-NĐ-CP.docx",
+        "article": "7",
+        "clause": "1, 2",
+        "quote": "1. Đối tượng quy định tại điểm b và điểm c khoản 5 Điều 5 Nghị định số 20/2021/NĐ-CP ngày 15 tháng 3 năm 2021 của Chính phủ quy định chính sách trợ giúp xã hội đối với đối tượng bảo trợ xã hội đang hưởng trợ cấp xã hội hằng tháng đủ điều kiện hưởng trợ cấp hưu trí xã hội được chuyển sang hưởng trợ cấp hưu trí xã hội kể từ ngày Nghị định này có hiệu lực, 2. Chủ tịch Ủy ban nhân dân cấp xã căn cứ danh sách, hồ sơ của đối tượng đang hưởng trợ cấp xã hội hằng tháng xem xét quyết định chuyển sang hưởng trợ cấp hưu trí xã hội theo quy định tại Nghị định này. Đối tượng không phải làm văn bản đề nghị hưởng trợ cấp hưu trí xã hội theo quy định tại điểm a khoản 1 Điều 4 Nghị định này."
+      }
+    ]
+  },
+  {
+    "key": "funeral_court_recipient",
+    "description": "Thân nhân nhận trợ cấp mai táng khi Tòa án tuyên bố người đủ điều kiện đã chết",
+    "value": "relative",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "85",
+        "clause": "3",
+        "quote": "3. Trường hợp đối tượng quy định tại các điểm a, b và c khoản 1 Điều này bị Tòa án tuyên bố là đã chết thì thân nhân được hưởng trợ cấp mai táng quy định tại khoản 2 Điều này."
+      }
+    ]
+  },
+  {
+    "key": "health_card_validity",
+    "description": "Hiệu lực thẻ làm căn cứ xét quyền lợi của người khám",
+    "value": "active_card",
+    "unit": "quy tắc",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "16",
+        "clause": "1",
+        "quote": "1. Thẻ bảo hiểm y tế có mã số bảo hiểm y tế được cấp cho người tham gia bảo hiểm y tế và làm căn cứ để được hưởng các quyền lợi về bảo hiểm y tế theo quy định của Luật này. Thẻ bảo hiểm y tế được cấp bằng bản điện tử, bản giấy và có giá trị pháp lý như nhau."
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "16",
+        "clause": "4",
+        "quote": "4. Thẻ bảo hiểm y tế không có giá trị sử dụng trong các trường hợp sau đây: a) Thẻ đã hết thời hạn sử dụng; b) Thẻ bị sửa chữa, tẩy xóa; c) Người có tên trong thẻ không tiếp tục tham gia bảo hiểm y tế."
+      }
+    ]
+  }
+]
