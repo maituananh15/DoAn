@@ -45,6 +45,9 @@ def articles(path, footnote=None):
         note = notes.find(f"{word}footnote[@{word}id='{footnote}']")
         text = "\n".join("".join(p.itertext()).strip() for p in note.findall(word + "p"))
     raw = unicodedata.normalize("NFC", text)
+    if path.startswith("cong_van/"):
+        parts = re.split(r"(?m)^(\d+)\.\s+", raw)
+        return tuple(("Mục " + n, section) for n, section in zip(parts[1::2], parts[2::2]))
     parts = re.split(r"(?m)^Điều\s+(\d+)\.", raw)
     return tuple(zip(parts[1::2], parts[2::2]))
 
@@ -54,6 +57,10 @@ def matches(citation):
         if number != citation.article:
             continue
         quote = normalize(citation.quote)
+        if number.startswith("Mục "):
+            # Trích nguyên hàng đến hết cột lịch sử. Căn cứ phải có cả loại cơ sở và tiêu đề cột.
+            return any(citation.clause + ":" in line and quote in normalize(line)
+                       for line in section.splitlines())
         position = normalize(section).find(quote)
         if position < 0:
             continue
@@ -77,7 +84,7 @@ class PolicyTests(unittest.TestCase):
                     self.assertTrue(matches(source), source)
 
     def test_inventory_and_declared_gaps(self):
-        self.assertEqual(len(POLICY.rows), 142)
+        self.assertEqual(len(POLICY.rows), 146)
         expected = {"base_before_july", "min_wage_2025", "buyback_interest_2026",
                     "rural_poverty_2026", "local_social_extra", "local_voluntary_extra",
                     "health_special_2026"}

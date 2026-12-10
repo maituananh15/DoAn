@@ -13,6 +13,14 @@ def contribution_windows(data, ctx):
     total = data.total_bb
     if total is not None:
         total = number("total_bb", total, "Tổng thời gian bắt buộc đã đóng là bao nhiêu tháng?")
+    for i, window in enumerate((shorter, longer)):
+        if counts[i] is not None:
+            counts[i] = number(f"eligible_bb_months_{window}", counts[i],
+                               f"Trong {window} tháng trước sinh có bao nhiêu tháng đóng bắt buộc?",
+                               maximum=window if total is None else min(total, window))
+    recent, extended = counts
+    if recent is not None and extended is not None and not 0 <= extended - recent <= longer - shorter:
+        ask("eligible_bb_months_24", "Bạn kiểm tra lại số tháng đóng ở hai cửa sổ lồng nhau được không?")
     if data.contribution_months is not None:
         records = data.contribution_months
         if not isinstance(records, (tuple, list)):
@@ -31,27 +39,26 @@ def contribution_windows(data, ctx):
         cutoff = ctx.param("maternity_month_cutoff")
         last_months = {first if day.day >= cutoff and first in months else shift_month(first, -1)
                        for day in (span.start, span.end)}
-        for i, window in enumerate((shorter, longer)):
-            options = {sum(shift_month(last, 1 - window) <= m <= last for m in months)
-                       for last in last_months}
-            if len(options) != 1:
-                ask("event_date", "Ngày sinh nằm trước hay từ ngày tính cả tháng sinh?")
-            actual = options.pop()
-            if counts[i] is not None and counts[i] != actual:
-                ask("contribution_months", "Số tháng khai trong cửa sổ khác với lịch thực đóng. Số nào đúng?")
-            counts[i] = actual
-    for i, window in enumerate((shorter, longer)):
-        if counts[i] is not None:
-            counts[i] = number(f"eligible_bb_months_{window}", counts[i],
-                               f"Trong {window} tháng trước sinh có bao nhiêu tháng đóng bắt buộc?",
-                               maximum=window if total is None else min(total, window))
-    recent, extended = counts
-    if recent is not None and extended is not None and not 0 <= extended - recent <= longer - shorter:
-        ask("eligible_bb_months_24", "Bạn kiểm tra lại số tháng đóng ở hai cửa sổ lồng nhau được không?")
-    return recent, extended, total
+        options = []
+        for last in sorted(last_months):
+            pair = tuple(sum(shift_month(last, 1 - window) <= m <= last for m in months)
+                         for window in (shorter, longer))
+            if all(claimed is None or claimed == actual for claimed, actual in zip(counts, pair)):
+                options.append((*pair, total))
+        if not options:
+            ask("contribution_months", "Số tháng khai trong cửa sổ khác với lịch thực đóng. Số nào đúng?")
+        return tuple(dict.fromkeys(options))
+    return ((recent, extended, total),)
 
 
 def mother_qualifies(data, ctx, counts):
+    answers = {_qualifies_in_window(data, ctx, window) for window in counts}
+    if len(answers) != 1:
+        ask("event_date", "Ngày sinh nằm trước hay từ ngày tính cả tháng sinh?")
+    return answers.pop()
+
+
+def _qualifies_in_window(data, ctx, counts):
     recent, extended, total = counts
     ordinary = ctx.param("mat_ordinary")
     if recent is not None and recent >= ordinary["required"]:

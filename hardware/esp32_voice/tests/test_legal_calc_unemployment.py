@@ -121,3 +121,21 @@ class UnemploymentTests(unittest.TestCase):
         result = self.claim(mode="deadline", end_on=date(2025, 12, 20), filing_on=None,
                             employer_unable_to_pay=True, employer_confirmation_on=date(2026, 1, 20))
         self.assertEqual((result.status, result.value("nominal_deadline")), ("ok", date(2026, 4, 20)))
+
+    def test_r2_01_confirmed_insolvent_employer(self):
+        """Nghị-định-374-2025-NĐ-CP.docx | Điều 3 khoản 6, Điều 14 khoản 2.a.
+        Luật-74-2025-QH15.docx | Điều 38.1, 39.2. Đã xác nhận thuộc khoản 6,
+        nên thỏa điều kiện đang đóng. 24 tháng chưa dùng cho 3 tháng trợ cấp.
+        """
+        result = calculate(UnemploymentInput(
+            mode="duration", end_on=date(2026, 4, 30), filing_on=date(2026, 9, 2),
+            employer_unable_to_pay=True, employer_confirmation_on=date(2026, 9, 1),
+            lawful_end=True, pension_eligible=False, contract_kind="regular",
+            recent_window_paid=18, unapplied_months=24, exclusion_in_wait=False))
+        self.assertEqual(result.status, "ok", result.reason)
+        self.assertEqual(result.value("months"), 3)
+
+    def test_r2_01_conflicting_insurance_status(self):
+        r = self.claim(employer_unable_to_pay=True, employer_confirmation_on=date(2026, 9, 1),
+                       insured_at_end=False)
+        self.assertEqual((r.status, r.missing_slots[0].key), ("need_input", "insured_at_end"))

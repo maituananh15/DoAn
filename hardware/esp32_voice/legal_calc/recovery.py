@@ -26,6 +26,7 @@ class RecoveryInput(CalcInput):
     children_this_birth: int | None = None
     surgery: bool | None = None
     returned_early: bool | None = None
+    employment_ended_before_birth: bool | None = None  # Hợp đồng của người mang thai hộ.
     actual_days: int | None = None  # Tổng số ngày liên tục của đợt đã quyết định.
 
 
@@ -54,6 +55,10 @@ def _maternity_limit(data, ctx):
     limits = ctx.param("recovery_mat_days")
     if event == "loss":
         return limits["other"]
+    if event == "surrogate_birth" and flag(
+            "employment_ended_before_birth", data.employment_ended_before_birth,
+            "Người mang thai hộ đã chấm dứt hợp đồng hoặc thôi việc trước khi sinh chưa?"):
+        ineligible("Người mang thai hộ đã thôi việc trước khi sinh nên không được dưỡng sức theo Điều 54.")
     if flag("returned_early", data.returned_early, "Người mẹ có trở lại làm việc trước khi hết thời gian nghỉ sinh không?"):
         ineligible("Trở lại làm việc trước hạn nghỉ sinh không thuộc diện dưỡng sức này.")
     count = number("children_this_birth", data.children_this_birth, "Lần này sinh bao nhiêu con?", minimum=1)

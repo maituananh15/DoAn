@@ -46,7 +46,7 @@ class SicknessTests(unittest.TestCase):
 
     def test_list_or_other_leave_must_be_confirmed(self):
         self.assertEqual(self.sick(kind="long", year_days_used=30).status, "need_input")
-        for change in (dict(overlapping=True), dict(eligible_event=False),
+        for change in (dict(overlapping=True, overlap_days=4), dict(eligible_event=False),
                        dict(participant_group="voluntary")):
             self.assertEqual(self.sick(**change).status, "ineligible")
         self.assertEqual(self.sick(overlapping=None).status, "need_input")
@@ -97,4 +97,48 @@ class SicknessTests(unittest.TestCase):
         result = self.sick(mode="rate", year_days_used=28, listed_long_illness=True, salary_basis=None)
         self.assertEqual((result.value("ordinary_days"), result.value("rate")), (2, 75))
         self.assertEqual((result.value("long_days"), result.value("long_rate")), (2, 50))
+        self.assertNotIn("amount", {v.key for v in result.values})
+
+    def test_r2_05_exclude_overlap_before_rounding_each_day(self):
+        days = dict(overlapping=True, salary_basis=4_800_000, approved_work_days=5)
+        self.assertEqual(self.sick(**days, overlap_days=2).value("amount"), 450_000)
+        self.assertEqual(self.sick(**days, overlap_days=5).status, "ineligible")
+        self.assertEqual(self.sick(**days, overlap_days=6).status, "need_input")
+        part = self.sick(overlapping=True, approved_work_days=None, workday_fractions=(1, Decimal(".5")),
+                         overlap_fractions=(Decimal(".75"), Decimal(".5")), salary_basis=4_800_000)
+        self.assertEqual((part.value("paid_days"), part.value("amount")), (Decimal(".5"), 75_000))
+        self.assertEqual(self.sick(overlap_days=False).status, "need_input")
+
+    def test_r2_17_only_count_days_subject_to_the_2025_limit(self):
+        facts = dict(leave_on=date(2025, 9, 8), year_days_used=30, salary_basis=4_800_000,
+                     approved_work_days=1, listed_long_illness=True)
+        for excluded, amount in ((30, 150_000), (0, 100_000)):
+            self.assertEqual(self.sick(**facts, transition_long_days=excluded).value("amount"), amount)
+        self.assertEqual(self.sick(**facts, transition_long_days=31).status, "need_input")
+
+    def test_r2_05_partial_sickness_overlap(self):
+        """Thông-tư-12-2025-TT-BNV.docx | Điều 4 khoản 4, Điều 6 khoản 1.b.
+        Năm ngày có phần trùng phép, số ngày trùng chưa khai. Phải hỏi để tách.
+        Nếu trùng hai ngày thì 3 × 4.800.000 × 75% / 24 = 450.000.
+        """
+        result = calculate(SicknessInput(
+            leave_on=date(2026, 11, 2), kind="self", mode="amount",
+            participant_group="employee", eligible_event=True, overlapping=True,
+            conditions="normal", compulsory_months=60, year_days_used=0,
+            approved_work_days=5, salary_basis=4_800_000))
+        self.assertEqual(result.status, "need_input", result.reason)
+
+    def test_r2_17_sickness_days_in_transition_year(self):
+        """Thông-tư-12-2025-TT-BNV.docx | Điều 4.1. Luật-41-2024-QH15.docx |
+        Điều 43.1.a, 45.2, 45.3.c, 45.5. Đợt đang xét bắt đầu tháng 9/2025.
+        Đã hưởng 30 ngày. Nếu cả 30 thuộc đợt bệnh dài ngày trước 1/7 thì không
+        trừ vào hạn thường: 4.800.000 × 75% / 24 = 150.000 đồng. Nếu cả 30
+        phải trừ thì cùng ngày điều trị tiếp chỉ hưởng 50%, tức 100.000 đồng.
+        """
+        result = calculate(SicknessInput(
+            leave_on=date(2025, 9, 8), kind="self", mode="amount",
+            participant_group="employee", eligible_event=True, overlapping=False,
+            conditions="normal", compulsory_months=60, year_days_used=30,
+            listed_long_illness=True, approved_work_days=1, salary_basis=4_800_000))
+        self.assertEqual(result.status, "need_input", result.values)
         self.assertNotIn("amount", {v.key for v in result.values})

@@ -3,6 +3,7 @@ from bisect import bisect_right
 from dataclasses import dataclass
 from decimal import Decimal
 
+from .benefit_dates import effective_from
 from .common import ask, choice, flag, ineligible, number, outside, percent, run
 from .dates import DateRange, EventDate
 from .params import POLICY
@@ -18,10 +19,13 @@ class SicknessInput(CalcInput):
     conditions: str | None = None  # normal, listed_hazard, hardship_area
     eligible_event: bool | None = None  # Sự kiện thuộc Điều 42, không thuộc diện loại trừ.
     overlapping: bool | None = None  # Các ngày yêu cầu trùng nghỉ chế độ khác.
+    overlap_days: int | None = None  # Số ngày làm việc trọn bị trùng.
+    overlap_fractions: tuple[int | Decimal, ...] | None = None  # Phần trùng từng ngày trong workday_fractions.
     compulsory_months: int | None = None
     voluntary_months: int | None = None
     child_age_months: int | None = None
     year_days_used: int | Decimal | None = None  # Cùng người, cùng năm, cùng con nếu chăm con.
+    transition_long_days: int | Decimal | None = None  # Phần trong tổng đã hưởng thuộc đợt dài ngày cũ.
     listed_long_illness: bool | None = None  # Đang điều trị tiếp bệnh đã xác nhận thuộc danh mục.
     approved_work_days: int | Decimal | None = None  # Các ngày trọn và tối đa một phần ngày.
     workday_fractions: tuple[int | Decimal, ...] | None = None  # Nhiều ngày không trọn.
@@ -29,6 +33,7 @@ class SicknessInput(CalcInput):
 
 
 def _days(data, half):
+    overlap_days = 0 if data.overlap_days is None else data.overlap_days
     def rounded(part):
         whole = int(part)
         fraction = part - whole
@@ -39,11 +44,24 @@ def _days(data, half):
     if data.workday_fractions is None:
         raw = number("approved_work_days", data.approved_work_days, "Thực nghỉ bao nhiêu ngày làm việc?",
                      decimal=True)
-        return rounded(raw)
+        excluded = number("overlap_days", overlap_days, "Có bao nhiêu ngày làm việc trọn bị trùng?",
+                          maximum=int(raw))
+        if data.overlap_fractions is not None:
+            ask("workday_fractions", "Bạn cho thời gian nghỉ và phần trùng của từng ngày được không?")
+        return rounded(raw - excluded)
     if data.approved_work_days is not None or not isinstance(data.workday_fractions, (list, tuple)):
         ask("workday_fractions", "Bạn cho thời gian thực nghỉ của từng ngày được không?")
-    return sum(rounded(number("workday_fractions", part, "Mỗi ngày nghỉ bao nhiêu phần ngày?",
-                              maximum=1, decimal=True)) for part in data.workday_fractions)
+    parts = [number("workday_fractions", part, "Mỗi ngày nghỉ bao nhiêu phần ngày?", maximum=1, decimal=True)
+             for part in data.workday_fractions]
+    if data.overlap_fractions is not None:
+        overlaps = data.overlap_fractions
+        if data.overlap_days is not None or not isinstance(overlaps, (tuple, list)) or len(overlaps) != len(parts):
+            ask("overlap_fractions", "Bạn cho một phần thời gian trùng ứng với mỗi ngày nghỉ được không?")
+        return sum(rounded(part - number("overlap_fractions", overlap, "Phần trùng trong từng ngày là bao nhiêu?",
+                                         maximum=part, decimal=True)) for part, overlap in zip(parts, overlaps))
+    excluded = number("overlap_days", overlap_days, "Có bao nhiêu ngày làm việc trọn bị trùng?",
+                      maximum=parts.count(1))
+    return sum(rounded(part) for part in parts) - excluded
 
 
 def _annual_limit(data, ctx, kind):
@@ -89,8 +107,18 @@ def _calculate(data, ctx):
         ineligible("Người nghỉ không thuộc nhóm được hưởng chế độ ốm đau bắt buộc.")
     if not flag("eligible_event", data.eligible_event, "Đợt nghỉ đã được xác nhận thuộc diện ốm đau chưa?"):
         ineligible("Lý do nghỉ không đủ điều kiện hưởng ốm đau.")
-    if flag("overlapping", data.overlapping, "Các ngày đang đề nghị có trùng thời gian nghỉ chế độ khác không?"):
-        ineligible("Ngày nghỉ trùng với thời gian đã hưởng chế độ khác.")
+    overlaps = flag("overlapping", data.overlapping, "Đợt đang đề nghị có phần nào trùng với thời gian nghỉ chế độ khác không?")
+    actual = None
+    if overlaps or data.overlap_days is not None or data.overlap_fractions is not None:
+        if overlaps and data.overlap_days is None and data.overlap_fractions is None:
+            ask("overlap_days", "Trùng bao nhiêu ngày làm việc trọn, hoặc trùng phần nào trong từng ngày nghỉ?")
+        half = ctx.param("sick_day_value")["half_day"]
+        actual = _days(data, half)
+        has_overlap = bool(data.overlap_days or (data.overlap_fractions and any(data.overlap_fractions)))
+        if overlaps != has_overlap:
+            ask("overlap_days", "Bạn kiểm tra lại số ngày trùng với thông tin về thời gian nghỉ chế độ khác được không?")
+        if overlaps and not actual:
+            ineligible("Toàn bộ thời gian đề nghị trùng với thời gian nghỉ chế độ khác.")
     kind = choice("kind", data.kind, ("self", "long", "child"), "Nghỉ cho bản thân, điều trị tiếp hay chăm con?")
     limit, months, limit_key = _annual_limit(data, ctx, kind)
     ctx.value("annual_limit", limit, "ngày làm việc", kind="ordinary_maximum" if kind == "long" else "maximum")
@@ -102,6 +130,15 @@ def _calculate(data, ctx):
     day_rule = ctx.param("sick_day_value")
     if Decimal(used) % day_rule["half_day"]:
         ask("year_days_used", "Số ngày đã được giải quyết sau quy đổi là bao nhiêu?")
+    if kind != "child" and span.start.year == effective_from(ctx, "sick_transition_2025").year:
+        ctx.param("sick_transition_2025")
+        if used or data.transition_long_days is not None:
+            excluded = number("transition_long_days", data.transition_long_days,
+                              "Trong tổng đã hưởng, bao nhiêu ngày thuộc đợt bệnh dài ngày bắt đầu trước 01/07/2025?",
+                              maximum=used, decimal=True)
+            if Decimal(excluded) % day_rule["half_day"]:
+                ask("transition_long_days", "Số ngày chuyển tiếp đã được giải quyết sau quy đổi là bao nhiêu?")
+            used -= excluded
     remaining = max(0, limit - used)
     if not remaining and kind == "self":
         kind = "long"
@@ -124,7 +161,8 @@ def _calculate(data, ctx):
     if mode == "limit" or (mode == "rate" and data.approved_work_days is None
                            and data.workday_fractions is None):
         return
-    actual = _days(data, day_rule["half_day"])
+    if actual is None:
+        actual = _days(data, day_rule["half_day"])
     days = actual if kind == "long" else min(actual, remaining)
     weighted = days * rate
     if kind == "self" and actual > days and _continued_treatment(data, ctx):

@@ -3,6 +3,7 @@ import unittest
 from dataclasses import replace
 from datetime import date
 
+from legal_calc.dates import DateRange
 from legal_calc.survivor import Relative, SurvivorInput, calculate
 
 
@@ -127,3 +128,125 @@ class SurvivorTests(unittest.TestCase):
     def test_circular_12_cites_the_date_for_assessing_a_relatives_age(self):
         result = self.claim(claim="monthly", relatives=(self.spouse,))
         self.assertTrue(any(s.article == "18" and s.clause == "2.a" for s in result.sources))
+
+    def test_r2_09_survivor_can_pay_missing_month(self):
+        """Thông-tư-12-2025-TT-BNV.docx | Điều 18.1. Luật-41-2024-QH15.docx |
+        Điều 33.7, 86.1.a và 87.1. 179 tháng thiếu 1; nếu chọn đóng tiếp với
+        lương 5.000.000 thì đóng 1.100.000, con có người nuôi hưởng 1.265.000/tháng.
+        """
+        child = Relative(person="con", relation="child", age_months=120, without_carer=False)
+        result = calculate(SurvivorInput(
+            claim="monthly", regime="compulsory", deceased_status="reserved",
+            death_on=date(2026, 10, 1), compulsory_months=179, occupational_death=False,
+            relatives=(child,)))
+        self.assertEqual(result.status, "need_input", result.reason)
+
+    def test_r2_10_relative_known_only_by_year(self):
+        """Thông-tư-12-2025-TT-BNV.docx | Điều 18.2.a,b. Luật-41-2024-QH15.docx |
+        Điều 86.2.c và 87.1. Hồ sơ người vợ chỉ có năm 1950: lấy 01/01/1950;
+        đến cuối T10/2026 đủ tuổi. 50% × 2.530.000 = 1.265.000.
+        """
+        wife = Relative(person="vợ", relation="spouse", sex="female",
+                                 birth=DateRange.year(1950), salaried_and_compulsory=False,
+                                 income_kind="none", without_carer=False)
+        result = calculate(SurvivorInput(
+            claim="monthly", regime="compulsory", deceased_status="pension",
+            death_on=date(2026, 10, 12), relatives=(wife,)))
+        self.assertEqual(result.status, "ok", result.reason)
+        self.assertEqual(result.value("monthly_amount"), 1_265_000)
+
+    def test_r2_11_pensioner_lump_sum_elected(self):
+        """Luật-41-2024-QH15.docx | Điều 88.1.b, 88.2.b,c và 89.2.b.
+        Vợ là thân nhân duy nhất đã chọn một lần. Dù đủ hay không đủ tuất
+        tháng thì (48 − 0,5) × 4.000.000 = 190.000.000.
+        """
+        wife = Relative(person="vợ", relation="spouse")
+        result = calculate(SurvivorInput(
+            claim="lump_sum", regime="compulsory", deceased_status="pension",
+            death_on=date(2026, 10, 12), relatives=(wife,), wants_lump_sum=True,
+            pension_vnd=4_000_000, pension_month_index=3))
+        self.assertEqual(result.status, "ok", result.reason)
+        self.assertEqual(result.value("lump_sum"), 190_000_000)
+
+    def test_r2_15_funeral_for_active_worker_on_injury_allowance(self):
+        """Nghị-định-158-2025-NĐ-CP.docx | Điều 19.1.a. Luật-41-2024-QH15.docx |
+        Điều 85.2. Đang đóng và đang hưởng trợ cấp TNLĐ tháng, chưa nghỉ việc.
+        Dù chỉ có 9 tháng đóng và chết vì nguyên nhân khác, mai táng bằng
+        10 × 2.530.000 = 25.300.000 đồng cho người lo mai táng.
+        """
+        result = calculate(SurvivorInput(
+            claim="funeral", regime="compulsory", deceased_status="risk_allowance",
+            death_on=date(2026, 10, 9), compulsory_months=9,
+            occupational_death=False, left_work=False, organizer="chị gái"))
+        self.assertEqual(result.status, "ok", result.reason)
+        self.assertEqual(result.value("funeral_grant"), 25_300_000)
+
+    def test_r2_19_existing_two_survivor_awards(self):
+        """Thông-tư-12-2025-TT-BNV.docx | Điều 18.4. Luật-41-2024-QH15.docx |
+        Điều 87.1,2. Bà có ba người con đã mất, tổng trợ cấp cũ 1.600.000.
+        Nếu đây là hai suất tuất cũ, tổng thấp hơn 2.530.000 thì được xét
+        thêm 1.265.000, thành 2.865.000 đồng. Trường thu nhập chỉ cho loại
+        trợ cấp chung và tổng tiền, phải xác minh các suất cũ trước khi tính.
+        """
+        mother = Relative(
+            person="mẹ", relation="parent", sex="female", birth=date(1940, 1, 1),
+            maintenance_duty=True, salaried_and_compulsory=False, without_carer=False,
+            income_kind="monthly_allowance", income_vnd=1_600_000, qualifying_deaths=3)
+        result = calculate(SurvivorInput(
+            claim="monthly", regime="compulsory", death_on=date(2026, 10, 9),
+            deceased_status="pension", relatives=(mother,)))
+        self.assertEqual(result.status, "need_input", result.values)
+        self.assertNotIn("monthly_amount", {v.key for v in result.values if v.kind == "actual"})
+
+    def test_r2_09_topup_cost_and_six_month_boundary(self):
+        facts = dict(claim="monthly", deceased_status="reserved", last_insured_wage=5_000_000)
+        for months, cost in ((179, 1_100_000), (174, 6_600_000)):
+            r = self.claim(**facts, compulsory_months=months, shortfall_paid=True)
+            self.assertEqual((r.value("topup_amount"), r.value("monthly_amount")), (cost, 1_265_000))
+        self.assertEqual(self.claim(**facts, compulsory_months=173, shortfall_paid=True).status, "ineligible")
+        self.assertEqual(self.claim(**facts, compulsory_months=179, shortfall_paid=False).status, "ineligible")
+
+    def test_r2_09_topup_for_worker_receiving_injury_allowance(self):
+        # TT 12 Điều 18.1 và NĐ 158 Điều 19.1.b. Các tháng đóng còn được tính dù đang hưởng trợ cấp.
+        for status in ("risk_allowance", "suspended_risk_allowance"):
+            with self.subTest(status=status):
+                facts = dict(claim="monthly", deceased_status=status, left_work=False,
+                             compulsory_months=179, risk_impairment=60, last_insured_wage=5_000_000)
+                pending = self.claim(**facts)
+                self.assertEqual(pending.status, "need_input", pending.reason)
+                self.assertEqual(pending.value("shortfall_months"), 1)
+                paid = self.claim(**facts, shortfall_paid=True)
+                self.assertEqual((paid.value("topup_amount"), paid.value("monthly_amount")),
+                                 (1_100_000, 1_265_000))
+
+    def test_r2_10_official_year_and_uncertain_birth_at_age_boundary(self):
+        wife = replace(self.spouse, age_months=None, birth=DateRange.year(1969), without_carer=False)
+        facts = dict(claim="monthly", deceased_status="pension")
+        pending = self.claim(**facts, relatives=(wife,))
+        self.assertEqual((pending.status, pending.missing_slots[0].key), ("need_input", "vợ.birth"))
+        official = self.claim(**facts, relatives=(replace(wife, incomplete_birth_record=True),))
+        self.assertEqual(official.value("monthly_amount"), 1_265_000)
+
+    def test_r2_11_lump_election_requires_a_statutory_relative(self):
+        facts = dict(claim="lump_sum", deceased_status="pension", pension_vnd=4_000_000,
+                     pension_month_index=3, wants_lump_sum=True)
+        for relation, state in (("other", "out_of_scope"), ("unknown", "need_input")):
+            self.assertEqual(self.claim(**facts, relatives=(Relative(person="A", relation=relation),)).status, state)
+
+    def test_r2_15_active_and_suspended_injury_allowance(self):
+        for status in ("risk_allowance", "suspended_risk_allowance"):
+            r = self.claim(deceased_status=status, left_work=False, compulsory_months=1)
+            self.assertEqual(r.value("funeral_grant"), 25_300_000)
+            self.assertTrue(any(s.article == "19" and s.clause == "1.a" for s in r.sources))
+
+    def test_r2_19_combine_existing_awards_with_new_entitlement(self):
+        mother = replace(self.spouse, relation="parent", maintenance_duty=True, without_carer=False,
+                         income_kind="monthly_allowance", income_vnd=1_600_000, qualifying_deaths=3,
+                         prior_awards=2, prior_survivor_total=1_600_000)
+        r = self.claim(claim="monthly", relatives=(mother,))
+        self.assertEqual((r.value("additional_monthly_amount"), r.value("monthly_amount")), (1_265_000, 2_865_000))
+        self.assertEqual(self.claim(claim="monthly", relatives=(replace(mother, prior_survivor_total=None),)).status,
+                         "need_input")
+        child = replace(self.child, qualifying_deaths=3, prior_awards=2, prior_survivor_total=2_530_000)
+        r = self.claim(claim="monthly", relatives=(child,))
+        self.assertEqual((r.value("additional_monthly_amount"), r.value("monthly_amount")), (0, 2_530_000))

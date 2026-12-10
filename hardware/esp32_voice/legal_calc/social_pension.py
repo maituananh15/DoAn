@@ -1,8 +1,9 @@
 """C12 – trợ cấp hưu trí xã hội và trường hợp đồng thời hưởng trợ cấp xã hội."""
 from dataclasses import dataclass
 
+from .benefit_dates import single_month
 from .common import ask, choice, flag, ineligible, number, outside, run
-from .dates import EventDate
+from .dates import DateRange, EventDate
 from .params import POLICY
 from .types import CalcInput
 
@@ -14,6 +15,7 @@ class SocialPensionInput(CalcInput):
     vn_citizen: bool | None = None
     poor_or_near_poor: bool | None = None
     filing_state: str | None = None  # filed, not_filed, transferred (đã xác nhận theo Điều 7)
+    decision_signed_on: EventDate | None = None  # Ngày hoặc tháng ký quyết định hưởng.
     pension_or_monthly_bhxh: int | None = None  # 0 nếu xác nhận không hưởng.
     existing_social_allowance: int | None = None  # 0 nếu không đồng thời thuộc diện.
     mode: str = "amount"  # eligibility, amount, local
@@ -50,15 +52,24 @@ def _calculate(data, ctx):
              (age, pension, filing), True, "social_age", "social_grant")
     if mode == "eligibility":
         return
+    ctx.value("national_amount", national, "đồng/tháng", kind="statutory")
     other = number("existing_social_allowance", data.existing_social_allowance,
                    "Mức trợ cấp xã hội hằng tháng mà người này đồng thời thuộc diện hưởng là bao nhiêu?")
-    ctx.value("national_amount", national, "đồng/tháng", kind="statutory")
     social = national
     if mode == "local":
         if not isinstance(data.province, str) or not data.province.strip():
             ask("province", "Người đề nghị cư trú ở tỉnh, thành phố nào?")
         ctx.param("social_local_authority")
         social += ctx.param("local_social_extra", scope=data.province)
+    if filing == "filed" and social >= other:
+        signed = single_month("decision_signed_on", data.decision_signed_on,
+                              "Chủ tịch UBND cấp xã ký quyết định hưởng vào tháng nào?")
+        at = DateRange.of(data.as_of)
+        if at.end < signed:
+            social = 0
+        elif at.start < signed:
+            ask("as_of", "Bạn muốn tính trợ cấp cho tháng nào so với tháng ký quyết định?")
+        ctx.step("Xét thời gian hưởng từ tháng ký quyết định.", (signed,), social, "social_grant")
     amount = max(other, social)
     ctx.value("selected_scheme", "social_allowance" if other > social else "social_pension", "chế độ")
     ctx.value("monthly_amount", amount, "đồng/tháng")

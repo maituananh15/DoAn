@@ -1182,6 +1182,12 @@
         "article": "3",
         "clause": "1–6",
         "quote": "1. Người lao động đã đóng bảo hiểm thất nghiệp của tháng chấm dứt hợp đồng lao động, hợp đồng làm việc hoặc chấm dứt làm việc theo quy định của pháp luật và được cơ quan bảo hiểm xã hội xác nhận trên sổ bảo hiểm xã hội. 2. Người lao động đã đóng bảo hiểm thất nghiệp của tháng liền kề trước tháng chấm dứt hợp đồng lao động, hợp đồng làm việc hoặc chấm dứt làm việc và được cơ quan bảo hiểm xã hội xác nhận trên sổ bảo hiểm xã hội. 3. Người lao động có tháng liền kề trước tháng chấm dứt hợp đồng lao động, hợp đồng làm việc, chấm dứt làm việc hoặc tháng chấm dứt hợp đồng lao động, hợp đồng làm việc, chấm dứt làm việc mà nghỉ việc do ốm đau, thai sản từ 14 ngày làm việc trở lên trong tháng, không hưởng tiền lương tháng tại đơn vị và được cơ quan bảo hiểm xã hội xác nhận trên sổ bảo hiểm xã hội. 4. Người lao động có tháng liền kề trước tháng chấm dứt hợp đồng lao động, hợp đồng làm việc, chấm dứt làm việc hoặc tháng chấm dứt hợp đồng lao động, hợp đồng làm việc, chấm dứt làm việc mà nghỉ việc không hưởng lương từ 14 ngày làm việc trở lên trong tháng tại đơn vị và được cơ quan bảo hiểm xã hội xác nhận trên sổ bảo hiểm xã hội. 5. Người lao động có tháng liền kề trước tháng chấm dứt hợp đồng lao động, hợp đồng làm việc, chấm dứt làm việc hoặc tháng chấm dứt hợp đồng lao động, hợp đồng làm việc, chấm dứt làm việc mà tạm hoãn thực hiện hợp đồng lao động hoặc hợp đồng làm việc từ 14 ngày làm việc trở lên trong tháng tại đơn vị và được cơ quan bảo hiểm xã hội xác nhận trên sổ bảo hiểm xã hội. 6. Người lao động nghỉ việc tại đơn vị sử dụng lao động không còn khả năng đóng bảo hiểm thất nghiệp cho người lao động quy định tại khoản 2 Điều 26 Nghị định số 158/2025/NĐ-CP ngày 25 tháng 6 năm 2025 của Chính phủ quy định chi tiết một số điều của Luật Bảo hiểm xã hội về bảo hiểm xã hội bắt buộc."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-374-2025-NĐ-CP.docx",
+        "article": "3",
+        "clause": "6",
+        "quote": "6. Người lao động nghỉ việc tại đơn vị sử dụng lao động không còn khả năng đóng bảo hiểm thất nghiệp cho người lao động quy định tại khoản 2 Điều 26 Nghị định số 158/2025/NĐ-CP"
       }
     ]
   },
@@ -1328,7 +1334,7 @@
     "description": "Trẻ <6 tuổi, áp cho chính người đi khám",
     "value": 6,
     "unit": "năm",
-    "start": "2025-07-01",
+    "start": "2025-01-01",
     "end": null,
     "scope": "national",
     "sources": [
@@ -1337,6 +1343,12 @@
         "article": "12",
         "clause": "3.h",
         "quote": "h) Trẻ em dưới 6 tuổi;"
+      },
+      {
+        "path": "van_ban_hop_nhat/Văn-bản-hợp-nhất-40-VBHN-VPQH.docx",
+        "article": "16",
+        "clause": "3.d",
+        "quote": "Trường hợp trẻ đủ 72 tháng tuổi mà chưa đến kỳ nhập học thì thẻ bảo hiểm y tế có giá trị sử dụng đến ngày 30 tháng 9 của năm đó."
       }
     ]
   },
@@ -1546,6 +1558,40 @@
     ]
   },
   {
+    "key": "health_outpatient_mid_before_july",
+    "description": "Ngoại trú tự đi trước lộ trình tháng 7/2026, bệnh ngoài danh mục tại cấp và tuyến tương ứng",
+    "value": {
+      "lower": 50,
+      "upper_exclusive": 70,
+      "rate": 0
+    },
+    "unit": "điểm, %",
+    "start": "2025-07-01",
+    "end": "2026-06-30",
+    "scope": "national",
+    "sources": [
+      {
+        "path": "cong_van/Công-văn-302-CSYT-CĐ.docx",
+        "article": "Mục 1",
+        "clause": "Trước ngày 01/7/2026",
+        "quote": "Cấp khám chữa bệnh: Cấp cơ bản | Loại hình cơ sở y tế: Cơ sở đạt số điểm từ 50 điểm đến dưới 70 điểm (trừ các cơ sở KCB trước ngày 01/01/2025 đã được cơ quan có thẩm quyền xác định là tuyến huyện) | Trước ngày 01/7/2026: - 100% mức hưởng thuộc phạm vi được hưởng đối với các bệnh/nhóm bệnh thuộc Phụ lục 02 ban hành kèm theo Thông tư số 01/2025/TT-BYT; - 0% đối với các bệnh/nhóm bệnh còn lại."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "19",
+        "clause": "2",
+        "quote": "2. Từ ngày 01 tháng 7 năm 2026, khi khám bệnh, chữa bệnh ngoại trú tại cơ sở khám bệnh, chữa bệnh cấp cơ bản đạt số điểm từ 50 điểm đến dưới 70 điểm, người tham gia bảo hiểm y tế được quỹ bảo hiểm y tế thanh toán 50% mức hưởng."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "70",
+        "clause": "2",
+        "quote": "các điều 14, 15, 17, 18, 19"
+      }
+    ],
+    "family": "health_outpatient_mid"
+  },
+  {
     "key": "health_outpatient_mid",
     "description": "Ngoại trú cơ bản 50–<70 điểm: 50% mức hưởng",
     "value": {
@@ -1565,6 +1611,42 @@
         "quote": "2. Từ ngày 01 tháng 7 năm 2026, khi khám bệnh, chữa bệnh ngoại trú tại cơ sở khám bệnh, chữa bệnh cấp cơ bản đạt số điểm từ 50 điểm đến dưới 70 điểm, người tham gia bảo hiểm y tế được quỹ bảo hiểm y tế thanh toán 50% mức hưởng."
       }
     ]
+  },
+  {
+    "key": "health_outpatient_old_before_july",
+    "description": "Ngoại trú tự đi trước lộ trình tháng 7/2026, bệnh ngoài danh mục tại cấp và tuyến tương ứng",
+    "value": 0,
+    "unit": "%",
+    "start": "2025-07-01",
+    "end": "2026-06-30",
+    "scope": "national",
+    "sources": [
+      {
+        "path": "cong_van/Công-văn-302-CSYT-CĐ.docx",
+        "article": "Mục 1",
+        "clause": "Trước ngày 01/7/2026",
+        "quote": "Cấp khám chữa bệnh: Cấp cơ bản | Loại hình cơ sở y tế: - Các cơ sở KCB trước ngày 01/01/2025 đã được cơ quan có thẩm quyền xác định là tuyến tỉnh hoặc tương đương tuyến tỉnh - Các cơ sở KCB trước ngày 01/01/2025 đã được cơ quan có thẩm quyền xác định là tuyến Trung ương hoặc tương đương tuyến Trung ương | Trước ngày 01/7/2026: - 100% mức hưởng thuộc phạm vi được hưởng đối với các bệnh/nhóm bệnh thuộc Phụ lục 02 ban hành kèm theo Thông tư số 01/2025/TT-BYT; - 0% đối với các bệnh/nhóm bệnh còn lại."
+      },
+      {
+        "path": "cong_van/Công-văn-302-CSYT-CĐ.docx",
+        "article": "Mục 1",
+        "clause": "Trước ngày 01/7/2026",
+        "quote": "Cấp khám chữa bệnh: Cấp chuyên sâu | Loại hình cơ sở y tế: Các cơ sở KCB trước ngày 01/01/2025 đã được cơ quan có thẩm quyền xác định là tuyến tỉnh | Trước ngày 01/7/2026: - 100% mức hưởng thuộc phạm vi được hưởng đối với các bệnh/nhóm bệnh thuộc Phụ lục 01 ban hành kèm theo Thông tư số 01/2025/TT-BYT; - 0% đối với các bệnh/nhóm bệnh còn lại."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "19",
+        "clause": "3, 4",
+        "quote": "3. Từ ngày 01 tháng 7 năm 2026, khi khám bệnh, chữa bệnh ngoại trú tại cơ sở khám bệnh, chữa bệnh cấp cơ bản mà trước ngày 01 tháng 01 năm 2025 đã được cơ quan có thẩm quyền xác định là tuyến tỉnh hoặc tuyến trung ương hoặc tương đương tuyến tỉnh hoặc tuyến trung ương, người tham gia bảo hiểm y tế được quỹ bảo hiểm y tế thanh toán 50% mức hưởng. 4. Từ ngày 01 tháng 7 năm 2026, khi khám bệnh, chữa bệnh ngoại trú tại cơ sở khám bệnh, chữa bệnh cấp chuyên sâu mà trước ngày 01 tháng 01 năm 2025 đã được cơ quan có thẩm quyền xác định là tuyến tỉnh theo quy định tại điểm h khoản 4 Điều 22 của Luật Bảo hiểm y tế, người tham gia bảo hiểm y tế được quỹ bảo hiểm y tế thanh toán 50% mức hưởng."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "70",
+        "clause": "2",
+        "quote": "các điều 14, 15, 17, 18, 19"
+      }
+    ],
+    "family": "health_outpatient_old"
   },
   {
     "key": "health_outpatient_old",
@@ -2258,6 +2340,12 @@
         "article": "11",
         "clause": "1, 2",
         "quote": "1. Thời gian tối đa nghỉ việc hưởng dưỡng sức, phục hồi sức khỏe sau thai sản theo quy định tại khoản 2 Điều 60 của Luật Bảo hiểm xã hội được tính cho từng lần nghỉ việc hưởng chế độ thai sản. 2. Trường hợp người lao động đang nghỉ hằng năm, nghỉ việc riêng, nghỉ không hưởng lương theo quy định của pháp luật lao động, nghỉ hưởng nguyên lương theo pháp luật chuyên ngành khác hoặc người lao động không nghỉ việc thì không được hưởng dưỡng sức, phục hồi sức khỏe sau thai sản."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "54",
+        "clause": "3.b",
+        "quote": "trừ trường hợp lao động nữ mang thai hộ chấm dứt hợp đồng lao động, hợp đồng làm việc hoặc thôi việc trước thời điểm sinh con."
       }
     ]
   },
@@ -2319,6 +2407,18 @@
         "article": "85",
         "clause": "1.a–c",
         "quote": "a) Đối tượng quy định tại khoản 1 và khoản 2 Điều 2 của Luật này có thời gian đóng bảo hiểm xã hội bắt buộc từ đủ 12 tháng trở lên; b) Chết do tai nạn lao động, bệnh nghề nghiệp theo quy định của pháp luật về an toàn, vệ sinh lao động; c) Người đang hưởng hoặc đang tạm dừng hưởng lương hưu; người đang hưởng hoặc đang tạm dừng hưởng trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng đã nghỉ việc."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "19",
+        "clause": "1",
+        "quote": "1. Người đang hưởng hoặc đang tạm dừng hưởng trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng mà đang tham gia hoặc đang bảo lưu thời gian đóng bảo hiểm xã hội khi chết được giải quyết chế độ tử tuất như sau:"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "19",
+        "clause": "1.a",
+        "quote": "a) Thân nhân, tổ chức, cá nhân lo mai táng được hưởng trợ cấp mai táng theo quy định tại khoản 2 Điều 85 của Luật Bảo hiểm xã hội;"
       }
     ]
   },
@@ -2362,6 +2462,12 @@
         "article": "86",
         "clause": "1.a–d",
         "quote": "a) Có thời gian đóng bảo hiểm xã hội bắt buộc từ đủ 15 năm trở lên; b) Đang hưởng lương hưu hoặc đang tạm dừng hưởng lương hưu; c) Chết do tai nạn lao động, bệnh nghề nghiệp theo quy định của pháp luật về an toàn, vệ sinh lao động; d) Đang hưởng hoặc đang tạm dừng hưởng trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng với mức suy giảm khả năng lao động từ 61% trở lên."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-158-2025-NĐ-CP.docx",
+        "article": "19",
+        "clause": "1.b",
+        "quote": "b) Trường hợp đang hưởng, đang tạm dừng hưởng trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng với mức suy giảm khả năng lao động từ 61% trở lên hoặc đang tham gia, đang bảo lưu có thời gian đóng bảo hiểm xã hội bắt buộc từ đủ 15 năm trở lên"
       }
     ]
   },
@@ -2394,6 +2500,18 @@
         "article": "18",
         "clause": "2.d",
         "quote": "d) Việc thực hiện giám định mức suy giảm khả năng lao động của thân nhân người lao động để hưởng trợ cấp tuất hằng tháng phải đảm bảo thời hạn theo quy định tại khoản 4 Điều 86 của Luật Bảo hiểm xã hội, trừ trường hợp thân nhân của người lao động trước đó đã có Biên bản giám định mức suy giảm khả năng lao động của Hội đồng giám định y khoa kết luận bị suy giảm khả năng lao động từ 81% trở lên hoặc thân nhân của người lao động là người khuyết tật đặc biệt nặng mà giấy xác nhận mức độ khuyết tật đặc biệt nặng có thể hiện kết luận của Hội đồng giám định y khoa ghi rõ tỷ lệ phần trăm suy giảm khả năng lao động từ 81% trở lên."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "18",
+        "clause": "2.b",
+        "quote": "chỉ có năm sinh thì lấy ngày 01 tháng 01 của năm sinh để xác định tuổi của thân nhân người lao động"
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "18",
+        "clause": "2.b",
+        "quote": "không xác định được ngày sinh mà chỉ có tháng, năm sinh thì lấy ngày 01 của tháng, năm sinh"
       }
     ]
   },
@@ -2451,7 +2569,8 @@
     "description": "Một người mất: tối đa 4 thân nhân. Từ 2 người mất đủ diện: thân nhân hưởng 2 lần mức quy định",
     "value": {
       "beneficiaries": 4,
-      "multiple": 2
+      "multiple": 2,
+      "extra_award": 1
     },
     "unit": "người, lần",
     "start": "2025-07-01",
@@ -2463,6 +2582,12 @@
         "article": "87",
         "clause": "2",
         "quote": "2. Trường hợp một người chết hoặc bị Tòa án tuyên bố là đã chết thuộc đối tượng quy định tại khoản 1 Điều 86 của Luật này thì số thân nhân được hưởng trợ cấp tuất hằng tháng tối đa 04 người; trường hợp có từ 02 người chết hoặc bị Tòa án tuyên bố là đã chết trở lên thì thân nhân được hưởng 02 lần mức trợ cấp quy định tại khoản 1 Điều này."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "18",
+        "clause": "4",
+        "quote": "4. Trường hợp thân nhân đã được giải quyết hưởng 02 lần mức trợ cấp tuất hằng tháng mà tổng mức hưởng thấp hơn mức tham chiếu thì thân nhân vẫn thuộc diện được giải quyết hưởng 01 lần mức trợ cấp theo quy định tại khoản 1 Điều 87 của Luật Bảo hiểm xã hội."
       }
     ]
   },
@@ -2528,6 +2653,12 @@
         "article": "3",
         "clause": "1",
         "quote": "1. Đối tượng quy định tại Điều 2 Nghị định này được hưởng trợ cấp hưu trí xã hội hằng tháng mức 500.000 đồng/tháng. Trường hợp đối tượng quy định tại Điều 2 Nghị định này đồng thời thuộc đối tượng hưởng trợ cấp xã hội hằng tháng thì được hưởng chế độ trợ cấp cao hơn."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-176-2025-NĐ-CP.docx",
+        "article": "4",
+        "clause": "1.b",
+        "quote": "Thời gian hưởng chế độ trợ cấp hưu trí xã hội hằng tháng tính từ tháng Chủ tịch Ủy ban nhân dân cấp xã ký quyết định;"
       }
     ]
   },
@@ -3180,7 +3311,14 @@
         "1.b",
         "1.đ",
         "3.t",
-        "3.u"
+        "3.u",
+        "nd188.5.1",
+        "nd188.5.2",
+        "nd188.5.3",
+        "nd188.5.4",
+        "nd188.5.5",
+        "nd188.5.6",
+        "nd188.5.7"
       ],
       "established": [
         "3.e",
@@ -3354,7 +3492,14 @@
         "5.a",
         "5.b",
         "5.c",
-        "5.d"
+        "5.d",
+        "nd188.5.1",
+        "nd188.5.2",
+        "nd188.5.3",
+        "nd188.5.4",
+        "nd188.5.5",
+        "nd188.5.6",
+        "nd188.5.7"
       ],
       "full": [
         "3.a",
@@ -3367,7 +3512,9 @@
         "3.i",
         "3.o",
         "3.r",
-        "3.s"
+        "3.s",
+        "nd188.5.2",
+        "nd188.5.6"
       ],
       "priority": [
         "2.a",
@@ -3437,6 +3584,66 @@
         "clause": "5.a",
         "footnote": "114",
         "quote": "a) Trường hợp người bệnh không thuộc đối tượng quy định tại điểm a và điểm b khoản 3 Điều này khám bệnh, chữa bệnh tại cơ sở khám bệnh, chữa bệnh trước ngày 01 tháng 7 năm 2025 và kết thúc đợt điều trị từ ngày 01 tháng 7 năm 2025 thì áp dụng theo quy định của Luật này;"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "5",
+        "clause": "1",
+        "quote": "1. Công nhân cao su đang hưởng trợ cấp hằng tháng theo quy định của Chính phủ tham gia bảo hiểm y tế theo nhóm do cơ quan bảo hiểm xã hội đóng quy định tại khoản 2 Điều 12 của Luật Bảo hiểm y tế."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "5",
+        "clause": "2",
+        "quote": "2. Người dân các xã an toàn khu cách mạng trong kháng chiến chống Pháp hoặc chống Mỹ hiện đang thường trú tại các xã an toàn khu cách mạng trong kháng chiến chống Pháp hoặc chống Mỹ đã được cập nhật thông tin trong Cơ sở dữ liệu quốc gia về dân cư, Cơ sở dữ liệu về cư trú tham gia bảo hiểm y tế theo nhóm do ngân sách nhà nước đóng quy định tại khoản 3 Điều 12 của Luật Bảo hiểm y tế."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "5",
+        "clause": "3",
+        "quote": "3. Người được phong tặng danh hiệu nghệ nhân nhân dân, nghệ nhân ưu tú thuộc hộ gia đình có mức thu nhập bình quân đầu người hằng tháng thấp hơn mức lương cơ sở theo quy định của Chính phủ mà không thuộc đối tượng quy định tại các khoản 1, 2 và 3 Điều 12 của Luật Bảo hiểm y tế tham gia bảo hiểm y tế theo nhóm do ngân sách nhà nước đóng quy định tại khoản 3 Điều 12 của Luật Bảo hiểm y tế."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "5",
+        "clause": "4",
+        "quote": "4. Nạn nhân bom mìn vật nổ sau chiến tranh theo quy định tại khoản 8 Điều 3 của Nghị định số 18/2019/NĐ-CP ngày 01 tháng 02 năm 2019 của Chính phủ về quản lý và thực hiện hoạt động khắc phục hậu quả bom mìn vật nổ sau chiến tranh mà không thuộc đối tượng quy định tại các khoản 1, 2 và 3 Điều 12 của Luật Bảo hiểm y tế tham gia bảo hiểm y tế theo nhóm được ngân sách nhà nước hỗ trợ mức đóng quy định tại khoản 4 Điều 12 của Luật Bảo hiểm y tế."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "5",
+        "clause": "5",
+        "quote": "5. Thân nhân của người làm công tác khác trong tổ chức cơ yếu theo quy định của pháp luật về cơ yếu không thuộc đối tượng tham gia bảo hiểm y tế theo quy định tại các điểm a, b, c, d, đ, e, g, h và i khoản 1, khoản 2 và khoản 3 Điều 12 của Luật Bảo hiểm y tế tham gia bảo hiểm y tế theo nhóm do người sử dụng lao động đóng hoặc người lao động đóng hoặc cùng đóng quy định tại khoản 1 Điều 12 của Luật Bảo hiểm y tế."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "5",
+        "clause": "6",
+        "quote": "6. Người tham gia kháng chiến, bảo vệ Tổ quốc, làm nghĩa vụ quốc tế và các đối tượng khác đã được ngân sách nhà nước đóng bảo hiểm y tế theo quy định tại các văn bản quy phạm pháp luật ban hành trước ngày 01 tháng 01 năm 2025 tham gia bảo hiểm y tế theo nhóm do ngân sách nhà nước đóng quy định tại khoản 3 Điều 12 của Luật Bảo hiểm y tế."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "5",
+        "clause": "7",
+        "quote": "7. Học viên đào tạo quân sự Ban Chỉ huy quân sự cấp xã trình độ cao đẳng, đại học ngành quân sự cơ sở hệ tập trung theo quyết định của Thủ tướng Chính phủ và các quy định của pháp luật trước ngày 01 tháng 01 năm 2025 đang hưởng sinh hoạt phí từ ngân sách nhà nước, chưa tham gia bảo hiểm y tế thì tham gia bảo hiểm y tế theo nhóm do ngân sách nhà nước đóng quy định tại khoản 3 Điều 12 của Luật Bảo hiểm y tế."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "15",
+        "clause": "1.a",
+        "quote": "a) 100% chi phí khám bệnh, chữa bệnh đối với đối tượng quy định tại các khoản 2 và 6 Điều 5 Nghị định này;"
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "15",
+        "clause": "1.b",
+        "quote": "b) 80% chi phí khám bệnh, chữa bệnh đối với các đối tượng quy định tại các khoản 1, 3, 4, 5 và 7 Điều 5 Nghị định này."
+      },
+      {
+        "path": "nghi_dinh/Nghị-định-188-2025-NĐ-CP.docx",
+        "article": "70",
+        "clause": "2",
+        "quote": "các điều 14, 15, 17, 18, 19"
       }
     ]
   },
@@ -3524,6 +3731,12 @@
         "article": "88",
         "clause": "2",
         "quote": "2. Đối tượng quy định tại khoản 1 Điều này khi chết thì thân nhân được hưởng tiền tuất một lần trong các trường hợp sau đây: a) Không đủ điều kiện quy định tại điểm a khoản 1 Điều 86 của Luật này; b) Thuộc một trong các trường hợp quy định tại khoản 1 Điều 86 của Luật này nhưng không có thân nhân hưởng tiền tuất hằng tháng quy định tại khoản 2 Điều 86 của Luật này; c) Thân nhân thuộc diện hưởng trợ cấp tuất hằng tháng theo quy định tại khoản 2 Điều 86 của Luật này nhưng có nguyện vọng hưởng trợ cấp tuất một lần; d) Trường hợp không có thân nhân quy định tại khoản 7 Điều 3 của Luật này thì trợ cấp tuất một lần được thực hiện theo quy định của pháp luật về thừa kế."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "3",
+        "clause": "7",
+        "quote": "7. Thân nhân là con đẻ, con nuôi, vợ hoặc chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, cha vợ hoặc cha chồng, mẹ vợ hoặc mẹ chồng của người tham gia bảo hiểm xã hội hoặc thành viên khác trong gia đình mà người tham gia bảo hiểm xã hội đang có nghĩa vụ nuôi dưỡng theo quy định của pháp luật về hôn nhân và gia đình."
       }
     ]
   },
@@ -3581,6 +3794,49 @@
         "article": "16",
         "clause": "4",
         "quote": "4. Thẻ bảo hiểm y tế không có giá trị sử dụng trong các trường hợp sau đây: a) Thẻ đã hết thời hạn sử dụng; b) Thẻ bị sửa chữa, tẩy xóa; c) Người có tên trong thẻ không tiếp tục tham gia bảo hiểm y tế."
+      }
+    ]
+  },
+  {
+    "key": "sick_transition_2025",
+    "description": "Năm và mốc bắt đầu đợt dài ngày được loại khỏi hạn ốm thông thường",
+    "value": 2025,
+    "unit": "năm",
+    "start": "2025-07-01",
+    "end": "2025-12-31",
+    "scope": "national",
+    "sources": [
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "4",
+        "clause": "1",
+        "quote": "1. Thời gian tối đa hưởng chế độ ốm đau trong năm 2025 theo quy định tại khoản 1 Điều 43 của Luật Bảo hiểm xã hội không bao gồm thời gian đã nghỉ việc hưởng chế độ ốm đau đối với trường hợp bắt đầu nghỉ việc hưởng chế độ ốm đau do mắc bệnh thuộc danh mục bệnh cần chữa trị dài ngày trước ngày 01 tháng 7 năm 2025."
+      }
+    ]
+  },
+  {
+    "key": "survivor_topup",
+    "description": "Đóng tiếp một lần để đủ điều kiện tuất hằng tháng",
+    "value": {
+      "max_months": 6,
+      "rate": 22
+    },
+    "unit": "tháng, %",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "18",
+        "clause": "1",
+        "quote": "thời gian đóng bảo hiểm xã hội bắt buộc còn thiếu tối đa 06 tháng để đủ điều kiện hưởng trợ cấp tuất hằng tháng (đủ 15 năm) thì thân nhân của người lao động được đóng tiếp một lần cho số tháng còn thiếu vào quỹ hưu trí và tử tuất với mức đóng hằng tháng bằng 22% mức tiền lương làm căn cứ đóng bảo hiểm xã hội của người lao động trước khi chết (hoặc trước khi nghỉ việc đối với người lao động đang bảo lưu thời gian đóng bảo hiểm xã hội)"
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "33",
+        "clause": "7",
+        "quote": "còn thiếu tối đa 06 tháng"
       }
     ]
   }

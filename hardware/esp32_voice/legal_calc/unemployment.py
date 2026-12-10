@@ -147,7 +147,10 @@ def _calculate(data, ctx):
         ineligible("Người lao động đơn phương chấm dứt hợp đồng trái pháp luật.")
     if flag("pension_eligible", data.pension_eligible, "Khi nghỉ việc người này đã đủ điều kiện hưu chưa?"):
         ineligible("Người lao động nghỉ việc khi đã đủ điều kiện hưởng lương hưu.")
-    if not flag("insured_at_end", data.insured_at_end, "Hồ sơ có thuộc diện đang đóng khi nghỉ không?"):
+    if data.employer_unable_to_pay:
+        if data.insured_at_end is not None and data.insured_at_end is not True:
+            ask("insured_at_end", "Bạn kiểm tra lại tư cách đang đóng theo xác nhận của đơn vị được không?")
+    elif not flag("insured_at_end", data.insured_at_end, "Hồ sơ có thuộc diện đang đóng khi nghỉ không?"):
         ineligible("Hồ sơ không thuộc diện đang đóng bảo hiểm thất nghiệp.")
     contract = choice("contract_kind", data.contract_kind, ("short", "regular"),
                       "Hợp đồng có thời hạn từ đủ một tháng đến dưới một năm không?")
