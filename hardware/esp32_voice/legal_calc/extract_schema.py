@@ -38,11 +38,15 @@ _CODES = {
     'claim': ('funeral', 'monthly', 'lump_sum'), 'filing_state': ('filed', 'not_filed', 'transferred'),
     'after': ('sickness', 'maternity'), 'tier': ('primary', 'basic', 'deep'),
     'route': ('registered', 'referred', 'emergency', 'temporary_residence', 'self'),
-    'event': ('birth', 'eligibility', 'loss', 'prenatal', 'iud', 'sterilization'),
+    'event': maternity.BIRTH_EVENTS + maternity.REFERRED_EVENTS,
 }
+_KINDS = {'contributions': contributions.CONTRIBUTION_KINDS, 'sickness': sickness.SICKNESS_KINDS,
+          'maternity': maternity.FETAL_LOSS_KINDS}
 
 
 def codes_for(key, op=None):
+    if key == 'kind':
+        return _KINDS.get(op)
     if key == 'mode' and op:
         return _MODES.get(op)
     return _CODES.get(key)
@@ -73,16 +77,16 @@ def _any(variants):
     return distinct[0] if len(distinct) == 1 else {'anyOf': distinct}
 
 
-def value_schema(key, hint):
+def value_schema(key, hint, op=None):
     if get_origin(hint) is UnionType:
-        return _any(value_schema(key, h) for h in get_args(hint)
+        return _any(value_schema(key, h, op) for h in get_args(hint)
                     if not (h is int and Decimal in get_args(hint)))
     if hint in (date, DateRange):
         return {'type': 'string', 'description': 'ISO YYYY, YYYY-MM, YYYY-MM-DD theo độ chính xác đã nói.'}
     if get_origin(hint) is tuple:
-        return {'type': 'array', 'items': value_schema(key, get_args(hint)[0])}
+        return {'type': 'array', 'items': value_schema(key, get_args(hint)[0], op)}
     if is_dataclass(hint):
-        properties = {k: value_schema(k, h) for k, h in input_fields(hint).items()}
+        properties = {k: value_schema(k, h, op) for k, h in input_fields(hint).items()}
         properties['trich_dan'] = {'type': 'string', 'description': 'Nguyên văn riêng của người/sự kiện này.'}
         return object_schema(properties,
                              [f.name for f in fields(hint) if f.default is MISSING and f.default_factory is MISSING])
@@ -91,8 +95,8 @@ def value_schema(key, hint):
         if unit_for(key) == 'percent':
             out['maximum'] = 100
         return out
-    if hint is str and codes_for(key):
-        return {'type': 'string', 'enum': list(codes_for(key))}
+    if hint is str and codes_for(key, op):
+        return {'type': 'string', 'enum': list(codes_for(key, op))}
     return {'type': {str: 'string', bool: 'boolean', type(None): 'null'}[hint]}
 
 
@@ -112,6 +116,8 @@ _MONTH_FIELDS = {
 
 
 def unit_for(key):
+    if key == 'household_rank':
+        return 'ordinal'
     if key in _MONEY_FIELDS:
         return 'money'
     if key in ('impairment', 'impairment_pct', 'risk_impairment'):
@@ -134,10 +140,10 @@ def unit_for(key):
 def _build_schema():
     # Nhiều Input dùng chung một trường; kiểu thực tế được thu hẹp theo bài toán khi nhận.
     by_name = {}
-    for cls in INPUTS.values():
+    for op, cls in INPUTS.items():
         for key, hint in input_fields(cls).items():
             if key != 'person':
-                by_name.setdefault(key, []).append(value_schema(key, hint))
+                by_name.setdefault(key, []).append(value_schema(key, hint, op))
     definitions, properties = {}, {}
     for key, variants in by_name.items():
         schema = object_schema({'gia_tri': _any(variants), 'trich_dan': {'type': 'string'}},

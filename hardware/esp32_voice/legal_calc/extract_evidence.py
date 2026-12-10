@@ -6,9 +6,12 @@ from decimal import Decimal
 from typing import get_args, get_origin
 
 from asr_fix import spoken_integer
-from spoken_quantities import normalize, quantity_mentions
+from money import salary_mentions
+from paid_time import paid_durations
+from spoken_quantities import END_EVENT, date_is_bound, normalize, quantity_mentions
 
 from .dates import DateRange
+from .extract_predicates import confirms_flag, confirms_no_fetal_loss
 from .extract_schema import alternatives, codes_for, input_fields, unit_for
 
 
@@ -20,7 +23,7 @@ class Unconfirmed(ValueError):
 _PERSON = re.compile(
     r'\b(?:(vợ|chồng|mẹ|bố|cha|con)(?: của)? (?:tôi|em|mình)|'
     r'(người mất|người chết|người đã mất)|'
-    r'(tôi|mình))\b')
+    r'(tôi|mình|tui|(?<=của )em))\b')
 _ROLES = {'vợ': 'wife', 'chồng': 'husband', 'mẹ': 'mother', 'bố': 'father',
           'cha': 'father', 'con': 'child_1'}
 _PERSON_ID = re.compile(r'self|wife|husband|mother|father|deceased|(?:child|relative)_[1-9]\d*')
@@ -31,6 +34,24 @@ _OTHER_REGIME = {'compulsory_months': 'tự nguyện', 'voluntary_months': 'bắ
                  'avg_compulsory': 'tự nguyện', 'avg_voluntary': 'bắt buộc'}
 _ANSWER_UNITS = {'years': 'tuổi', 'age_months': 'tháng tuổi', 'months': 'tháng', 'days': 'ngày',
                  'money': 'đồng', 'weeks': 'tuần', 'percent': 'phần trăm', 'points': 'điểm'}
+_DATE_ROLES = {
+    'end_on': END_EVENT,
+    'filing_on': r'nộp(?: đủ)?(?: hồ sơ| đơn)?',
+    'birth': r'ngày sinh|sinh',
+    'death_on': r'(?:qua đời|mất|chết|từ trần)',
+    'retire_on': r'nghỉ hưu|về hưu',
+    'event_date': r'sinh|đẻ|chuyển dạ|nhận (?:nuôi )?con|mang thai hộ|sảy thai|mất thai|'
+                  r'thai (?:chết|mất)|khám thai|đặt vòng|triệt sản|phá thai',
+}
+_DATE_ROLE = re.compile('|'.join(rf'(?P<{k}>\b(?:{v})\b)' for k, v in _DATE_ROLES.items() if k != 'birth'))
+_PAYMENT_LABEL = re.compile(r'\b(?:bảo lưu|bắt buộc|tự nguyện|tổng (?:cộng|thời gian đóng))\b')
+_WAGE_FIELDS = {'insured_wage', 'salary_basis', 'unemployment_wage'}
+_PAYMENT_FIELDS = {'total_months', 'compulsory_months', 'voluntary_months', 'total_bb', 'unapplied_months'}
+_REGIONS = ('i', 'ii', 'iii', 'iv')
+_REGION = re.compile(r'\b(?:vùng|khu vực)\s+(i{1,3}|iv|[1-4]|một|hai|ba|bốn|tư)\b')
+_NEGATED_LABEL = re.compile(r'\b(?:không|chưa|chẳng)(?: (?:hề|có|phải|là|ở|thuộc|nằm))*\s*$')
+_CORRECTION = re.compile(r'\b(?:đính chính|nói nhầm|nhớ nhầm|sửa lại|ý (?:tôi|em) là|không[,!]|nhầm[,!])')
+_NEW_EPISODE = re.compile(r'\b(?:lần|đợt|kỳ) (?:sinh |nghỉ |khám |thất nghiệp )?(khác|mới|này)\b')
 
 
 def owner(match):
@@ -78,8 +99,58 @@ class Transcript:
 
     def mentions(self, unit):
         if unit not in self.by_unit:
-            self.by_unit[unit] = tuple(quantity_mentions(self.text, unit, self.today))
+            if unit == 'wage':
+                mentions = salary_mentions(self.text)
+            elif unit == 'paid':
+                mentions = paid_durations(self.text)
+            else:
+                mentions = quantity_mentions(self.text, unit, self.today)
+            self.by_unit[unit] = tuple(mentions)
         return self.by_unit[unit]
+
+    def short_answer(self, start, end):
+        return (re.fullmatch(r'(?:(?:dạ|vâng|là|ngày|tháng|năm)\s+)*', self.text[:start])
+                and re.fullmatch(r'(?:\s+(?:ạ|thôi))?[.!?]*', self.text[end:]))
+
+    def corrects(self, key, quote):
+        """Một đề xuất sai chỉ mở lại ô cũ khi người nói thực sự đề cập đến ô ấy."""
+        if self.pending and self.pending.missing_key == key:
+            return True
+        if not self.pending or not quote.strip():
+            return False
+        try:
+            excerpt = self.excerpt(quote, self.pending.chu_the, key)
+        except Unconfirmed:
+            return False
+        if not excerpt._owner_matches(excerpt.span.end(), excerpt.span.end()):
+            return False
+        unit = unit_for(key)
+        evidence = excerpt.span[0]
+        if key in _WAGE_FIELDS:
+            return bool(re.search(r'\blương\b', self.text)
+                        and (self.is_correction or re.search(r'\blương\b|\d', evidence)))
+        if key in _PAYMENT_FIELDS and re.search(r'\b(?:đóng|bảo lưu|tham gia)\b', self.text):
+            return bool(self.is_correction or re.search(r'\b(?:đóng|năm|tháng)\b', evidence))
+        if not self.is_correction:
+            return False
+        if unit != 'count':
+            return any(excerpt.span.start() <= m.start < m.end <= excerpt.span.end() for m in self.mentions(unit))
+        return False
+
+    @property
+    def is_correction(self):
+        return bool(_CORRECTION.search(self.text))
+
+    def corrects_episode_date(self):
+        return self.is_correction and not _NEW_EPISODE.search(self.text)
+
+    def names_new_episode(self, previous):
+        marker = _NEW_EPISODE.search(self.text)
+        if not marker or self.is_correction:
+            return False
+        if marker[1] != 'này':
+            return True
+        return not any(_NEW_EPISODE.search(item.utterance.casefold()) for item in previous.evidence.values())
 
 
 class Excerpt:
@@ -90,13 +161,20 @@ class Excerpt:
         self.key = key
         self.used = set()
 
-    def _owner_matches(self, pos):
-        speakers = list(_PERSON.finditer(self.transcript.text, 0, pos))
-        if not speakers or self.key in ('relatives', 'child_age_months', 'fetal_losses'):
+    def _owner_matches(self, pos, end):
+        if self.key in ('relatives', 'child_age_months'):
             return True
-        who = owner(speakers[-1])
+        text = self.transcript.text
+        possessive = re.match(r'\s+(?:(?:là|thuộc) )?(?:của|về)\s+', text[end:])
+        speaker = _PERSON.match(text, end + possessive.end()) if possessive else None
+        if speaker is None:
+            speakers = list(_PERSON.finditer(text, 0, pos))
+            if not speakers:
+                return True
+            speaker = speakers[-1]
+        who = owner(speaker)
         # Khi cha xin nghỉ, các ô này mô tả lần sinh của mẹ.
-        if self.key in ('surgery', 'gestation_weeks', 'children_this_birth') and who == 'wife':
+        if self.key in ('surgery', 'gestation_weeks', 'children_this_birth', 'fetal_losses') and who == 'wife':
             return self.person in ('self', 'husband', 'father', 'wife')
         return who == self.person
 
@@ -108,6 +186,12 @@ class Excerpt:
         clause = before + literal + after
         pending = self.transcript.pending
         answering_slot = bool(pending and pending.missing_key == key)
+        standalone = answering_slot and self.transcript.short_answer(m.start, m.end)
+        if key in _WAGE_FIELDS and not standalone and m not in self.transcript.mentions('wage'):
+            return False
+        if key in _PAYMENT_FIELDS and not standalone and m not in self.transcript.mentions('paid'):
+            if not _PAYMENT_LABEL.search(before) or re.search(r'\b(?:hợp đồng|nghỉ|hưởng)\b', before):
+                return False
         if unit in ('money', 'date') and re.fullmatch(r'\d{4}|\d{1,3}(?:\.\d{3})+', literal):
             if _COUNT_SUFFIX.match(after):
                 return False
@@ -130,8 +214,22 @@ class Excerpt:
             if not answering_slot and not re.search(
                     r'bình quân|trung bình|(?:6|sáu) tháng cuối', clause):
                 return False
-        if unit == 'date' and re.search(r'\b(?:trước|sau|khoảng|luật|nghị định)\s*$', before):
-            return False
+        if unit == 'date':
+            if date_is_bound(text, m.start, m.end) or re.search(r'\b(?:luật|nghị định)\s*$', before):
+                return False
+            if literal.isdecimal() and len(literal) == 8 and not standalone:
+                if not (re.search(r'\b(?:ngày|hôm|mốc)\s*$', before) or _DATE_ROLE.search(before)):
+                    return False
+                if re.search(r'\b(?:mã|số hồ sơ|số tài khoản)\b', before):
+                    return False
+            if key in _DATE_ROLES and not standalone:
+                roles = list(_DATE_ROLE.finditer(before))
+                role = roles[-1] if roles else _DATE_ROLE.search(after)
+                expected = 'event_date' if key == 'birth' else key
+                if role is None or role.lastgroup != expected:
+                    return False
+                if key == 'birth' and not re.search(r'\bsinh\b', role[0]):
+                    return False
         if unit in ('months', 'years', 'age_months') and re.search(
                 r'\b(?:phải đóng|yêu cầu|ngưỡng|quy định|hỏi)(?:\s+(?:đủ|tối thiểu|là))?\s*$', before):
             return False
@@ -140,7 +238,7 @@ class Excerpt:
     def confirm(self, key, unit, value):
         for m in self.transcript.mentions(unit):
             if (m.value != value or not self.span.start() <= m.start < m.end <= self.span.end()
-                    or (m.start, m.end) in self.used or not self._owner_matches(m.start)):
+                    or (m.start, m.end) in self.used or not self._owner_matches(m.start, m.end)):
                 continue
             if not self._context_matches(key, unit, m):
                 continue
@@ -152,27 +250,19 @@ class Excerpt:
             ask = pending.question.casefold()
             reply = re.fullmatch(r'(?:dạ |vâng )?(.+?)(?: ạ)?[.!?]*', self.transcript.text)
             number = spoken_integer(self.span[0])
-            if (reply and reply[1] == self.span[0] and number == value
+            if (reply and reply[1] == self.span[0] and self.span[0] != 'không' and number == value
                     and _ANSWER_UNITS[unit] in ask and not ('tháng' in ask and 'năm' in ask)):
                 self.used.add(self.span.span())
                 return
         raise Unconfirmed
 
     def check_label(self, key, value):
-        if not self._owner_matches(self.span.end()):
+        if not self._owner_matches(self.span.end(), self.span.end()):
             raise Unconfirmed
         text = self.span[0]
-        # Câu trả lời phủ định ngắn, hoặc một bằng chứng mổ/không mổ đối lập.
         if type(value) is bool:
-            if text in ('không', 'chưa', 'không có') and value:
+            if not confirms_flag(key, value, self.transcript.text, self.span, self.transcript.pending):
                 raise Unconfirmed
-            if text in ('có', 'đúng', 'rồi') and not value:
-                raise Unconfirmed
-            if key == 'surgery':
-                before = _CLAUSE_BREAK.split(self.transcript.text[:self.span.start()])[-1]
-                negative = re.search(r'\b(?:sinh thường|(?:không|chưa)(?: phải| có| sinh| đẻ)* mổ)\b', before + text)
-                if negative and value or 'mổ' in text and not negative and not value:
-                    raise Unconfirmed
         if key in ('sex', 'regime', 'scheme', 'last_regime'):
             labels = {'male': 'nam', 'female': 'nữ', 'both': 'nam.*nữ|nữ.*nam|hai giới',
                       'compulsory': 'bắt buộc', 'voluntary': 'tự nguyện',
@@ -181,6 +271,19 @@ class Excerpt:
                 raise Unconfirmed
         if key in ('groups', 'prior_law_groups', 'province') and str(value).casefold() not in text:
             raise Unconfirmed
+        if key in ('region', 'last_region'):
+            matches = [m for m in _REGION.finditer(self.transcript.text)
+                       if m.start(1) < self.span.end() and self.span.start() < m.end(1)]
+            if any(_NEGATED_LABEL.search(self.transcript.text[:m.start()]) for m in matches):
+                raise Unconfirmed
+            regions = {(_REGIONS.index(m[1]) + 1 if m[1] in _REGIONS else spoken_integer(m[1]))
+                       for m in matches}
+            if regions != {_REGIONS.index(value.lower()) + 1}:
+                raise Unconfirmed
+        if key == 'kind' and self.key == 'fetal_losses':
+            required = {'in_utero': 'trong tử cung', 'in_labor': 'chuyển dạ'}
+            if required[value] not in text or re.search(r'\b(?:không|chưa)\b', text):
+                raise Unconfirmed
 
 
 def _date(key, value, types):
@@ -199,14 +302,14 @@ def _date(key, value, types):
     return parsed
 
 
-def _object(cls, value):
+def _object(cls, value, op):
     hints = input_fields(cls)
     required = {f.name for f in fields(cls) if f.default is MISSING and f.default_factory is MISSING}
     if value.keys() - hints.keys() - {'trich_dan'} or not required.issubset(value):
         raise ValueError('nested fields')
     if 'trich_dan' in value and not isinstance(value['trich_dan'], str):
         raise ValueError('nested evidence')
-    return cls(**{k: decode_value(k, h, value[k]) for k, h in hints.items() if k in value})
+    return cls(**{k: decode_value(k, h, value[k], op) for k, h in hints.items() if k in value})
 
 
 def decode_value(key, hint, value, op=None):
@@ -231,12 +334,10 @@ def decode_value(key, hint, value, op=None):
         return value
     for item in types:
         if isinstance(value, list) and get_origin(item) is tuple:
-            if not value:
-                raise Unconfirmed
             child = get_args(item)[0]
-            return tuple(decode_value(key, child, x) for x in value)
+            return tuple(decode_value(key, child, x, op) for x in value)
         if isinstance(value, dict) and is_dataclass(item):
-            return _object(item, value)
+            return _object(item, value, op)
     raise ValueError('field type')
 
 
@@ -248,20 +349,26 @@ def confirm_value(key, typed, wire, excerpt):
     elif type(typed) in (int, Decimal):
         excerpt.confirm(key, unit_for(key), typed)
     elif isinstance(typed, tuple):
-        rows = set()
-        for item, raw in zip(typed, wire):
-            if isinstance(raw, dict) and len(typed) > 1:
-                quote = raw.get('trich_dan')
-                if not quote or quote in rows:
-                    raise Unconfirmed
-                rows.add(quote)
-            confirm_value(key, item, raw, excerpt)
-    elif is_dataclass(typed):
-        if 'trich_dan' in wire:
-            child = excerpt.transcript.excerpt(wire['trich_dan'], excerpt.person, key)
-            if not excerpt.span.start() <= child.span.start() < child.span.end() <= excerpt.span.end():
+        if not typed:
+            if (key != 'fetal_losses' or not excerpt._owner_matches(excerpt.span.end(), excerpt.span.end())
+                    or not confirms_no_fetal_loss(excerpt.transcript.text, excerpt.span)):
                 raise Unconfirmed
-            excerpt = child
+        spans = []
+        for item, raw in zip(typed, wire):
+            child = excerpt
+            if isinstance(raw, dict):
+                if 'trich_dan' in raw:
+                    child = excerpt.transcript.excerpt(raw['trich_dan'], excerpt.person, key)
+                    lo, hi = child.span.span()
+                    if (not excerpt.span.start() <= lo < hi <= excerpt.span.end()
+                            or any(lo < end and start < hi for start, end in spans)):
+                        raise Unconfirmed
+                    spans.append((lo, hi))
+                    child.used = excerpt.used
+                elif len(typed) > 1:
+                    raise Unconfirmed
+            confirm_value(key, item, raw, child)
+    elif is_dataclass(typed):
         if 'person' in wire:
             names = {owner(m) for m in _PERSON.finditer(excerpt.span[0])}
             literal = _words(normalize(wire['person'])).search(excerpt.span[0])

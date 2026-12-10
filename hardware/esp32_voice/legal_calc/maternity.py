@@ -11,6 +11,10 @@ from .maternity_periods import contribution_windows, mother_qualifies
 from .params import POLICY, NoAuthority
 from .types import CalcInput, CalcResult, Status
 
+BIRTH_EVENTS = ("birth", "eligibility", "loss", "prenatal", "iud", "sterilization")
+REFERRED_EVENTS = ("adoption", "surrogacy", "mother_died", "local_support")
+FETAL_LOSS_KINDS = ("in_utero", "in_labor")
+
 
 @dataclass(frozen=True)
 class FetalLoss:
@@ -71,7 +75,7 @@ def _children(data, ctx, voluntary=False):
     threshold = ctx.param("mat_voluntary_grant")["weeks"] if voluntary else None
     count = children
     for loss in data.fetal_losses:
-        if not isinstance(loss, FetalLoss) or loss.kind not in ("in_utero", "in_labor"):
+        if not isinstance(loss, FetalLoss) or loss.kind not in FETAL_LOSS_KINDS:
             ask("fetal_losses", "Mỗi thai chết thuộc trường hợp trong tử cung hay khi chuyển dạ?")
         if threshold is None:
             if loss.weeks is not None:
@@ -332,7 +336,7 @@ def _loss(data, ctx, mode, counts):
         ask("fetal_losses", "Hồ sơ ghi nhận những thai nào đã mất?")
     if len(data.fetal_losses) == 1:
         loss = data.fetal_losses[0]
-        if not isinstance(loss, FetalLoss) or loss.kind not in ("in_utero", "in_labor"):
+        if not isinstance(loss, FetalLoss) or loss.kind not in FETAL_LOSS_KINDS:
             ask("fetal_losses", "Hồ sơ ghi thai chết trong tử cung hay khi chuyển dạ?")
         if loss.weeks is not None:
             number("fetal_losses", loss.weeks, "Tuổi của thai đã xác nhận là bao nhiêu tuần?", decimal=True)
@@ -372,9 +376,9 @@ def _loss(data, ctx, mode, counts):
 
 
 def _calculate(data, ctx):
-    if data.event in ("adoption", "surrogacy", "mother_died", "local_support"):
+    if data.event in REFERRED_EVENTS:
         outside("Sự kiện này cần xét theo quy định riêng.")
-    event = choice("event", data.event, ("birth", "eligibility", "loss", "prenatal", "iud", "sterilization"),
+    event = choice("event", data.event, BIRTH_EVENTS,
                    "Bạn cần tính cho sự kiện thai sản nào?")
     role = choice("role", data.role, ("mother", "father"), "Người xin hưởng là cha hay mẹ?")
     scheme = choice("scheme", data.scheme, ("compulsory", "voluntary", "mixed"), "Bạn xét chế độ bắt buộc hay tự nguyện?")

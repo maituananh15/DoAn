@@ -242,11 +242,14 @@ def _household(data, ctx):
     ctx.value("household_premium", premium, "đồng/kỳ")
 
 
+CONTRIBUTION_KINDS = ("payroll", "manager", "commune", "voluntary", "household")
+
+
 def _calculate(data, ctx):
     kind = data.kind
     if kind is None:
         ask("kind", "Bạn đóng theo bảng lương, tự nguyện hay hộ gia đình?")
-    if kind not in ("payroll", "manager", "commune", "voluntary", "household"):
+    if kind not in CONTRIBUTION_KINDS:
         outside("Cần xác định diện tham gia trước khi tính số tiền đóng.")
     modes = ("amount", "rate", "gross") if kind == "voluntary" else ("amount", "rate")
     choice("mode", data.mode, modes, "Bạn cần tỷ lệ hay số tiền đóng?")

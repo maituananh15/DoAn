@@ -10,28 +10,43 @@ REFERENCE_LEVEL = 2_530_000
 _SALARY_WORD = re.compile(r'lương(?!\s+thực\s+(?:nhận|lĩnh))|c[aă]n c[uứ] (?:đóng|dong)|mức đóng', re.I)
 _CONTRIBUTION_SALARY = re.compile(r'lương\s+(?:đóng|(?:làm\s+)?c[aă]n c[uứ]\s+đóng)|'
                                   r'c[aă]n c[uứ]\s+(?:đóng|dong)|mức đóng|'
-                                  r'đóng\s+(?:bảo hiểm xã hội|bhxh)\b', re.I)
+                                  r'đóng\s+(?:bảo hiểm xã hội|bhxh)\b|'
+                                  r'đóng(?: cho (?:tôi|em|mình))? theo mức', re.I)
 _NEXT_SALARY = re.compile(r'lương|thu nhập|c[aă]n c[uứ]\s+(?:đóng|dong)|mức đóng', re.I)
-# Cửa sổ sau chữ "lương": dừng ở cuối câu ("?", "!", dấu chấm không nằm trong số).
-_SENTENCE_END = re.compile(r'[?!]|\.(?!\d)')
-_WINDOW = 70
+_SALARY_BREAK = re.compile(r'[?!;]|[.,](?!\d)|\b(?:nhưng|còn|tiền (?:thuê|thưởng)|chi phí)\b')
+_OWNER = r'(?:(?:(?:vợ|chồng|cha|bố|mẹ|con)(?: của)? )?(?:tôi|em|mình|tui))'
+_NEXT_OWNER = re.compile(rf'\s*(?:(?:là )?của {_OWNER})?,?\s*(?:còn|và|nhưng) (?:của )?{_OWNER}'
+                         r'(?: thì| chỉ| có| là| được)*\s*')
 _DAYS = re.compile(r'nghỉ[^0-9.?!,]{0,30}?(\d{1,3})\s*ngày', re.I)
+
+
+def salary_mentions(text):
+    """Các khoản gắn với cụm lương trên văn bản đã chuẩn hóa, ưu tiên căn cứ đóng."""
+    amounts = tuple(money_mentions(text))
+    for word in [*_CONTRIBUTION_SALARY.finditer(text), *_SALARY_WORD.finditer(text)]:
+        for index, amount in enumerate(amounts):
+            if amount.start < word.end():
+                continue
+            between = text[word.end():amount.start]
+            if _SALARY_BREAK.search(between) or _NEXT_SALARY.search(between):
+                break
+            yield amount
+            for other in amounts[index + 1:]:
+                if not _NEXT_OWNER.fullmatch(text[amount.end:other.start]):
+                    break
+                yield other
+                amount = other
+            break
 
 
 def salary_vnd(text: str) -> int | None:
     """Mức lương trong câu, ví dụ "lương 10 triệu", "lương đóng bh 5tr", "lương 6.000.000 đồng"."""
-    # Ưu tiên căn cứ đóng rõ ràng. Không mượn số tiền của cụm lương/thu nhập khác trong cùng cửa sổ.
     text = normalize(text)
-    for word in [*_CONTRIBUTION_SALARY.finditer(text), *_SALARY_WORD.finditer(text)]:
-        window = text[word.end():word.end() + _WINDOW]
-        end = _SENTENCE_END.search(window)
-        window = window[:end.start()] if end else window
-        next_salary = _NEXT_SALARY.search(window)
-        if next_salary:
-            window = window[:next_salary.start()]
-        for money in money_mentions(window):
-            if 0 < money.value <= 500_000_000:
-                return int(money.value)
+    for amount in salary_mentions(text):
+        if _NEXT_OWNER.match(text, amount.end):
+            return None
+        if 0 < amount.value <= 500_000_000:
+            return int(amount.value)
     return None
 
 

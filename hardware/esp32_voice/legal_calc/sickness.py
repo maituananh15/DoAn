@@ -9,6 +9,8 @@ from .dates import DateRange, EventDate
 from .params import POLICY
 from .types import CalcInput
 
+SICKNESS_KINDS = ("self", "long", "child")
+
 
 @dataclass(frozen=True, kw_only=True)
 class SicknessInput(CalcInput):
@@ -119,7 +121,7 @@ def _calculate(data, ctx):
             ask("overlap_days", "Bạn kiểm tra lại số ngày trùng với thông tin về thời gian nghỉ chế độ khác được không?")
         if overlaps and not actual:
             ineligible("Toàn bộ thời gian đề nghị trùng với thời gian nghỉ chế độ khác.")
-    kind = choice("kind", data.kind, ("self", "long", "child"), "Nghỉ cho bản thân, điều trị tiếp hay chăm con?")
+    kind = choice("kind", data.kind, SICKNESS_KINDS, "Nghỉ cho bản thân, điều trị tiếp hay chăm con?")
     limit, months, limit_key = _annual_limit(data, ctx, kind)
     ctx.value("annual_limit", limit, "ngày làm việc", kind="ordinary_maximum" if kind == "long" else "maximum")
     ctx.step("Xác định hạn ngày trong năm cho đúng người và đúng chế độ.", (), limit, limit_key)

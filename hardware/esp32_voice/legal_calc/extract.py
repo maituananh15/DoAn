@@ -5,12 +5,14 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from threading import BoundedSemaphore
+from time import monotonic
 from types import MappingProxyType
 from typing import Mapping
 from zoneinfo import ZoneInfo
 
-from complete_stream import use_thinking
+from complete_stream import request_deadline, use_thinking
 
+from .dates import DateRange
 from .extract_evidence import Transcript, Unconfirmed, confirm_value, decode_value, valid_person
 from .extract_schema import CALCULATORS, EXTRACTION_SCHEMA, INPUTS, input_fields, unit_for
 from .params import POLICY
@@ -82,13 +84,14 @@ def _bad_constant(_):
     raise ValueError('non-finite JSON number')
 
 
-def _request(client, contents):
-    with use_thinking('minimal'):
+def _request(client, contents, deadline):
+    with request_deadline(deadline), use_thinking('minimal'):
         return client.generate_structured(contents=contents, system_instruction=_INSTRUCTIONS,
                                           schema=EXTRACTION_SCHEMA)
 
 
 def _response(client, question, previous, timeout):
+    deadline = monotonic() + timeout if timeout is not None else None
     context = {'cau_hoi': question}
     if previous and previous.question:
         context['ho_so_dang_hoi'] = {
@@ -100,12 +103,16 @@ def _response(client, question, previous, timeout):
     if not _CAPACITY.acquire(blocking=False):
         raise TimeoutError('extraction busy')
     try:
-        job = _POOL.submit(_request, client, contents)
+        job = _POOL.submit(_request, client, contents, deadline)
     except Exception:
         _CAPACITY.release()
         raise
     job.add_done_callback(lambda _: _CAPACITY.release())
-    response = job.result(timeout=timeout)
+    try:
+        response = job.result(timeout=max(0, deadline - monotonic()) if deadline is not None else None)
+    except TimeoutError:
+        job.cancel()
+        raise
     candidates = response.candidates
     if not candidates or len(candidates) != 1:
         raise ValueError('missing candidate')
@@ -140,6 +147,23 @@ def _repeat(key, result):
     return _UNIT_QUESTION.get(unit_for(key), 'Bạn nói lại dữ kiện này cụ thể hơn được không?')
 
 
+_EPISODE_DATE = {'maternity': 'event_date', 'sickness': 'leave_on', 'recovery': 'recovery_start',
+                 'unemployment': 'end_on', 'health_coverage': 'visit_on'}
+_PERSONAL = {'birth', 'sex', 'vn_citizen'}
+
+
+def _different_episode(previous, confirmed, transcript):
+    key = _EPISODE_DATE.get(previous.bai_toan)
+    if not key:
+        return False
+    old, new = previous.du_kien.get(key), confirmed.get(key)
+    if old is not None and new is not None:
+        first = old if isinstance(old, DateRange) else DateRange(old, old)
+        second = new if isinstance(new, DateRange) else DateRange(new, new)
+        return (first.end < second.start or second.end < first.start) and not transcript.corrects_episode_date()
+    return transcript.names_new_episode(previous)
+
+
 def _apply(data, question, previous, today, policy):
     op, person, proposed = data['bai_toan'], data['chu_the'], data['du_kien']
     if not valid_person(person) or not isinstance(proposed, dict):
@@ -149,15 +173,13 @@ def _apply(data, question, previous, today, policy):
     if op not in INPUTS or proposed.keys() - _FIELDS[op].keys():
         raise ValueError('calculator or field')
     continuing = previous and previous.question and (op, person) == (previous.bai_toan, previous.chu_the)
-    facts = dict(previous.du_kien) if continuing else {}
-    evidence = dict(previous.evidence) if continuing else {}
     turn = previous.turn + 1 if continuing else 1
     transcript = Transcript(question, today, previous if continuing else None)
     if not transcript.names_person(person):
         slot = MissingSlot('chu_the', 'Bạn muốn tính cho ai?')
         result = CalcResult(Status.NEED_INPUT, (), (), (), (slot,), reason=slot.question)
         return Extraction('need_input', previous, result, slot.question)
-    rejected = dict.fromkeys(previous.unconfirmed) if continuing else {}
+    confirmed, sources, unsupported = {}, {}, {}
     for key, item in proposed.items():
         if not isinstance(item, dict) or set(item) != {'gia_tri', 'trich_dan'} or not isinstance(item['trich_dan'], str):
             raise ValueError('fact shape')
@@ -168,13 +190,30 @@ def _apply(data, question, previous, today, policy):
             excerpt = transcript.excerpt(item['trich_dan'], person, key)
             confirm_value(key, value, item['gia_tri'], excerpt)
         except Unconfirmed:
-            facts.pop(key, None)
-            evidence.pop(key, None)
-            rejected[key] = None
+            unsupported[key] = item['trich_dan']
             continue
+        confirmed[key] = value
+        sources[key] = Evidence(turn, question, item['trich_dan'])
+
+    new_event = continuing and _different_episode(previous, confirmed, transcript)
+    facts = ({k: v for k, v in previous.du_kien.items() if not new_event or k in _PERSONAL}
+             if continuing else {})
+    evidence = {k: previous.evidence[k] for k in facts}
+    rejected = dict.fromkeys(previous.unconfirmed) if continuing and not new_event else {}
+    if transcript.is_correction:
+        for key in facts.keys() - proposed.keys():
+            if transcript.corrects(key, question):
+                unsupported[key] = question
+    for key, quote in unsupported.items():
+        if key in facts and not transcript.corrects(key, quote):
+            continue
+        facts.pop(key, None)
+        evidence.pop(key, None)
+        rejected[key] = None
+    for key in confirmed:
         rejected.pop(key, None)
-        facts[key] = value
-        evidence[key] = Evidence(turn, question, item['trich_dan'])
+    facts.update(confirmed)
+    evidence.update(sources)
     result = CALCULATORS[op](INPUTS[op](person=person, **facts), policy)
     if rejected:
         # Tuyệt đối không để kết quả theo giá trị mặc định đi qua sau khi ô bị loại.

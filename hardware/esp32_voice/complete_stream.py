@@ -20,6 +20,7 @@ MAX_OUTPUT_TOKENS = 4096
 GEMINI_SEED = 20261127
 THINKING_LEVEL = os.getenv('ASTROBOT_GEMINI_THINKING', 'minimal')
 _thinking = ContextVar('astrobot_thinking', default=THINKING_LEVEL)
+_request_deadline = ContextVar('request_deadline', default=None)
 RETRY_PAUSE_S = 1.0
 # Model quá tải (503 "high demand") trả lỗi ngay: được thử lần ba sau 3 giây (moi11 DG060). Lỗi khác chỉ thử lại một lần.
 OVERLOAD_PAUSE_S = 3.0
@@ -68,6 +69,25 @@ def use_thinking(level):
         yield
     finally:
         _thinking.reset(token)
+
+
+@contextmanager
+def request_deadline(deadline):
+    token = _request_deadline.set(deadline)
+    try:
+        check_request_time()
+        yield
+    finally:
+        _request_deadline.reset(token)
+
+
+def check_request_time(wait=0):
+    """Dừng trước khi chờ hoặc gửi tiếp nếu lần thử không còn nằm trong lượt gọi."""
+    deadline = _request_deadline.get()
+    if deadline is not None and time.monotonic() + wait >= deadline:
+        raise TimeoutError('Đã hết thời gian cho lượt gọi.')
+
+
 _TRANSIENT = ('429', '500', '502', '503', '504', 'resource_exhausted', 'unavailable',
               'deadline', 'timeout', 'timed out', 'connection', 'disconnect')
 
@@ -96,11 +116,20 @@ class TruncatedError(RuntimeError):
 
 def bounded_config(config):
     config = deepcopy(config)
-    options = {'timeout': TIMEOUT_MS, 'retry_options': {'attempts': 1}}
+    options = getattr(config, 'http_options', None)
     thinking = {'thinking_level': current_thinking()}
     if type(config).__module__.startswith('google.'):
-        from google.genai.types import HttpOptions, ThinkingConfig
-        options, thinking = HttpOptions(**options), ThinkingConfig(**thinking)
+        from google.genai.types import HttpOptions, HttpRetryOptions, ThinkingConfig
+        options = options or HttpOptions()
+        options.timeout = TIMEOUT_MS if options.timeout is None else min(options.timeout, TIMEOUT_MS)
+        options.retry_options = options.retry_options or HttpRetryOptions()
+        options.retry_options.attempts = 1
+        thinking = ThinkingConfig(**thinking)
+    else:
+        options = dict(options or {})
+        timeout = options.get('timeout')
+        options['timeout'] = TIMEOUT_MS if timeout is None else min(timeout, TIMEOUT_MS)
+        options['retry_options'] = {**(options.get('retry_options') or {}), 'attempts': 1}
     config.http_options = options
     config.thinking_config = thinking
     config.seed = GEMINI_SEED
@@ -124,6 +153,7 @@ class CompleteModels:
     def generate_content(self, **kwargs):
         request = dict(kwargs)
         request['config'] = bounded_config(kwargs['config'])
+        check_request_time()
         return self.models.generate_content(**request)
 
     def _complete_once(self, request):

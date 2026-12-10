@@ -14,6 +14,68 @@ except ModuleNotFoundError:
 
 @unittest.skipUnless(HAS_SDK, 'google-genai nằm trong rag-venv')
 class SDKTests(unittest.TestCase):
+    def structured_client(self, send, wrap=lambda client: client):
+        import httpx
+        from google import genai
+        from google.genai import types
+        with patch.object(sys, 'path', [str(Path(__file__).resolve().parents[3]), *sys.path]):
+            from rag_system.gemini_client import GeminiClient
+        raw = genai.Client(api_key='offline-test', http_options=types.HttpOptions(
+            client_args={'transport': httpx.MockTransport(send)}))
+        self.addCleanup(raw.close)
+        with patch.object(genai, 'Client', return_value=wrap(raw)):
+            return GeminiClient('offline-test', 'offline-model')
+
+    def test_r3_19_wrapped_client_honors_six_second_timeout(self):
+        import httpx
+        from complete_stream import CompleteClient
+        from key_fallback import KeyFallbackClient, MinuteRetryClient
+        from legal_calc.extract import extract_turn
+        timeouts = []
+
+        def send(request):
+            timeouts.append(request.extensions['timeout'])
+            data = {'bai_toan': 'none', 'chu_the': 'self', 'du_kien': {}}
+            return httpx.Response(200, json={'candidates': [{'finishReason': 'STOP', 'content': {
+                'role': 'model', 'parts': [{'text': json.dumps(data)}]}}]})
+
+        for wrap in (lambda raw: raw, lambda raw: MinuteRetryClient(KeyFallbackClient(CompleteClient(raw)))):
+            result = extract_turn('Hồ sơ gồm những gì?', self.structured_client(send, wrap))
+            self.assertEqual(result.status, 'none')
+        self.assertEqual([t['read'] for t in timeouts], [6.0, 6.0])
+
+    def test_r3_20_no_new_post_after_extraction_expired(self):
+        from threading import Event
+        from types import SimpleNamespace
+        import httpx
+        from complete_stream import CompleteClient
+        from key_fallback import KeyFallbackClient, MinuteRetryClient
+        from legal_calc.extract import extract_turn
+        calls, release, finished = [], Event(), Event()
+
+        def send(request):
+            calls.append(request.method)
+            return httpx.Response(429, json={'error': {'code': 429, 'status': 'RESOURCE_EXHAUSTED',
+                                                       'message': 'free_tier quota per minute'}})
+
+        client = self.structured_client(send, lambda raw: MinuteRetryClient(
+            KeyFallbackClient(CompleteClient(raw)), sleep=lambda _: release.wait(3)))
+
+        def generate(**kwargs):
+            try:
+                return client.generate_structured(**kwargs)
+            finally:
+                finished.set()
+
+        try:
+            result = extract_turn('Hồ sơ gồm những gì?', SimpleNamespace(generate_structured=generate), timeout=0.3)
+            self.assertEqual(result.status, 'extract_error')
+            self.assertEqual(calls, ['POST'])
+        finally:
+            release.set()
+        self.assertTrue(finished.wait(3))
+        self.assertEqual(calls, ['POST'])
+
     def test_real_sdk_posts_schema_and_rotates_keys_on_quota(self):
         import httpx
         from google import genai

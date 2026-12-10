@@ -128,5 +128,21 @@ class NextStepTests(unittest.TestCase):
         self.assertNotIn('ngày làm việc thứ 11', fact)
 
 
+class PaidTimeR3Tests(unittest.TestCase):
+    def test_r3_01_salary_window_is_not_time_paid(self):
+        text = 'Bình quân lương đóng bảo hiểm thất nghiệp của 6 tháng gần đây là bao nhiêu?'
+        personal_claim = 'đóng bảo hiểm thất nghiệp 6 tháng' in (unemployment_fact(text) or '')
+        self.assertEqual((paid_months(text), personal_claim), (None, False))
+
+    def test_r3_03_comma_before_explicit_total(self):
+        self.assertEqual(paid_months('Tôi đã đóng BHTN, tổng cộng 18 tháng.'), 18)
+
+    def test_r3_04_expanding_bhxh_preserves_explicit_duration(self):
+        self.assertEqual(paid_months('Tôi đóng BHXH bắt buộc ở hai công ty tổng cộng 20 năm.'), 240)
+
+    def test_r3_05_nam_as_year_then_nam_as_five(self):
+        self.assertEqual(paid_months('Tôi đã đóng 1 năm năm tháng.'), 17)
+
+
 if __name__ == '__main__':
     unittest.main()

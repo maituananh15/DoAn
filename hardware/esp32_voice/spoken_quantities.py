@@ -27,11 +27,15 @@ _SINGLE = re.compile(rf'\b({_DIGIT})(?=\s+(?:năm|tháng|ngày|tuần|tuổi|đi
 _AMOUNT = r'\d+(?:[.,]\d+)?'
 _LEFT = r'(?<!\w)(?<!\d[.,/])(?<!/)'
 _RIGHT = r'(?!\w|[.,/]\d)'
+_GROUPED = r'\d{1,3}(?:\.\d{3})+'
+_OTHER_UNIT = re.compile(r'\s*(?:người|nhân viên|hộ|bộ|hồ sơ|tuổi|năm|tháng|tuần|ngày|điểm|lần|bé|con|chiếc)\b')
+_CURRENCY = re.compile(r'\s*(?:đồng|vnd|đ|triệu|nghìn|ngàn)\b')
 _MONEY = re.compile(
     _LEFT + rf'(?:(?P<scale>{_AMOUNT})\s*(?P<unit>triệu|tr|củ|nghìn|ngàn)'
-    r'(?:(?P<tail>\d{1,3})|\s+(?P<thousands>\d{1,3})\s*(?:nghìn|ngàn)|\s+(?P<half>rưỡi))?'
+    rf'(?:(?P<tail>\d{{1,3}})|\s+(?P<remainder>{_GROUPED}|\d+(?=\s*(?:đồng|vnd|đ)\b))'
+    r'|\s+(?P<thousands>\d{1,3})\s*(?:nghìn|ngàn)|\s+(?P<half>rưỡi))?'
     r'(?:\s*(?:đồng|vnd|đ))?'
-    r'|(?P<grouped>\d{1,3}(?:\.\d{3})+)(?:\s*(?:đồng|vnd|đ))?'
+    rf'|(?P<grouped>{_GROUPED})(?:\s*(?:đồng|vnd|đ))?'
     r'|(?P<dong>\d+)\s*(?:đồng|vnd|đ))' + _RIGHT)
 _DURATION = re.compile(
     _LEFT + rf'(?:(?P<years>{_AMOUNT})\s*(?P<unit>năm|tuổi)\b'
@@ -49,11 +53,14 @@ _DATE = re.compile(
     r'|(?:(?P<d>\d{1,2})[/.])?(?P<m>\d{1,2})[/.](?P<y>\d{4})'
     r'|(?P<year>\d{4})|(?P<relative>hôm nay|tháng này|năm nay))' + _RIGHT)
 _INEXACT = re.compile(
-    r'(?:[-−–]|\b(?:âm|khoảng|tầm|chừng|gần|hơn|trên|dưới|từ|đến|tới|tối đa|ít nhất|'
+    r'(?:[-−–—]|\b(?:âm|khoảng|tầm|chừng|gần|hơn|trên|dưới|từ|đến|tới|dao động|tối đa|ít nhất|'
     r'tối thiểu|nhiều nhất|xấp xỉ|không quá|chưa đến|chưa tới|chưa đủ|không đủ|không phải)'
     r'(?:\s+(?:được|đủ))?)\s*$')
 _NEGATED_PAYMENT = re.compile(
     r'\b(?:không|chưa)\s+(?:từng\s+)?(?:đóng|tham gia)\b[^,;.!?\d]{0,45}$')
+_DATE_BOUND = re.compile(r'\b(?:trước|sau|khoảng|xấp xỉ|chậm nhất|sớm nhất)(?:\s+(?:ngày|hôm|tháng|năm|mốc))*\s*$')
+END_EVENT = (r'(?:nghỉ|nghĩ|thôi|mất) việc|chấm dứt(?: hợp đồng(?: lao động| làm việc)?| làm việc)?|'
+             r'nghỉ(?=\s+(?:(?:từ|vào|ngày|hôm)\s+)*\d)')
 
 
 def _decimal(text):
@@ -94,18 +101,35 @@ def normalize(text):
 def exact(text, start, end):
     before = text[:start]
     return not (_INEXACT.search(before) or _NEGATED_PAYMENT.search(before)
-                or re.match(r'\s*(?:trở (?:lên|xuống)|đổ (?:lại|lên)|đến\s+\d|tới\s+\d)\b', text[end:]))
+                or re.match(r'\s*(?:trở (?:lên|xuống)|đổ (?:lại|lên)|(?:[-−–—]|đến|tới)\s*\d)', text[end:]))
+
+
+def date_is_bound(text, start, end):
+    before, after = text[:start].casefold(), text[end:].casefold()
+    return bool(_DATE_BOUND.search(before)
+                or re.match(r'\s*(?:[-–—]|đến|tới)\s*(?:(?:ngày|tháng|năm)\s+)?\d', after)
+                or re.search(r'\d\s*(?:[-–—]|đến|tới)\s*(?:(?:ngày|tháng|năm)\s+)?$', before))
+
+
+def has_duration(text):
+    return _DURATION.search(text) is not None
 
 
 def money_mentions(text):
     for m in _MONEY.finditer(text):
-        if not exact(text, *m.span()):
+        explicit_currency = re.search(r'(?:đồng|vnd|đ)$', m[0])
+        if not exact(text, *m.span()) or (not explicit_currency and _OTHER_UNIT.match(text, m.end())):
             continue
         if m['scale']:
             unit = 1000 if m['unit'] in ('ngàn', 'nghìn') else 1_000_000
             value = _decimal(m['scale']) * unit
             if m['tail']:
                 value += Decimal('0.' + m['tail']) * unit
+            elif m['remainder']:
+                remainder = int(m['remainder'].replace('.', ''))
+                if remainder >= unit:
+                    continue
+                value += remainder
             elif m['thousands']:
                 if unit != 1_000_000:
                     continue
@@ -122,7 +146,7 @@ def duration_mentions(text, *, age=False):
     for m in _DURATION.finditer(text):
         if 'tuổi' in m[0] and not age:
             continue
-        if not exact(text, *m.span()) or re.match(r'\s*(?:cuối|gần nhất|liền kề)\b', text[m.end():]):
+        if not exact(text, *m.span()) or re.match(r'\s*(?:cuối|gần (?:nhất|đây)|liền (?:kề|trước))\b', text[m.end():]):
             continue
         if re.search(r'\btháng\s*$', text[:m.start()]):
             continue
@@ -139,6 +163,8 @@ def date_mentions(text, today):
             n = {'hôm nay': 10, 'tháng này': 7, 'năm nay': 4}[m['relative']]
             value = today.isoformat()[:n]
         elif m['compact']:
+            if _CURRENCY.match(text, m.end()) or _OTHER_UNIT.match(text, m.end()):
+                continue
             raw = m['compact']
             value = f'{raw[4:]}-{raw[2:4]}-{raw[:2]}'
         elif m['iso']:
@@ -164,11 +190,11 @@ def quantity_mentions(text, unit, today=None):
         yield from money_mentions(text)
     elif unit in ('months', 'age_months'):
         yield from duration_mentions(text, age=unit == 'age_months')
+    elif unit == 'ordinal':
+        for m in _ORDER.finditer(text):
+            if exact(text, *m.span()):
+                yield Mention(*m.span(), Decimal(m[1]))
     else:
         for m in _MEASURE[unit].finditer(text):
-            if exact(text, *m.span()):
+            if exact(text, *m.span()) and not re.search(r'\bthứ\s*$', text[:m.start()]):
                 yield Mention(*m.span(), _decimal(m[1]) + (Decimal('0.5') if m[2] else 0))
-        if unit == 'count':
-            for m in _ORDER.finditer(text):
-                if exact(text, *m.span()):
-                    yield Mention(*m.span(), Decimal(m[1]))

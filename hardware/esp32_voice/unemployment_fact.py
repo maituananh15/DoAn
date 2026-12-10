@@ -9,6 +9,7 @@ from datetime import date
 
 from money import salary_vnd, vnd
 from paid_time import paid_months
+from spoken_quantities import END_EVENT, date_is_bound
 
 _TOPIC = re.compile(r'thất nghiệp|\bbhtn\b', re.I)
 # Hỏi tiền tối đa ("tối đa được bao nhiêu tiền"), không phải thời gian hưởng tối đa (T041).
@@ -25,7 +26,8 @@ _NEXT_STEPS = ('Theo điểm c khoản 1 Điều 38 Luật Việc làm số 74/2
                'Theo khoản 3 Điều 39 Luật Việc làm này, thời điểm hưởng là ngày làm việc thứ 11 kể từ ngày nộp đủ hồ sơ. '
                'Theo Điều 40 Luật này, hằng tháng phải thông báo tìm kiếm việc làm cho tổ chức dịch vụ việc làm công nơi đang hưởng.')
 # "nghỉ việc ngày 30/4", "nghỉ 28/02/2026", "chấm dứt hợp đồng từ 15/3/2026"; nghỉ thai sản/phép/ốm không tính.
-_QUIT_DATE = re.compile(r'(?:nghỉ(?!\s*(?:thai sản|sinh|đẻ|phép|ốm|lễ|tết|không lương))|chấm dứt|thôi việc)\D{0,25}?\b(\d{1,2})/(\d{1,2})(?:/((?:19|20)\d{2}))?\b', re.I)
+_QUIT_DATE = re.compile(rf'\b(?:{END_EVENT})\s+(?:(?:kể từ|từ|vào|hôm|ngày|đúng|là)\s+)*'
+                        r'(\d{1,2})/(\d{1,2})(?:/((?:19|20)\d{2}))?\b', re.I)
 
 
 def benefit_months(paid_months: int) -> int:
@@ -44,7 +46,7 @@ def _add_months(year: int, month: int, day: int, months: int) -> tuple[int, int,
 def _deadline(text: str, today: date | None) -> str | None:
     """Hạn nộp hồ sơ: 03 tháng kể từ ngày chấm dứt hợp đồng (điểm c khoản 1 Điều 38 Luật Việc làm 2025)."""
     match = _QUIT_DATE.search(text)
-    if not match:
+    if not match or date_is_bound(text, match.start(1), match.end()):
         return None
     day, month = int(match.group(1)), int(match.group(2))
     year = int(match.group(3)) if match.group(3) else None
