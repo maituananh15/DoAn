@@ -335,6 +335,12 @@ class EmilyStore:
                 self._ensure_device(conn, device_id)
             return self._insert_conversation(conn, account_id, source, title, device_id, _epoch(now))
 
+    def discard_empty_conversation(self, account_id: int, conversation_id: int) -> None:
+        with self._connection(write=True) as conn:
+            conn.execute("""DELETE FROM conversations WHERE id = ? AND account_id = ? AND source = 'web'
+                            AND NOT EXISTS (SELECT 1 FROM messages WHERE conversation_id = ?)""",
+                         (conversation_id, account_id, conversation_id))
+
     @staticmethod
     def _append_message(conn, conversation_id, question, answer, sources, at) -> int:
         if sources is None:
