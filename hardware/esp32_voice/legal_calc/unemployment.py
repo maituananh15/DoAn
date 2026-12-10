@@ -42,7 +42,7 @@ class UnemploymentInput(CalcInput):
     last_contrib_month: EventDate | None = None
     last_region: str | None = None
     avg_last_six: int | Decimal | None = None
-    paid_wages: tuple[int, ...] | None = None
+    paid_wages: tuple[int, ...] | None = None  # Từ cũ đến tháng đóng gần nhất.
 
 
 def _law_date(data, ctx, filing_origin, filed):
@@ -77,11 +77,12 @@ def _amount(data, ctx, at, end):
                      minimum=1, decimal=True)
     if data.paid_wages is not None:
         wages = data.paid_wages
-        if not isinstance(wages, (tuple, list)) or len(wages) != rule["months"]:
+        if not isinstance(wages, (tuple, list)) or len(wages) < rule["months"]:
             ask("paid_wages", "Bạn cho đủ các tháng lương thực đóng gần nhất được không?")
-        total = sum(number("paid_wages", w, "Mức lương thực đóng từng tháng là bao nhiêu?",
-                           minimum=1) for w in wages)
-        derived_avg = Decimal(total) / len(wages)
+        amounts = [number("paid_wages", w, "Mức lương thực đóng từng tháng là bao nhiêu?",
+                          minimum=1) for w in wages]
+        total = sum(amounts[-rule["months"]:])
+        derived_avg = Decimal(total) / rule["months"]
         if avg is not None and avg != derived_avg:
             ask("avg_last_six", "Bình quân và các mức lương đã khai khác nhau. Số nào đúng?")
         avg = derived_avg

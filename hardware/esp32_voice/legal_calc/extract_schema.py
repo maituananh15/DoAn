@@ -137,10 +137,10 @@ def value_schema(key, hint, op=None):
 _MONEY_FIELDS = {
     'arrears_amount', 'after_increase_pension',
     'adjusted_average', 'avg_compulsory', 'avg_voluntary', 'avg_insured_wage', 'avg_last_six',
-    'chosen_income', 'copay_ytd', 'eligible_cost', 'existing_social_allowance', 'income_vnd',
+    'chosen_income', 'copay_ytd', 'copay_remaining', 'eligible_cost', 'existing_social_allowance', 'income_vnd',
     'insured_wage', 'insured_wages', 'june_pension', 'last_pension_contribution', 'paid_amount',
     'paid_wages', 'pension_or_monthly_bhxh', 'pension_vnd', 'salary_basis', 'state_support',
-    'unemployment_wage',
+    'unemployment_wage', 'last_insured_wage', 'prior_survivor_total',
 }
 _MONTH_FIELDS = {
     'recent_window_paid', 'total_bb', 'voluntary_or_mixed_12', 'withdrawn_compulsory',
@@ -152,7 +152,7 @@ _MONTH_FIELDS = {
 def unit_for(key):
     if key == 'fund_years':
         return 'contribution_years'
-    if key == 'household_rank':
+    if key in ('household_rank', 'hire_month_number', 'pension_month_index'):
         return 'ordinal'
     if key in _MONEY_FIELDS:
         return 'money'
@@ -164,7 +164,7 @@ def unit_for(key):
         return 'age_months'
     if key in _MONTH_FIELDS or key == 'months' or key.endswith('_months'):
         return 'months'
-    if 'days' in key or key == 'workday_fractions':
+    if 'days' in key or key in ('workday_fractions', 'overlap_fractions'):
         return 'days'
     if key in ('gestation_weeks', 'weeks'):
         return 'weeks'

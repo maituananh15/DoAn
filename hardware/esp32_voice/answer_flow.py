@@ -14,6 +14,14 @@ from refusal import REFUSAL_TEXT, is_refusal
 
 LOG = logging.getLogger('astrobot.flow')
 
+_IDENTIFIER = re.compile(
+    r'\b(?:mã (?:số )?hồ sơ|(?:mã|số)(?: số)? (?:sổ |thẻ )?(?:bhxh|bhyt)|'
+    r'(?:số )?(?:cccd|cmnd|căn cước(?: công dân)?|điện thoại|tài khoản))'
+    r'(?: của (?:tôi|mình|em|bạn))?(?: là)?\s*[:#]?\s*'
+    r'(?P<value>(?=[\w./-]*\d)[a-z0-9]+(?:[-./][a-z0-9]+)*)\b', re.I)
+_PRIVATE_TOKEN = re.compile(r'\bHS[-/](?:[A-Z0-9]+[-/])*\d[A-Z0-9]*\b|'
+                           r'\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b', re.I)
+
 
 class QuestionLog:
     """Nhật ký câu hỏi tầng 2/3 (JSON Lines) để duyệt và bổ sung kho."""
@@ -23,6 +31,14 @@ class QuestionLog:
 
     def append(self, entry):
         row = dict(entry, time=datetime.now(timezone.utc).isoformat(timespec='seconds'))
+        # Câu trả lời có thể nhắc lại mã đã khai mà không lặp lại nhãn “mã hồ sơ”.
+        fields = [key for key in ('question', 'answer', 'session') if isinstance(row.get(key), str)]
+        values = {m['value'] for key in fields for m in _IDENTIFIER.finditer(row[key])}
+        for key in fields:
+            text = _PRIVATE_TOKEN.sub('[đã ẩn]', row[key])
+            for value in sorted(values, key=len, reverse=True):
+                text = re.sub(r'(?<!\w)' + re.escape(value) + r'(?!\w)', '[đã ẩn]', text, flags=re.I)
+            row[key] = text
         with self._lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self.path.open('a', encoding='utf-8') as file:

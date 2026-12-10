@@ -389,7 +389,7 @@ class AdaptiveRAG:
         token, history, prior = self.memory.begin_calc(session, turn_deadline_ns=turn_deadline_ns)
         self._local.utterances = token.utterances
         if use_calc:
-            from legal_calc.routing import check_request, comparison_rule, personal_request, should_clarify
+            from legal_calc.routing import check_request, comparison_rule, personal_request, repeats_pending_question, should_clarify
             from legal_calc.answer import GroundedAnswer
             from legal_calc.extract_schema import FIELD_NAMES
 
@@ -474,7 +474,9 @@ class AdaptiveRAG:
                 return extracted.question
             self._local.calc_choice = ('legacy', 'legacy_has_answer')
         if candidate is not None and not is_refusal(candidate):
-            remember(candidate, topic)
+            retry = (reason == 'extract_error' and self.memory.current_calc(session, token, prior)
+                     and repeats_pending_question(prior, original, candidate))
+            remember(candidate, topic, prior if retry else None)
         else:
             if not use_calc or extracted.status == 'extract_error':
                 self.memory.cancel_calc(session, token)

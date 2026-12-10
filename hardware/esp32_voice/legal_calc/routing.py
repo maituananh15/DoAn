@@ -4,6 +4,7 @@ import re
 from question_text import NUMBER_WORDS, QUANTITY_ANSWER, is_follow_up, states_quantity
 from spoken_quantities import normalize, quantity_mentions
 from .answer import _steps_for, requested_values
+from .extract_evidence import names_other_subject
 from .extract_schema import RULE_TARGETS
 from .types import Status
 
@@ -75,6 +76,29 @@ def unsupported_work(op, facts, text):
 
 def personal_request(question):
     return bool(_PERSONAL.search(_ASKING.sub('', question)))
+
+
+def repeats_pending_question(prior, utterance, reply):
+    if not prior or not prior.question or not reply.rstrip().endswith('?'):
+        return False
+    if names_other_subject(utterance.casefold(), prior.chu_the):
+        return False
+    for text in (utterance.casefold(), reply.casefold()):
+        topics = {op for op, words in _TOPICS.items() if re.search(words, text)}
+        if topics and prior.bai_toan not in topics:
+            return False
+    question = normalize(reply).rstrip(' ?')
+    if question == normalize(prior.question).rstrip(' ?'):
+        return True
+    if prior.missing_key in ('as_of', 'period', 'pay_month'):
+        return bool(re.search(r'\b(?:năm|tháng|ngày|thời điểm)\b', question)
+                    and re.search(r'\b(?:tra|áp dụng|muốn tính|muốn xét)\b', question)
+                    and any(quantity_mentions(normalize(utterance), 'date')))
+    # Hai câu hỏi khác cách xưng hô vẫn có thể gọi tên cùng một dữ kiện.
+    terms = (r'giới tính|nam hay nữ|nam hay là nữ', r'ngày sinh|tháng sinh|năm sinh',
+             r'lương (?:đóng|bình quân)|bình quân lương', r'tháng (?:thực |đã )?đóng',
+             r'số con|mấy con', r'mức suy giảm|tỷ lệ suy giảm')
+    return any(re.search(term, question) and re.search(term, normalize(prior.question)) for term in terms)
 
 
 def asks_father_pay_rule(question, history=()):
