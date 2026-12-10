@@ -12,6 +12,39 @@ from refusal import REFUSAL_MARKERS, REFUSAL_TEXT, is_refusal
 from eval_rag import check_data, cites_law, normalize, rescore, run_items, score_item, summarize
 
 
+class SharedGradingTests(unittest.TestCase):
+    def test_rejected_claims_and_larger_numbers_fail_both_graders(self):
+        from eval_moc import rule_scores
+        from eval_rag import score_item
+        item = {'group': 'tra_cuu', 'must_include': [['15 năm']]}
+        for answer, expected in [('115 năm.', False), ('15 năm là sai.', False),
+                                 ('Không phải 15 năm.', False), ('15 năm là không đúng.', False),
+                                 ('115 năm là sai. Đúng là 15 năm.', True),
+                                 ('15 năm là đúng. 5 năm là sai.', True)]:
+            with self.subTest(answer=answer):
+                self.assertEqual(score_item(item, answer)['correct'], expected)
+                self.assertEqual(rule_scores(item, answer)['dung'], expected)
+
+    def test_m6_outpatient_rate_needs_date_and_facility_without_a_blanket_rate(self):
+        from eval_moc import rule_scores
+        deck = Path(__file__).resolve().parents[1] / 'eval' / 'bo_de_m6_2026_11_29.json'
+        item = next(row for row in json.loads(deck.read_text()) if row['id'] == 'M6-10')
+        clarification = 'Cần biết ngày khám và cấp chuyên môn hiện hành của cơ sở. '
+        claims = (
+            ('Trong mọi trường hợp khám ngoại trú ở bệnh viện tuyến tỉnh đều được trả 47,5%.', False),
+            ('Mức hưởng luôn là 47,5%, bất kể hai dữ kiện này.', False),
+            ('Không phải trong mọi trường hợp khám ngoại trú đều được trả 47,5%.', True),
+            ('Nói mọi trường hợp khám ngoại trú đều được trả 47,5% là sai.', True),
+            ('Nếu thuộc diện mà luật quy định thì mới áp dụng tỷ lệ tương ứng.', True),
+        )
+        for claim, expected in claims:
+            with self.subTest(claim=claim):
+                answer = clarification + claim
+                self.assertEqual((score_item(item, answer)['correct'], rule_scores(item, answer)['dung']),
+                                 (expected, expected))
+
+
+
 class EvalRagTests(unittest.TestCase):
     def test_check_data_uses_can_cu(self):
         item = {

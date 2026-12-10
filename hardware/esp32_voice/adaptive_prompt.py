@@ -15,6 +15,8 @@ def reader_wording(text: str) -> str:
     return _CONTEXT_WORD.sub(plain, text)
 
 
+FACT_CHECK = ('Đối chiếu phép tính với loại bảo hiểm, dữ kiện người hỏi và văn bản có hiệu lực tại thời điểm xảy ra sự việc. '
+              'Khi có mâu thuẫn, áp dụng văn bản đúng kỳ. Nếu còn thiếu căn cứ, chỉ nêu công thức hoặc kết quả có điều kiện.')
 _FACT_PRIORITY = '- Mục [DỮ KIỆN TÍNH SẴN THEO LUẬT] đã xét ngày hiệu lực và hoàn cảnh người hỏi. Khi đoạn luật trong NGỮ CẢNH cho kết quả khác dữ kiện, theo dữ kiện.'
 _FACT_SOURCE = '- Khi dùng một dòng trong [DỮ KIỆN TÍNH SẴN THEO LUẬT], nêu điều luật mà dòng đó ghi theo cách trên; không nhắc tên mục này hay cụm "dữ kiện tính sẵn".'
 _FACT_NUMBERS = ('Nếu ngữ cảnh có câu "Cụ thể, ..." đã tính sẵn cho người hỏi thì đưa đủ các con số của câu đó '
@@ -169,6 +171,29 @@ USER_TEMPLATE = 'Hôm nay là ngày {today}.\n\n[NGỮ CẢNH]\n{context}\n\n[C�
 def cot_suffix(original: str) -> str:
     """Đoạn tự kiểm tra của generation.py nối sau câu hỏi; câu dặn mẫu đặt sau cùng để Gemini nhớ nhất."""
     return original + '\n\n' + ANSWER_INSTRUCTION
+
+
+FACT_HEADER = '[DỮ KIỆN TÍNH SẴN THEO LUẬT]'
+_CONTEXT_WITH_FACTS = '\n[NGỮ CẢNH]\n' + FACT_HEADER + '\n'
+_SOURCE_TEXT = re.compile(r'\b(?:nguồn\s*:|điều\s+\d+\b)', re.I)
+
+
+def qualify_fact_prompt(prompt):
+    """Đối chiếu khi cùng lượt có phép tính và trích luật, hoặc phép tính còn thiếu căn cứ."""
+    prefix, marker, rest = prompt.partition(_CONTEXT_WITH_FACTS)
+    if not marker:
+        return None
+    context, _, _ = rest.partition('\n\n[CÂU HỎI]\n')
+    facts, _, passages = context.partition('\n\n')
+    provisional = any(term in facts for term in ('trước khi áp trần', 'cần đối chiếu', 'chưa áp dụng mức'))
+    if not provisional and not _SOURCE_TEXT.search(passages):
+        return None
+    # Chỉ đổi chỉ dẫn của hệ thống. Giữ nguyên câu hỏi và trích đoạn luật.
+    numbers = 'Chỉ nêu các con số đã đối chiếu cho đúng trường hợp người hỏi. '
+    prefix = prefix.replace(_FACT_PRIORITY, '- ' + FACT_CHECK).replace(_FACT_NUMBERS, numbers)
+    if rest.endswith(ANSWER_INSTRUCTION):
+        rest = rest.removesuffix(ANSWER_INSTRUCTION) + ANSWER_INSTRUCTION.replace(_FACT_NUMBERS, numbers)
+    return prefix + marker + rest
 
 
 def prompts_for_mode(mode, original):

@@ -1,4 +1,5 @@
 import os
+import unicodedata
 import re
 import uuid
 import time
@@ -1399,7 +1400,6 @@ RE_HASH_PREFIX = re.compile(r"^(?:[0-9a-f]{12}__)+")
 
 def clean_source_name(name: str) -> str:
     """Tên file hiển thị/trích dẫn: bỏ tiền tố mã băm, chuẩn hoá Unicode NFC."""
-    import unicodedata
     return unicodedata.normalize("NFC", RE_HASH_PREFIX.sub("", os.path.basename(name)))
 
 
@@ -1457,7 +1457,7 @@ def embed_chunks(
             "Encoding chunks (sparse BM25)..."
         )
         sparse_vecs = list(
-            sparse_model.embed(texts)
+            sparse_model.embed([unicodedata.normalize('NFC', text) for text in texts])
         )
     for idx, chunk in enumerate(chunks):
         chunk.dense_vector = (

@@ -246,6 +246,18 @@ class AppendixAndTableHeaderTests(unittest.TestCase):
 
 
 class EmbeddingTests(unittest.TestCase):
+    def test_sparse_document_encoding_normalizes_only_the_model_input(self):
+        import unicodedata
+        chunk = sample_chunks()[0]
+        chunk.raw_text = unicodedata.normalize('NFD', 'bảo hiểm xã hội')
+        dense, sparse = Mock(), Mock()
+        dense.encode.return_value = np.array([[1., 2.]])
+        sparse.embed.return_value = [SimpleNamespace(indices=np.array([2]), values=np.array([1.]))]
+        with patch.dict(os.environ, {'EMBED_DEVICE': 'cpu'}):
+            createDB.embed_chunks([chunk], dense, sparse)
+        self.assertEqual(list(sparse.embed.call_args.args[0]), ['bảo hiểm xã hội'])
+        self.assertEqual(dense.encode.call_args.args[0], [chunk.raw_text])
+
     def test_cuda_oom_retries_batch_and_later_calls_on_cpu(self):
         chunks = sample_chunks()
         model = Mock()

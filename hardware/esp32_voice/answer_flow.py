@@ -89,8 +89,9 @@ def wrap_answerer(process, bank=None, log=None, memory=None):
         except Exception as exc:
             LOG.warning('Không ghi được nhật ký câu hỏi: %s', type(exc).__name__)
 
-    def answer(query_raw: str, session: str = 'robot', use_bank: bool = True) -> str:
+    def answer(query_raw: str, session: str = 'robot', use_bank: bool = True, *, turn_deadline_ns=None) -> str:
         question = clean_question(query_raw)
+        turn_options = {'turn_deadline_ns': turn_deadline_ns} if turn_deadline_ns is not None else {}
         engine = getattr(process, '__self__', None)
         use_calc = getattr(engine, 'calc_mode', None) == 'on'
         if INJECTION.search(question):
@@ -114,15 +115,15 @@ def wrap_answerer(process, bank=None, log=None, memory=None):
         if hit and not calc_candidate:
             record({'tier': 'kho', 'question': question, 'kho_id': hit.id, 'score': hit.score})
             if memory is not None:
-                memory.add(session, question, hit.answer)
+                memory.add(session, question, hit.answer, **turn_options)
             return hit.answer
         # Chỉ tìm văn bản còn hiệu lực vào ngày người dùng hỏi tới (mặc định hôm nay).
         with use_as_of(question_date(question)):
             if use_calc:
                 lookup = (lambda _: hit) if hit else None
-                result = process(question, session, raw_question=replaced or query_raw, lookup_if_general=lookup)
+                result = process(question, session, raw_question=replaced or query_raw, lookup_if_general=lookup, **turn_options)
             else:
-                result = process(question, session)
+                result = process(question, session, **turn_options)
         # Hỏi tiến độ hồ sơ/tiền của riêng mình: Emily chỉ nói quy định, chỉ thêm nơi tra hồ sơ.
         note = personal_note(question) or (APP_REPLY if has_app_words(question) and is_refusal(result) else None)
         if note and not (use_calc and memory is not None and memory.calc_pending(session)):

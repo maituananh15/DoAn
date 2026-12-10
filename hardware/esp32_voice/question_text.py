@@ -157,6 +157,8 @@ def needs_reasoning(text):
 
 def is_follow_up(text):
     lower = ' '.join(text.lower().split())
+    if re.search(r'\b(?:thời gian|số tháng|số năm|mức lương|trường hợp) (?:trên|đó|vừa nêu|đã nêu)\b', lower):
+        return True
     # Mở đầu "vậy/còn/thế/thì" là nói tiếp câu trước dù câu dài (moi9 NT005: 13 từ, mất chủ đề thất nghiệp).
     if lower.startswith(FOLLOW_UP_START):
         return True

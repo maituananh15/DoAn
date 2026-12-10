@@ -69,11 +69,14 @@ class AIClient:
     def until(self, seconds):
         """Mọi lần gọi trong khối này kết thúc trước ``seconds`` giây kể từ bây giờ."""
         previous = getattr(self._deadline, 'at', None)
+        previous_ns = getattr(self._deadline, 'wall_ns', None)
         self._deadline.at = self.clock() + seconds
+        self._deadline.wall_ns = time.time_ns() + int(seconds * 1_000_000_000)
         try:
             yield
         finally:
             self._deadline.at = previous
+            self._deadline.wall_ns = previous_ns
 
     def _bounded(self, timeout):
         at = getattr(self._deadline, 'at', None)
@@ -123,7 +126,11 @@ class AIClient:
         return response.json()
 
     def chat(self, text: str) -> dict:
-        return self._request('POST', '/api/chat', (5, 160), json={'text': text}).json()
+        payload = {'text': text}
+        deadline = getattr(self._deadline, 'wall_ns', None)
+        if deadline is not None:
+            payload['turn_deadline_ns'] = deadline
+        return self._request('POST', '/api/chat', (5, 160), json=payload).json()
 
     def tts(self, text: str) -> bytes:
         response = self._request('POST', '/api/tts', (5, 70), json={'text': text})

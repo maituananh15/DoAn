@@ -52,7 +52,14 @@ from post_retrieval import PostRetrievalResult
 
 # ─── CONFIG ──────────────────────────────────────────────────────────────────
 
-DEFAULT_LLM_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+try:
+    from config import GEMINI_MODEL as DEFAULT_LLM_MODEL
+except ModuleNotFoundError as exc:
+    if exc.name != "config":
+        raise
+    # Khi nhúng riêng Generator, ứng dụng có thể chỉ cung cấp client và biến môi trường.
+    DEFAULT_LLM_MODEL = os.getenv("ASTROBOT_GEMINI_MODEL") or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
 GENERATION_MAX_TOKENS   = 1024
 GENERATION_TEMPERATURE  = 0.1      # thấp — domain pháp lý cần chính xác
 SELFCHECK_MAX_TOKENS    = 256

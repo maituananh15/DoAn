@@ -61,6 +61,72 @@ class UnemploymentFactTests(unittest.TestCase):
         self.assertIsNone(unemployment_fact(expand_terms(
             'Tôi nghỉ việc 2 tháng rồi mà cty cũ chưa chốt sổ, không có tờ rời để làm thất nghiệp thì phải làm sao'), today))
 
+    def test_mixed_schemes_bind_duration_to_bhtn(self):
+        for text in ('đóng BHXH 20 năm, đóng BHTN 24 tháng',
+                     'đóng 24 tháng BHTN và 20 năm BHXH',
+                     'đóng BHXH 20 năm và BHTN 24 tháng'):
+            with self.subTest(text=text):
+                fact = unemployment_fact(text + ' thì hưởng thất nghiệp mấy tháng?')
+                self.assertIn('đóng bảo hiểm thất nghiệp 24 tháng thì được hưởng 3 tháng', fact)
+        for text in ('Tôi đã hưởng bảo hiểm thất nghiệp 6 tháng, trước đó đóng BHXH 20 năm.',
+                     'Tôi đóng BHTN 24 tháng, đã hưởng bảo hiểm thất nghiệp 3 tháng.'):
+            with self.subTest(text=text):
+                result = unemployment_fact(text) or ''
+                self.assertNotIn('đóng bảo hiểm thất nghiệp 6 tháng', result)
+                if '24 tháng' in text:
+                    self.assertIn('đóng bảo hiểm thất nghiệp 24 tháng', result)
+        fact = unemployment_fact('Tôi đóng BHXH 20 năm, muốn hỏi thời gian hưởng trợ cấp thất nghiệp?') or ''
+        self.assertNotIn('đóng bảo hiểm thất nghiệp 240 tháng', fact)
+
+    def test_amount_needs_last_payment_period_and_region_for_cap(self):
+        question = 'Bình quân lương đóng BHTN 100 triệu, trợ cấp thất nghiệp mỗi tháng bao nhiêu? '
+        for extra in ('', 'Tôi ở vùng I.', 'Tháng cuối đóng là 6/2026.'):
+            with self.subTest(extra=extra):
+                fact = unemployment_fact(question + extra)
+                self.assertIn('trước khi áp trần', fact)
+                self.assertNotIn('mức hưởng mỗi tháng là 60.000.000 đồng', fact)
+        for extra in ('Tháng cuối đóng BHTN là 6/2026, hiện cư trú ở vùng IV.',
+                      'Tháng cuối đóng BHTN là 6/2025 ở vùng IV.',
+                      'Tháng cuối đóng BHTN là 6/2026 ở vùng IV hoặc vùng I.'):
+            with self.subTest(extra=extra):
+                self.assertNotIn('18.500.000 đồng', unemployment_fact(question + extra))
+        fact = unemployment_fact(question + 'Tháng cuối đóng BHTN là 6/2026 ở vùng IV.')
+        self.assertIn('18.500.000 đồng', fact)
+        self.assertIn('293/2025', fact)
+        single_wage = unemployment_fact('Lương hiện tại 10 triệu, hỏi trợ cấp thất nghiệp. Tháng cuối đóng là 6/2026 ở vùng I.')
+        self.assertIn('nếu 10.000.000 đồng là bình quân lương', single_wage.lower())
+
+    def test_only_completed_unemployment_periods_count(self):
+        for text in ('Tôi đóng BHTN chưa được 24 tháng.',
+                     'Tôi đóng BHXH 20 năm, còn thiếu 24 tháng BHTN.',
+                     'Tôi đóng BHXH 20 năm, cần đóng BHTN 24 tháng mới đủ điều kiện à?'):
+            with self.subTest(text=text):
+                fact = unemployment_fact(text + ' Thời gian hưởng thất nghiệp là bao lâu?') or ''
+                self.assertNotIn('đóng bảo hiểm thất nghiệp 24 tháng thì được hưởng', fact)
+        fact = unemployment_fact('Tôi đã đóng BHTN 48 tháng, dự kiến đóng BHTN thêm 24 tháng. '
+                                 'Bây giờ được hưởng thất nghiệp mấy tháng?')
+        self.assertIn('đóng bảo hiểm thất nghiệp 48 tháng thì được hưởng 4 tháng', fact)
+
+    def test_successive_period_keeps_scheme_when_not_repeated(self):
+        question = ('Tôi đã đóng BHTN 24 tháng ở công ty A, sau đó đóng thêm 24 tháng ở công ty B. '
+                    'Tôi chưa từng hưởng trợ cấp thất nghiệp. Thời gian hưởng là bao lâu?')
+        self.assertIn('48 tháng thì được hưởng 4 tháng', unemployment_fact(question))
+
+    def test_unclear_overlap_requires_total(self):
+        fact = unemployment_fact('Tôi đóng BHTN 24 tháng ở công ty A và đóng BHTN 24 tháng ở B. '
+                                 'Được hưởng bao lâu?')
+        self.assertIn('xác nhận', fact)
+        self.assertNotIn('tháng thì được hưởng', fact)
+
+    def test_previous_award_with_explicit_unused_total(self):
+        question = ('Tôi đã đóng BHTN 60 tháng và đã hưởng 3 tháng trợ cấp thất nghiệp. '
+                    'Tổng thời gian đóng BHTN chưa hưởng tính cả bảo lưu là 24 tháng. Lần này được mấy tháng?')
+        self.assertIn('24 tháng thì được hưởng 3 tháng', unemployment_fact(question))
+
+    def test_last_contribution_region_precedes_numeric_month(self):
+        question = 'Bình quân lương đóng BHTN 100 triệu. Tháng cuối tôi đóng BHTN ở vùng IV là 6/2026.'
+        self.assertIn('Trần trợ cấp là', unemployment_fact(question))
+
     def test_monthly_cap(self):
         fact = unemployment_fact('trợ cấp thất nghiệp tối đa được bao nhiêu tiền 1 tháng')
         self.assertIn('tối đa không quá 05 lần mức lương tối thiểu vùng', fact)

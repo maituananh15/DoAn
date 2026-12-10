@@ -522,6 +522,18 @@ class ScoreScaleTests(unittest.TestCase):
         self.assertEqual([c.chunk_id for c in kept], ["good"])
         self.assertEqual([c.chunk_id for c in rejected], ["weak"])
 
+    def test_rrf_results_keep_order_before_reranking(self):
+        from types import SimpleNamespace
+        import retrieval
+        points = [SimpleNamespace(id=str(i), score=s, payload={'text': str(i)})
+                  for i, s in enumerate([0.10, 0.09, 0.08])]
+        client = SimpleNamespace(query_points=lambda **kwargs: SimpleNamespace(points=points))
+        with patch.object(retrieval, '_encode_sparse', return_value=None):
+            chunks = retrieval._hybrid_search_single(client, [0.1], 'bảo hiểm', 3)
+        kept, dropped = post.relevance_filter(chunks)
+        self.assertEqual([c.chunk_id for c in kept], ['0', '1', '2'])
+        self.assertEqual(dropped, [])
+
     def test_relative_gate_drops_chunk_far_below_top_after_penalty(self):
         top = make_chunk("top", rerank_score=0.99)
         hit = make_chunk("hit", rerank_score=post.penalize_score(0.9, post.SCOPE_PENALTY))

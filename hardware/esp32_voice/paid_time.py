@@ -38,3 +38,20 @@ def paid_months(text: str) -> int | None:
     """Thời gian thực đóng. Chỉ tính số tháng nguyên có căn cứ trong câu."""
     return next((int(m.value) for m in paid_durations(normalize(text))
                  if m.value == m.value.to_integral_value()), None)
+
+
+_SCHEME = r'bảo hiểm (?:xã hội(?: bắt buộc| tự nguyện)?|thất nghiệp|y tế|tự nguyện)'
+_LEFT_SCHEME = re.compile(rf'\b({_SCHEME})(?:\s+(?:đã|đóng|đủ|được|là|trong|thêm|tổng cộng))*\s*$')
+_RIGHT_SCHEME = re.compile(rf'\s+(?:đóng\s+)?({_SCHEME})\b')
+
+
+def contribution_claims(text):
+    """Gắn từng thời lượng với loại bảo hiểm trong chính lời khai có thời lượng đó."""
+    words = normalize(text)
+    paid = set(paid_durations(words))
+    claims = set()
+    for m in duration_mentions(words):
+        scheme = _LEFT_SCHEME.search(words[:m.start]) or _RIGHT_SCHEME.match(words[m.end:])
+        if scheme or m in paid:
+            claims.add((scheme[1] if scheme else '', m.value))
+    return claims

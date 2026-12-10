@@ -7,9 +7,10 @@ import calendar
 import re
 from datetime import date
 
+from doc_names import document_name
 from money import salary_vnd, vnd
-from paid_time import paid_months
-from spoken_quantities import END_EVENT, date_is_bound
+from paid_time import paid_durations, paid_months
+from spoken_quantities import END_EVENT, date_is_bound, date_mentions, duration_mentions, normalize
 
 _TOPIC = re.compile(r'thất nghiệp|\bbhtn\b', re.I)
 # Hỏi tiền tối đa ("tối đa được bao nhiêu tiền"), không phải thời gian hưởng tối đa (T041).
@@ -28,6 +29,120 @@ _NEXT_STEPS = ('Theo điểm c khoản 1 Điều 38 Luật Việc làm số 74/2
 # "nghỉ việc ngày 30/4", "nghỉ 28/02/2026", "chấm dứt hợp đồng từ 15/3/2026"; nghỉ thai sản/phép/ốm không tính.
 _QUIT_DATE = re.compile(rf'\b(?:{END_EVENT})\s+(?:(?:kể từ|từ|vào|hôm|ngày|đúng|là)\s+)*'
                         r'(\d{1,2})/(\d{1,2})(?:/((?:19|20)\d{2}))?\b', re.I)
+
+
+# Chỉ gắn một thời lượng với BHTN khi tên bảo hiểm đi cùng con số.
+_BHTN = r'(?:bảo hiểm thất nghiệp|bhtn)'
+_BHTN_BEFORE = re.compile(rf'\b(?:{_BHTN}|(?:đóng|tham gia) thất nghiệp)(?:\s+(?:đã|đóng|được|đủ|là|trong|thêm|tổng cộng))*\s*$')
+_BHTN_AFTER = re.compile(rf'\s+(?:đóng\s+)?{_BHTN}\b')
+_RECEIVING = re.compile(r'\b(?:hưởng|nhận|lĩnh|trợ cấp)(?:\s+trợ cấp)?\s*$')
+_UNCONFIRMED_PERIOD = re.compile(
+    r'\b(?:chưa|không|thiếu|cần|phải|sắp|sẽ|dự kiến|dự định|muốn)\b')
+_CLAUSE_BREAK = re.compile(r'[;?!]|[.,](?!\d)|\b(?:nhưng|sau đó|và)\b')
+_SUCCESSIVE = re.compile(r'\b(?:sau đó|tiếp đó|kế tiếp|tiếp theo|đóng (?:tiếp|thêm))\b')
+_UNUSED_TOTAL = re.compile(
+    rf'\b(?:tổng(?: số tháng| thời gian)?(?: đã)? đóng\s+{_BHTN}\s+(?:còn lại|chưa hưởng)|'
+    rf'tổng thời gian (?:đóng )?(?:{_BHTN} )?còn được (?:tính|sử dụng))'
+    r'(?:\s+(?:đã |tính |gồm )?(?:cả )?(?:số tháng )?bảo lưu)?(?:\s+(?:là|được|còn))*\s*:?\s*$')
+_PAST_BENEFIT = re.compile(
+    rf'\b(?:đã|từng|vừa) (?:được )?(?:hưởng|nhận|lĩnh|lãnh)'
+    rf'(?:\s+\d+\s+(?:tháng|năm))?\s+(?:trợ cấp(?:\s+thất nghiệp)?|{_BHTN}|thất nghiệp)\b')
+_NEGATED_EVENT = re.compile(r'\b(?:chưa|không|chẳng)(?: hề| bao giờ| phải(?: là)?)?\s*$')
+_OTHER_SCHEME = re.compile(r'\b(?:bảo hiểm (?:xã hội|y tế|tự nguyện)|bhxh|bhyt)\b')
+_LAST_PAYMENT = re.compile(rf'\b(?:tháng (?:cuối(?: cùng)? (?:(?:tôi|em|mình) )?đóng|đóng (?:{_BHTN} )?cuối(?: cùng)?)|'
+                           rf'đóng (?:{_BHTN} )?lần cuối)(?:\s+{_BHTN})?\b')
+_REGION = re.compile(r'\bvùng\s+(iv|iii|ii|i|[1-4])\b')
+_WORK_LINK = re.compile(r'(?:[\s,:]|(?:là|ở|tại|vào|tháng|ngày|thuộc|nơi làm việc|nơi đóng|'
+                        r'địa bàn|công ty|làm việc|tôi)\b)*')
+
+
+def _unemployment_periods(words):
+    explicit, implicit = [], []
+    paid = set(paid_durations(words)) if not _OTHER_SCHEME.search(words) else set()
+    for duration in duration_mentions(words):
+        before = words[:duration.start]
+        after = words[duration.end:]
+        clause = _CLAUSE_BREAK.split(before)[-1]
+        label = _BHTN_BEFORE.search(before)
+        if (_UNCONFIRMED_PERIOD.search(clause) or re.match(r'\s+(?:sắp )?tới\b', after)
+                or _RECEIVING.search(before[:label.start()] if label else before)):
+            continue
+        if label or _BHTN_AFTER.match(after):
+            explicit.append(duration)
+        elif duration in paid:
+            implicit.append(duration)
+    if not explicit:
+        return implicit
+    # Sau một đợt đóng BHTN, "sau đó đóng thêm …" có thể lược tên bảo hiểm.
+    selected = []
+    for period in sorted(explicit + implicit, key=lambda p: p.start):
+        if period in explicit or (selected and _SUCCESSIVE.search(words[selected[-1].end:period.start])):
+            selected.append(period)
+    return selected
+
+
+def _total_months(words, periods):
+    if not periods:
+        return None
+    totals = [p for p in periods if re.search(r'\b(?:tổng cộng|tổng thời gian|cộng dồn)\b[^.,;?!\d]*$', words[:p.start])]
+    if len(periods) == 1:
+        value = periods[0].value
+    elif len(totals) == 1:
+        value = totals[0].value
+    elif all(_SUCCESSIVE.search(words[a.end:b.start]) for a, b in zip(periods, periods[1:])):
+        value = sum(p.value for p in periods)
+    else:
+        return None
+    return int(value) if value == value.to_integral_value() else None
+
+
+def _monthly_amount(text, salary, today):
+    raw = (salary * 60 + 50) // 100
+    words = normalize(text)
+    for last in _LAST_PAYMENT.finditer(words):
+        # Kỳ đóng và vùng phải cùng nói về lần đóng cuối.
+        clause = re.split(r'[;?!]|\.(?!\d)', words[last.end():], maxsplit=1)[0]
+        months = [m for m in date_mentions(clause, today) if len(m.value) >= 7
+                  and not date_is_bound(clause, m.start, m.end)]
+        regions = list(_REGION.finditer(clause))
+        if len(months) != 1 or len(regions) != 1:
+            continue
+        month, region = months[0], regions[0]
+        # Bỏ hai giá trị đã nhận rồi kiểm phần nối để loại vùng cư trú hay kỳ nộp hồ sơ.
+        spans = sorted([(month.start, month.end), region.span()])
+        before = clause[:spans[0][0]]
+        between = clause[spans[0][1]:spans[1][0]]
+        if not all(_WORK_LINK.fullmatch(part) for part in (before, between)):
+            continue
+        # Vị ngữ sau tên vùng có thể xác định đây là nơi ở, kể cả khi kỳ đóng đứng ngay trước.
+        tail = clause[region.end():].lstrip(' ,') if region.start() > month.start else ''
+        if (re.match(r'(?:là|chỉ|mới|không|nơi|quê|cư trú|thường trú|tạm trú)\b', tail)
+                and not re.match(r'(?:là )?nơi (?:tôi |em |mình )?(?:làm việc|đóng)\b', tail)):
+            continue
+        code = region[1]
+        if code.isdigit():
+            code = ('i', 'ii', 'iii', 'iv')[int(code) - 1]
+        # Legacy vẫn khởi động độc lập. Chỉ đường tính có đủ kỳ và vùng mới cần bảng lương.
+        try:
+            from legal_calc.params import NoAuthority, POLICY
+        except (ModuleNotFoundError, FileNotFoundError):
+            break
+        at = date.fromisoformat(month.value[:7] + '-01')
+        try:
+            wage = POLICY.resolve('min_wage_' + code, at)
+            rule = POLICY.resolve('unemployment_amount', at)
+        except NoAuthority:
+            break
+        source = wage.sources[0]
+        name = document_name(source.path.rsplit('/', 1)[-1])
+        cap = wage.value * rule.value['cap']
+        return (f'lương tối thiểu vùng {code.upper()} tháng {at.month}/{at.year} là {vnd(wage.value)} '
+                f'theo khoản 1 Điều {source.article} {name}. '
+                f'Trần trợ cấp là {vnd(cap)}. Nếu {vnd(salary)} là bình quân lương đóng của 06 tháng gần nhất '
+                f'và đủ điều kiện hưởng, mức hưởng mỗi tháng là {vnd(min(raw, cap))}.')
+    return (f'nếu {vnd(salary)} là bình quân lương của 06 tháng đóng gần nhất, số tiền trước khi áp trần là {vnd(raw)}. '
+            'Mức thực hưởng bị giới hạn ở 05 lần mức lương tối thiểu vùng tại tháng cuối cùng đóng bảo hiểm thất nghiệp. '
+            'Cần đối chiếu mức lương vùng của tháng đóng cuối để chốt số tiền.')
 
 
 def benefit_months(paid_months: int) -> int:
@@ -71,9 +186,21 @@ def unemployment_fact(text: str, today: date | None = None) -> str | None:
     if not _TOPIC.search(text):
         return None
     parts = []
-    paid = paid_months(text)
+    words = normalize(text)
+    periods = _unemployment_periods(words)
+    paid = _total_months(words, periods)
     months = 0
-    if paid is not None:
+    previous_award = any(not _NEGATED_EVENT.search(words[:m.start()]) for m in _PAST_BENEFIT.finditer(words))
+    if previous_award:
+        unused = [p for p in duration_mentions(words) if _UNUSED_TOTAL.search(words[:p.start])]
+        available = _total_months(words, unused)
+        if available is not None:
+            paid = available
+    if previous_award and available is None:
+        declared = f'Người hỏi nêu đã đóng bảo hiểm thất nghiệp {paid} tháng. ' if paid is not None else ''
+        parts.append('Theo khoản 1 và khoản 2 Điều 35 Luật Việc làm số 74/2025/QH15, thời gian đã dùng để hưởng trợ cấp không tính lại. '
+                     + declared + 'Cần biết số tháng đóng từ sau lần hưởng trước và số tháng còn được bảo lưu để tính lượt này.')
+    elif paid is not None:
         months = benefit_months(paid)
         if months:
             parts.append('Theo khoản 2 Điều 39 Luật Việc làm số 74/2025/QH15, đóng từ đủ 12 tháng đến đủ 36 tháng được hưởng 3 tháng trợ cấp thất nghiệp. '
@@ -85,13 +212,14 @@ def unemployment_fact(text: str, today: date | None = None) -> str | None:
                          'đủ 12 tháng trở lên mới đủ điều kiện hưởng trợ cấp thất nghiệp. '
                          f'Như vậy, đóng bảo hiểm thất nghiệp {paid} tháng là chưa đủ 12 tháng nên chưa đủ điều kiện '
                          'hưởng trợ cấp thất nghiệp.')
+    elif len(periods) > 1:
+        parts.append('Cần xác nhận các đợt đóng có nối tiếp nhau hay số tháng đã nêu là tổng thời gian đóng bảo hiểm thất nghiệp.')
     # "BHTN trừ vào lương bao nhiêu", "phần người lao động phải đóng" hỏi tiền đóng, không hỏi tiền hưởng (tầng A 29/11).
     salary = salary_vnd(text) if not _CONTRIBUTION_ASK.search(text) else None
     if salary:
         conclusion = 'Ngoài ra,' if paid is not None else 'Như vậy,'
-        parts.append((_RATE.replace('Luật Việc làm số 74/2025/QH15', 'Luật này') if parts else _RATE) + f' {conclusion} với bình quân lương đóng {vnd(salary)}, mức hưởng mỗi tháng là {vnd(salary * 0.6)}. '
-                     'Bình quân này tính theo 06 tháng đóng bảo hiểm thất nghiệp gần nhất. Mức này không quá '
-                     '05 lần mức lương tối thiểu vùng.')
+        rule = _RATE.replace('Luật Việc làm số 74/2025/QH15', 'Luật này') if parts else _RATE
+        parts.append(f'{rule} {conclusion} ' + _monthly_amount(text, salary, today))
     if _CAP.search(text) and not salary:
         parts.append(_RATE.replace('Luật Việc làm số 74/2025/QH15', 'Luật này') if parts else _RATE)
     deadline = _deadline(text, today)
@@ -100,6 +228,9 @@ def unemployment_fact(text: str, today: date | None = None) -> str | None:
             deadline = deadline.replace('Như vậy,', 'Ngoài ra,')
         parts.append(deadline.replace('Luật Việc làm số 74/2025/QH15', 'Luật này') if parts else deadline)
     if not parts:
+        if _OTHER_SCHEME.search(normalize(text)) and paid_months(text) is not None:
+            return ('Theo khoản 2 Điều 39 Luật Việc làm số 74/2025/QH15, thời gian hưởng tính theo số tháng đóng bảo hiểm thất nghiệp. '
+                    'Cần biết riêng số tháng đã đóng bảo hiểm thất nghiệp để tính thời gian hưởng.')
         return None
     # Người hỏi đủ điều kiện về thời gian đóng hoặc hỏi tiền hưởng thì chắc chắn hỏi tiếp nộp ở đâu, hạn nào, khi nào
     # nhận tiền (tầng C MOC06, NT005, NT020; đối chiếu nguyên văn Luật 74/2025 và Nghị định 374/2025 trong kho).

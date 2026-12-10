@@ -187,7 +187,7 @@ def relevance_filter(
     Nếu đã rerank:
         dùng rerank_score
     Nếu chưa rerank:
-        dùng vector_score
+        giữ thứ hạng RRF, chỉ áp vector_threshold cho điểm tương đồng vector
     Luôn giữ ít nhất 1 chunk để tránh context rỗng.
     """
     kept = []
@@ -198,11 +198,10 @@ def relevance_filter(
                 _logit(chunk.rerank_score)
                 >= rerank_threshold
             )
+        elif getattr(chunk, 'rrf_score_used', False):
+            passes = True
         else:
-            passes = (
-                chunk.vector_score
-                >= vector_threshold
-            )
+            passes = chunk.vector_score >= vector_threshold
         if passes:
             kept.append(chunk)
         else:

@@ -10,6 +10,8 @@ import logging
 import os
 import time
 
+from adaptive_prompt import FACT_CHECK, qualify_fact_prompt
+
 LOG = logging.getLogger('astrobot.gemini')
 
 # Gemini thường trả trong 1-2 giây, p99 8 giây (3.059 lượt ngày 29/11); lượt treo bị cắt ở 15 giây rồi gọi lại một lần,
@@ -179,7 +181,11 @@ class CompleteModels:
     def generate_content_stream(self, **kwargs):
         request = dict(kwargs)
         if isinstance(request.get('contents'), str):
-            request['contents'] += self.voice_rule
+            checked = qualify_fact_prompt(request['contents'])
+            if checked is None:
+                request['contents'] += self.voice_rule
+            else:
+                request['contents'] = checked + self.voice_rule.replace(_LEGACY_VOICE, FACT_CHECK + ' ')
         config = bounded_config(kwargs['config'])
         config.max_output_tokens = MAX_OUTPUT_TOKENS
         request['config'] = config

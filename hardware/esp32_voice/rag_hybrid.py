@@ -139,7 +139,13 @@ class AdaptiveHandler(rag.RAGHandler):
                 memory.replace(session, [tuple(turn) for turn in history], answer_hashes=body.get('history_answer_hashes'))
             engine.reset_sources()
             # Bộ chấm gửi bo_qua_kho=true để đo RAG, không đo kho câu trả lời đã duyệt.
-            answer = rag.process_web_query(text, session, use_bank=body.get('bo_qua_kho') is not True)
+            options = {'use_bank': body.get('bo_qua_kho') is not True}
+            if session.startswith('robot-') and 'turn_deadline_ns' in body:
+                if type(body['turn_deadline_ns']) is not int:
+                    self._send_json({'success': False, 'error': 'Hạn chót của lượt không hợp lệ.'}, status=400)
+                    return
+                options['turn_deadline_ns'] = body['turn_deadline_ns']
+            answer = rag.process_web_query(text, session, **options)
             # Văn bản, Điều, khoản đã đưa vào ngữ cảnh của câu trả lời; câu từ kho đã duyệt hoặc câu xã giao: rỗng.
             payload = {'success': True, 'answer': answer, 'sources': engine.sources(), 'user_id': user_id}
             choice = getattr(engine, 'calc_choice', None)

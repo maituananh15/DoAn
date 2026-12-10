@@ -115,7 +115,8 @@ class AIClientHTTPTests(unittest.TestCase):
 
     def test_ai_busy_and_down(self):
         from ai_client import AIUnavailable
-        with self.server.work_lock, patch('ai_client.time.sleep') as sleep:
+        chat = self.server.locks['/api/chat']
+        with chat, chat, patch('ai_client.time.sleep') as sleep:
             with self.assertRaises(AIUnavailable) as caught:
                 self.client.chat('Hoi BHXH')
         self.assertEqual([r.status_code for r in self.responses], [429] * 3)
@@ -146,16 +147,14 @@ class AIClientHTTPTests(unittest.TestCase):
 
     def test_busy_recovers_after_retry(self):
         self.client.retry_delay = 0.125
-        self.server.work_lock.acquire()
-        try:
+        chat = self.server.locks['/api/chat']
+        with chat:
+            chat.acquire()
             with patch('ai_client.time.sleep',
-                       side_effect=lambda delay: self.server.work_lock.release()) as sleep:
+                       side_effect=lambda delay: chat.release()) as sleep:
                 self.assertEqual(self.client.chat('Hoi BHXH')['answer'], 'Tra loi.')
             self.assertEqual([r.status_code for r in self.responses], [429, 200])
             sleep.assert_called_once_with(0.125)
-        finally:
-            if self.server.work_lock.locked():
-                self.server.work_lock.release()
 
     def test_server_failure_preserves_message(self):
         from ai_client import AIUnavailable
@@ -169,6 +168,15 @@ class AIClientHTTPTests(unittest.TestCase):
 
 
 class AIClientTransportTests(unittest.TestCase):
+    def test_first_audio_deadline_travels_with_chat(self):
+        from ai_client import AIClient
+        session = Mock()
+        session.request.return_value.status_code = 200
+        client = AIClient(session=session, clock=lambda: 0)
+        with patch('ai_client.time.time_ns', return_value=100_000_000_000), client.until(8):
+            client.chat('Hồ sơ gồm những gì?')
+        self.assertEqual(session.request.call_args.kwargs['json'].get('turn_deadline_ns'), 108_000_000_000)
+
     def setUp(self):
         from ai_client import AIClient
         self.session = Mock(spec=requests.Session)
