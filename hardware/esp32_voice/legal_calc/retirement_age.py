@@ -33,7 +33,7 @@ def schedule(rule, sex, year):
 def transition_age(data, ctx, sex):
     if data.elect_normal is True:
         return None
-    if data.voluntary_start is None and data.voluntary_months is None:
+    if data.voluntary_start is None and data.voluntary_months is None and data.elect_normal is not False:
         return None
     transition = ctx.param("voluntary_transition")
     required = transition["years"] * 12

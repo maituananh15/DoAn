@@ -94,18 +94,24 @@ def wrap_answerer(process, bank=None, log=None, memory=None):
         turn_options = {'turn_deadline_ns': turn_deadline_ns} if turn_deadline_ns is not None else {}
         engine = getattr(process, '__self__', None)
         use_calc = getattr(engine, 'calc_mode', None) == 'on'
+
+        def early(answer, reason):
+            if use_calc:
+                engine.skip_calc(reason)
+            return answer
+
         if INJECTION.search(question):
             record({'tier': 'chan', 'question': question})
-            return REFUSAL_TEXT
+            return early(REFUSAL_TEXT, 'blocked')
         history = memory.get(session) if memory is not None else []
         pending = use_calc and memory is not None and memory.calc_pending(session)
         reply, replaced = (None, None) if pending else offer_reply(question, history[-1][1] if history else None)
         if reply:
-            return reply
+            return early(reply, 'offer')
         question = replaced or question
         reply = match_intent(question) or app_reply(question)
         if reply:
-            return reply
+            return early(reply, 'intent')
         # Câu hỏi tiếp ("còn chồng thì sao") phải hiểu theo câu trước, kho không biết câu trước.
         follow_up = bool(history) and classify(question, True) == 'follow_up'
         calc_candidate = use_calc and (pending or needs_reasoning(question) or asks_quantity(question)
@@ -116,7 +122,7 @@ def wrap_answerer(process, bank=None, log=None, memory=None):
             record({'tier': 'kho', 'question': question, 'kho_id': hit.id, 'score': hit.score})
             if memory is not None:
                 memory.add(session, question, hit.answer, **turn_options)
-            return hit.answer
+            return early(hit.answer, 'bank')
         # Chỉ tìm văn bản còn hiệu lực vào ngày người dùng hỏi tới (mặc định hôm nay).
         with use_as_of(question_date(question)):
             if use_calc:

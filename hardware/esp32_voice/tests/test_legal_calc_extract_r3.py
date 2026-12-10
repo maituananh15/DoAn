@@ -109,10 +109,14 @@ class EvidenceTests(TestCase):
     def test_r3_23_no_kind_borrowed_from_another_calculator_or_nested_type(self):
         for op, bad in [('contributions', 'child'), ('sickness', 'household')]:
             r = extract('Tính cho tôi theo diện này.', op, {'kind': (bad, 'diện này')})
-            self.assertEqual(r.status, 'extract_error')
+            self.assertEqual(r.status, 'need_input')
+            self.assertEqual(r.rejected_fields, ('kind',))
+            self.assertNotIn('kind', r.state.du_kien)
         text = 'Thai mất trong tử cung lúc 23 tuần.'
         r = extract(text, 'maternity', {'fetal_losses': ([{'kind': 'payroll', 'weeks': 23}], text)})
-        self.assertEqual(r.status, 'extract_error')
+        self.assertEqual(r.status, 'need_input')
+        self.assertEqual(r.rejected_fields, ('fetal_losses',))
+        self.assertNotIn('fetal_losses', r.state.du_kien)
 
     def test_r3_06_compound_amount(self):
         text = 'Lương đóng 5 triệu 200.000 đồng.'

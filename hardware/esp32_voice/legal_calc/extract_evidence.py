@@ -12,7 +12,7 @@ from spoken_quantities import END_EVENT, date_is_bound, normalize, quantity_ment
 
 from .dates import DateRange
 from .extract_predicates import confirms_flag, confirms_no_fetal_loss
-from .extract_schema import alternatives, codes_for, input_fields, unit_for
+from .extract_schema import FACT_FIELDS, alternatives, codes_for, input_fields, number_maximum, unit_for
 
 
 class Unconfirmed(ValueError):
@@ -28,6 +28,7 @@ _ROLES = {'vợ': 'wife', 'chồng': 'husband', 'mẹ': 'mother', 'bố': 'fathe
           'cha': 'father', 'con': 'child_1'}
 _PERSON_ID = re.compile(r'self|wife|husband|mother|father|deceased|(?:child|relative)_[1-9]\d*')
 _CLAUSE_BREAK = re.compile(r'[;!?]|[,.](?!\d)|\b(?:và|nhưng|còn)\b')
+_SENTENCE_BREAK = re.compile(r'[;!?]|\.(?!\d)')
 _COUNT_SUFFIX = re.compile(r'\s*(?:người|hồ sơ|tuổi|năm|tháng|tuần|ngày|điểm|lần|bé|con)\b')
 _MONEY_CONTEXT = re.compile(r'\b(?:lương|thu nhập|tiền|trợ cấp|chi phí|mức đóng|hỗ trợ|thanh toán|chi trả)\b')
 _OTHER_REGIME = {'compulsory_months': 'tự nguyện', 'voluntary_months': 'bắt buộc',
@@ -51,6 +52,31 @@ _INJURY_WAGE_PERIOD = re.compile(r'\btháng (?:liền (?:kề )?trước|(?:ngay
 _OTHER_INJURY_WAGE_PERIOD = re.compile(r'\b(?:hiện nay|hiện tại|bây giờ|sau (?:khi |tháng )?(?:bị |xảy ra )?'
                                       r'(?:tai nạn|mắc bệnh nghề nghiệp))\b')
 _PAYMENT_FIELDS = {'total_months', 'compulsory_months', 'voluntary_months', 'total_bb', 'unapplied_months'}
+_UNUSED = r'(?:bảo lưu|chưa (?:được )?(?:sử dụng|dùng|hưởng|tính hưởng))'
+_BALANCE_BEFORE = re.compile(r'\b' + _UNUSED + r'(?: (?:là|được|lại|tổng cộng))*\s*$')
+_BALANCE_AFTER = re.compile(r'^\s*(?:(?:đóng(?: bảo hiểm thất nghiệp)?|cũ|mới|đó|này|vẫn|còn|được) )*'
+                            + _UNUSED + r'\b')
+_BALANCE_BREAK = re.compile(r'[;!?]|[.,](?!\d)|\b(?:và|nhưng|trong đó|riêng)\b')
+_SPENT_MONTHS = re.compile(r'\b(?:đã (?:dùng|sử dụng|hưởng|tính hưởng)(?: hết)?|'
+                           r'(?:không|chưa|chẳng)(?: còn| được| thể)* bảo lưu|hết (?:số )?tháng bảo lưu)\b')
+_WINDOW_MONTHS = re.compile(r'\b(?:trong(?: thời gian)?|cửa sổ|khoảng)\s+(\d+) tháng (?:liền kề )?trước '
+                            r'(?:ngày |khi |lúc )?(?:(?P<birth>sinh|nhận (?:nuôi )?con)|'
+                            rf'(?P<end>{END_EVENT}|nghỉ(?=\s*(?:[,;.!?]|$)|\s+(?:tôi|em|mình|bạn|đóng)\b)))\b')
+_LAST_WAGE_PERIOD = re.compile(r'\b0?6 tháng (?:(?:thực |đã )?đóng (?:bảo hiểm thất nghiệp )?)?'
+                               r'(?:cuối|gần nhất|liền kề trước)\b')
+_OTHER_WAGE_WINDOW = re.compile(r'\bsau (?:khi |ngày )?(?:nghỉ|thôi việc|chấm dứt)|'
+                                r'\btrước (?:khi |ngày )?(?:sinh|nhập viện|nghỉ (?:sinh|thai sản))\b')
+_SCHEME = re.compile(r'\bbắt buộc\b|\btự nguyện\b')
+_PAY_SCHEME = re.compile(r'\b(?:đóng|tham gia)(?: bảo hiểm xã hội)?\s*$')
+_NOT_ASSERTED = re.compile(r'\b(?:không|chưa|chẳng|ngừng|dừng|sẽ|muốn|định|dự kiến)'
+                           r'(?: (?:hề|có|được|từng|biết|rõ|nhớ|chắc|tiếp tục|bắt đầu))*\s*$')
+_OTHER_COST = re.compile(r'\b(?:viện phí|học phí|chi phí|tiền (?:viện|thuê|thưởng)|thực (?:lĩnh|nhận))\b')
+_INSURED_WAGE = re.compile(r'\b(?:lương (?:tháng )?(?:đóng|(?:làm )?căn cứ đóng)|'
+                           r'(?:căn cứ|mức lương tham gia) (?:đóng|bảo hiểm xã hội))\b')
+_PAID_CALENDAR = re.compile(r'\b(?:đóng|tham gia)(?: bảo hiểm xã hội)?(?: bắt buộc)?'
+                            r'(?: (?:của (?:tôi|em|mình)|gồm|là|vào|trong|các|những|tháng))*\s*$')
+_LIST_JOIN = re.compile(r'\s*(?:,\s*(?:và\s+)?|và\s+)(?:tháng\s+)?')
+_WAGE_MONTH = re.compile(r'\btháng (?:\d+|đó|ấy|duy nhất|đầu tiên|cuối cùng|liền (?:kề )?trước|gần nhất)\b')
 _REGIONS = ('i', 'ii', 'iii', 'iv')
 _REGION = re.compile(r'\b(?:vùng|khu vực)\s+(i{1,3}|iv|[1-4]|một|hai|ba|bốn|tư)\b')
 _NEGATED_LABEL = re.compile(r'\b(?:không|chưa|chẳng)(?: (?:hề|có|phải|là|ở|thuộc|nằm))*\s*$')
@@ -186,9 +212,20 @@ class Transcript:
             self.by_unit[unit] = tuple(mentions)
         return self.by_unit[unit]
 
-    def short_answer(self, start, end):
+    def short_answer(self, start, end, key):
+        suffix = self.text[end:]
+        if key == 'avg_last_six':
+            suffix = re.sub(r'^\s*(?:/\s*|(?:mỗi|một|hằng|hàng) )tháng\b', '', suffix)
         return (re.fullmatch(r'(?:(?:dạ|vâng|là|ngày|tháng|năm)\s+)*', self.text[:start])
-                and re.fullmatch(r'(?:\s+(?:ạ|thôi))?[.!?]*', self.text[end:]))
+                and re.fullmatch(r'(?:\s+(?:ạ|thôi))?[.!?]*', suffix))
+
+    def calendar_answer(self):
+        if not self.pending or self.pending.missing_key != 'contribution_months':
+            return False
+        dates = self.mentions('date')
+        return (dates and re.fullmatch(r'(?:(?:dạ|vâng|các|những|tháng)\s+)*', self.text[:dates[0].start])
+                and all(_LIST_JOIN.fullmatch(self.text[left.end:right.start]) for left, right in zip(dates, dates[1:]))
+                and re.fullmatch(r'(?: ạ)?[.!?]*', self.text[dates[-1].end:]))
 
     def corrects(self, key, quote):
         """Một đề xuất sai chỉ mở lại ô cũ khi người nói thực sự đề cập đến ô ấy."""
@@ -200,6 +237,13 @@ class Transcript:
             excerpt = self.excerpt(quote, self.pending.chu_the, key)
         except Unconfirmed:
             return False
+        labels = _KIND_WORDS.get(self.op, {}) if key == 'kind' else _LABEL_WORDS.get(key, {})
+        if labels and self.is_correction:
+            start, end = excerpt.span.span()
+            if quote == self.raw:
+                start = _CORRECTION.search(self.text).end()
+            return any(excerpt._owner_matches(*match.span()) for pattern in labels.values()
+                       for match in re.compile(r'\b(?:' + pattern + r')\b').finditer(self.text, start, end))
         if not excerpt._owner_matches(excerpt.span.end(), excerpt.span.end()):
             return False
         unit = unit_for(key)
@@ -211,6 +255,11 @@ class Transcript:
             return bool(self.is_correction or re.search(r'\b(?:đóng|năm|tháng)\b', evidence))
         if not self.is_correction:
             return False
+        types = alternatives(FACT_FIELDS.get(self.op, {}).get(key))
+        if date in types or DateRange in types:
+            unit = 'date'
+        if bool in types:
+            return any(confirms_flag(key, flag, self.text, excerpt.span, self.pending) for flag in (True, False))
         if unit != 'count':
             return any(excerpt.span.start() <= m.start < m.end <= excerpt.span.end() for m in self.mentions(unit))
         return False
@@ -238,6 +287,7 @@ class Excerpt:
         self.person = person
         self.key = key
         self.used = set()
+        self.window_months = None
 
     def pension_duration_key(self, key, proposed):
         """Xác định đây là tổng thời gian hay thời gian đóng theo một chế độ."""
@@ -272,7 +322,89 @@ class Excerpt:
             return self.person in ('self', 'husband', 'father', 'wife')
         return who == self.person
 
-    def _context_matches(self, key, unit, m):
+    def _list_prefix(self, unit, mention):
+        """Cụm giới thiệu danh sách chỉ nối qua dấu phẩy hoặc chữ “và” giữa hai giá trị."""
+        start = mention.start
+        text = self.transcript.text
+        for previous in reversed(self.transcript.mentions(unit)):
+            if previous.end <= start:
+                if not _LIST_JOIN.fullmatch(text[previous.end:start]):
+                    break
+                start = previous.start
+        return _CLAUSE_BREAK.split(text[:start])[-1]
+
+    def _compulsory_scheme(self, mention):
+        text = self.transcript.text
+        prefix = _SENTENCE_BREAK.split(text[:mention.start])
+        sentence_start = mention.start - len(prefix[-1])
+        sentence_end = mention.end + len(_SENTENCE_BREAK.split(text[mention.end:], maxsplit=1)[0])
+
+        def schemes(start, end):
+            return [s for s in _SCHEME.finditer(text, start, end) if self._owner_matches(*s.span())]
+
+        def asserted(label):
+            before = _CLAUSE_BREAK.split(text[:label.start()])[-1]
+            pay = _PAY_SCHEME.search(before)
+            return not _NOT_ASSERTED.search(before[:pay.start()] if pay else before)
+
+        labels = schemes(sentence_start, sentence_end)
+        if not labels and len(prefix) > 1 and not _NEW_EPISODE.search(text[sentence_start:sentence_end]):
+            previous = prefix[-2]
+            start = sentence_start - 1 - len(previous)
+            labels = schemes(start, sentence_start - 1)
+            if labels and (len(labels) != 1 or not _PAY_SCHEME.search(text[start:labels[0].start()])
+                           or _NEW_EPISODE.search(previous)
+                           or any(s[0] == 'tự nguyện' and asserted(s) for s in schemes(0, len(text)))):
+                return False
+        if not labels:
+            pending = self.transcript.pending
+            return bool(pending and pending.du_kien.get('scheme') == 'compulsory')
+        return all(label[0] == 'bắt buộc' and asserted(label) for label in labels)
+
+    def _paid_window(self, key, m, before, after, standalone):
+        if standalone:
+            phrase = self.transcript.pending.question or ''
+        else:
+            pay = list(re.finditer(r'\b(?:đóng|tham gia)\b', before))
+            if (m not in self.transcript.mentions('paid') or _OTHER_COST.search(before + after)
+                    or (pay and _NOT_ASSERTED.search(before[:pay[-1].start()]))):
+                return False
+            # Kỳ xét có thể nằm ở đầu câu, trước dấu phẩy ngăn với số tháng thực đóng.
+            prefix = self.transcript.text[:m.start - len(before)]
+            heading = re.search(r'(?:^|[.!?;])\s*([^,.!?;]+),\s*$', prefix)
+            phrase = ((heading[1] if heading else '') + ' ' + before + ' ' + after)
+        return self._bind_window(key, phrase, m.value)
+
+    def _bind_window(self, key, phrase, count):
+        windows = list(_WINDOW_MONTHS.finditer(phrase.casefold()))
+        if len(windows) != 1:
+            return False
+        window = windows[0]
+        if key == 'recent_window_paid':
+            if not window['end']:
+                return False
+            self.window_months = int(window[1])
+            return count <= self.window_months
+        return bool(window['birth'] and key.endswith('_' + window[1]))
+
+    def _unused_balance(self, m):
+        text = self.transcript.text
+        start = m.start - len(_BALANCE_BREAK.split(text[:m.start])[-1])
+        end = m.end + len(_BALANCE_BREAK.split(text[m.end:], maxsplit=1)[0])
+        for other in self.transcript.mentions('months'):
+            if other.end <= m.start:
+                start = max(start, other.end)
+            elif other.start >= m.end:
+                end = min(end, other.start)
+        before = text[start:m.start]
+        label = _BALANCE_BEFORE.search(before)
+        if label and _NOT_ASSERTED.search(before[:label.start()]):
+            return False
+        label = label or _BALANCE_AFTER.match(text[m.end:end])
+        return bool(label and not _SPENT_MONTHS.search(text[start:end])
+                    and ('bảo lưu' in label[0] or m in self.transcript.mentions('paid')))
+
+    def _context_matches(self, key, unit, m, single_wage):
         text = self.transcript.text
         before = _CLAUSE_BREAK.split(text[:m.start])[-1]
         after = _CLAUSE_BREAK.split(text[m.end:], maxsplit=1)[0]
@@ -280,7 +412,9 @@ class Excerpt:
         clause = before + literal + after
         pending = self.transcript.pending
         answering_slot = bool(pending and pending.missing_key == key)
-        standalone = answering_slot and self.transcript.short_answer(m.start, m.end)
+        standalone = answering_slot and self.transcript.short_answer(m.start, m.end, key)
+        if single_wage and not _WAGE_MONTH.search(clause):
+            return False
         if key in _WAGE_FIELDS | {'avg_insured_wage', 'insured_wages', 'avg_last_six', 'adjusted_average',
                                    'avg_compulsory', 'avg_voluntary', 'chosen_income', 'june_pension',
                                    'after_increase_pension'}:
@@ -291,8 +425,33 @@ class Excerpt:
         if key in _PAYMENT_FIELDS and re.search(
                 r'\b(?:sẽ|muốn|định|dự kiến) (?:tiếp tục |bắt đầu )?(?:đóng|tham gia)\b', before):
             return False
-        if key in _PAYMENT_FIELDS and not standalone and m not in self.transcript.mentions('paid'):
+        if key in _PAYMENT_FIELDS - {'unapplied_months'} and not standalone and m not in self.transcript.mentions('paid'):
             if not _PAYMENT_LABEL.search(before) or re.search(r'\b(?:hợp đồng|nghỉ|hưởng)\b', before):
+                return False
+        if key == 'unapplied_months' and not standalone and not self._unused_balance(m):
+            return False
+        if key in ('total_bb', 'eligible_bb_months_12', 'eligible_bb_months_24') and not standalone:
+            if not self._compulsory_scheme(m):
+                return False
+        if key in ('eligible_bb_months_12', 'eligible_bb_months_24', 'recent_window_paid'):
+            if not self._paid_window(key, m, before, after, standalone):
+                return False
+        if key == 'contribution_months' and not self.transcript.calendar_answer():
+            prefix = self._list_prefix('date', m)
+            payment = _PAID_CALENDAR.search(prefix)
+            if not payment or _NOT_ASSERTED.search(prefix[:payment.start()]):
+                return False
+        if key == 'insured_wages' and not standalone:
+            prefix = self._list_prefix('money', m)
+            wage = _INSURED_WAGE.search(prefix)
+            if not wage or _NOT_ASSERTED.search(prefix[:wage.start()]) or _OTHER_COST.search(prefix[wage.start():]):
+                return False
+        if key == 'avg_last_six' and not standalone:
+            periods = re.findall(r'\b(\d+) tháng\b', clause)
+            replying_to_wages = pending and pending.missing_key in ('avg_last_six', 'paid_wages')
+            if (not _LAST_WAGE_PERIOD.search(clause) or any(int(n) != 6 for n in periods)
+                    or _OTHER_WAGE_WINDOW.search(clause) or _OTHER_COST.search(clause)
+                    or not ('lương' in clause or replying_to_wages)):
                 return False
         if unit in ('money', 'date') and re.fullmatch(r'\d{4}|\d{1,3}(?:\.\d{3})+', literal):
             if _COUNT_SUFFIX.match(after):
@@ -340,7 +499,7 @@ class Excerpt:
                 if len(in_clause) != 1 or not _INJURY_WAGE_PERIOD.search(clause):
                     return False
         if key.startswith('avg_') or key == 'adjusted_average':
-            if not answering_slot and not re.search(
+            if not standalone and not re.search(
                     r'bình quân|trung bình|(?:6|sáu) tháng cuối', clause):
                 return False
         if unit == 'date':
@@ -364,7 +523,7 @@ class Excerpt:
             return False
         return True
 
-    def confirm(self, key, unit, value):
+    def confirm(self, key, unit, value, *, single_wage=False):
         if key == 'children_this_birth':
             text = self.transcript.text
             for birth in _MULTIPLE_BIRTH.finditer(text, self.span.start(), self.span.end()):
@@ -376,10 +535,13 @@ class Excerpt:
                     self.used.add(birth.span())
                     return
         for m in self.transcript.mentions(unit):
-            if (m.value != value or not self.span.start() <= m.start < m.end <= self.span.end()
+            end = m.end
+            if key == 'avg_last_six' and self.transcript.text[self.span.end():end] in (' đồng', ' vnd'):
+                end = self.span.end()
+            if (m.value != value or not self.span.start() <= m.start < end <= self.span.end()
                     or (m.start, m.end) in self.used or not self._owner_matches(m.start, m.end)):
                 continue
-            if not self._context_matches(key, unit, m):
+            if not self._context_matches(key, unit, m, single_wage):
                 continue
             self.used.add((m.start, m.end))
             return
@@ -391,12 +553,17 @@ class Excerpt:
             number = spoken_integer(self.span[0])
             if (reply and reply[1] == self.span[0] and self.span[0] != 'không' and number == value
                     and _ANSWER_UNITS[unit] in ask and not ('tháng' in ask and 'năm' in ask)):
+                if key in ('eligible_bb_months_12', 'eligible_bb_months_24', 'recent_window_paid'):
+                    if not self._bind_window(key, ask, value):
+                        raise Unconfirmed
                 self.used.add(self.span.span())
                 return
         raise Unconfirmed
 
     def check_label(self, key, value):
-        if key == 'role' and self.transcript.op == 'maternity' and _WIFES_BIRTH.search(self.span[0]):
+        if (key == 'role' and self.transcript.op == 'maternity'
+                and any(self.span.start() <= m.start() < self.span.end() for m in _WIFES_BIRTH.finditer(self.transcript.text))
+                and re.search(r'\bvợ (?:của )?(?:tôi|mình|em)\b', self.span[0])):
             if self.person == 'self' and value == 'father' and asks_own_birth_leave(self.transcript.text):
                 return
             if self.person != 'wife' or value != 'mother':
@@ -474,15 +641,15 @@ def decode_value(key, hint, value, op=None):
         if not value.strip() or (codes and value not in codes):
             raise ValueError('category domain')
         return value
+    if isinstance(value, str) and (int in types or Decimal in types) and re.fullmatch(r'[0-9]+', value):
+        value = int(value)
     if (type(value) is Decimal and int in types and Decimal not in types and value.is_finite()
             and value == value.to_integral_value() and value.adjusted() < 4300):
         value = int(value)
     if type(value) in (int, Decimal) and (type(value) in types or Decimal in types):
-        unit = unit_for(key)
-        if not Decimal(value).is_finite() or value < 0 or (unit == 'percent' and value > 100):
+        maximum = number_maximum(key)
+        if not Decimal(value).is_finite() or value < 0 or (maximum is not None and value > maximum):
             raise ValueError('number domain')
-        if key == 'workday_fractions' and value > 1:
-            raise ValueError('day fraction')
         return value
     for item in types:
         if isinstance(value, list) and get_origin(item) is tuple:
@@ -501,6 +668,12 @@ def confirm_value(key, typed, wire, excerpt):
     elif type(typed) in (int, Decimal):
         excerpt.confirm(key, unit_for(key), typed)
     elif isinstance(typed, tuple):
+        if (key == 'contribution_months' and excerpt.transcript.calendar_answer()
+                and len(typed) != len(excerpt.transcript.mentions('date'))):
+            raise Unconfirmed
+        if key == 'insured_wages' and len(typed) == 1:
+            excerpt.confirm(key, 'money', typed[0], single_wage=True)
+            return
         if not typed:
             if (key != 'fetal_losses' or not excerpt._owner_matches(excerpt.span.end(), excerpt.span.end())
                     or not confirms_no_fetal_loss(excerpt.transcript.text, excerpt.span)):

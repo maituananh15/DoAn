@@ -63,7 +63,9 @@ _POSITIVE = {
     'left_work': r'nghỉ việc|thôi việc',
     'wants_lump_sum': r'(?:muốn|đề nghị|chọn) (?:nhận|hưởng) (?:tuất |trợ cấp )?(?:một|1) lần',
 }
+TRANSITION_ELECTION = r'chọn (?:diện|lộ trình|tuổi(?: nghỉ hưu)?) chuyển tiếp'
 _OPPOSITE = {
+    'elect_normal': TRANSITION_ELECTION,
     'employer_unable_to_pay': r'(?:còn )?khả năng đóng',
     'without_carer': r'(?:có )?người trực tiếp nuôi dưỡng',
     'active_card': r'(?:hết|mất) (?:hiệu lực|giá trị sử dụng|hạn(?: sử dụng)?)',

@@ -226,18 +226,18 @@ class ExtractTests(unittest.TestCase):
         self.assertNotIn('gross_premium', {v.key for v in r.result.values})
 
     def test_every_input_field_and_calculator(self):
-        from legal_calc.extract_schema import CALCULATORS, INPUTS, EXTRACTION_SCHEMA
+        from legal_calc.extract_schema import CALCULATORS, INPUTS, EXTRACTION_SCHEMA, FACT_FIELDS
         self.assertEqual(len(CALCULATORS), 13)
         props = EXTRACTION_SCHEMA['properties']
         self.assertCountEqual(props['bai_toan']['enum'], ['none', *CALCULATORS])
-        expected = set()
         for name, calculate in CALCULATORS.items():
             with self.subTest(name=name):
-                expected.update(f.name for f in fields(INPUTS[name]) if f.name != 'person')
+                expected = {f.name for f in fields(INPUTS[name]) if f.name != 'person'}
+                self.assertEqual(set(FACT_FIELDS[name]), expected)
                 r = turn('Tôi muốn tính cho mình', payload(name, {}))
                 self.assertEqual(r.result, calculate(INPUTS[name]()))
                 self.assertEqual(r.question, r.result.missing_slots[0].question)
-        self.assertEqual(set(props['du_kien']['properties']), expected)
+        self.assertEqual(props['du_kien']['type'], 'array')
 
     def test_spoken_inputs_land_in_real_typed_profile(self):
         for op, key, text, quote, value in UTTERANCES:
@@ -260,10 +260,6 @@ class ExtractTests(unittest.TestCase):
             (good, None), (good, 'SAFETY'), (TimeoutError(), 'STOP'),
             ({'du_kien': {}}, 'STOP'), (payload('unknown', {}), 'STOP'),
             (payload('none', {'sex': fact('male', 'nam')}), 'STOP'),
-            (payload('pension', {'x': fact(1, '1')}), 'STOP'),
-            (payload('pension', {'total_months': fact(True, 'có')}), 'STOP'),
-            (payload('pension', {'impairment_pct': fact(105, '105%')}), 'STOP'),
-            (payload('maternity', {'gestation_weeks': fact(-2, '-2 tuần')}), 'STOP'),
             ('{"bai_toan":"none","du_kien":{},"chu_the":"self","chu_the":"wife"}', 'STOP'),
         ]:
             with self.subTest(reply=reply, finish=finish):
@@ -390,7 +386,7 @@ class ExtractTests(unittest.TestCase):
         for file in (Path(__file__).resolve().parents[1] / 'eval').glob('bo_de*.json'):
             corpus.update({r['id']: r['question'] for r in json.loads(file.read_text())})
         cases = [
-            ('RT004', 'unemployment', 'unapplied_months', 60, '5 năm'),
+            ('RT004', 'unemployment', 'unapplied_months', None, '5 năm'),
             ('RT005', 'unemployment', 'avg_last_six', 8_000_000, '8 triệu'),
             ('RT009', 'maternity', 'gestation_weeks', 10, '10 tuần'),
             ('RT012', 'social_pension', 'age_on_event', 71, '71 tuổi'),
@@ -405,7 +401,7 @@ class ExtractTests(unittest.TestCase):
             ('DT005', 'pension_shortfall', 'total_months', 168, '14 năm'),
             ('DT010', 'contributions', 'kind', 'voluntary', 'tự nguyện'),
             ('DT033', 'retirement_age', 'age_months', 672, '56 tuổi'),
-            ('DT035', 'unemployment', 'unapplied_months', 24, '24 tháng'),
+            ('DT035', 'unemployment', 'unapplied_months', None, '24 tháng'),
             ('DT041', 'retirement_age', 'age_months', 720, '60 tuổi'),
             ('DT043', 'unemployment', 'end_on', '2026-02-28', '28022026'),
             ('NT010', 'pension', 'total_months', 264, '22 năm'),
@@ -435,7 +431,8 @@ class ExtractTests(unittest.TestCase):
         for row, op, key, expected, quote in cases:
             person = 'mother' if row in ('RT012', 'MOC07') else 'self'
             with self.subTest(row=row):
-                wire = 5 if expected is None else expected
+                unknown = {'M6-11a': 5, 'RT004': 60, 'DT035': 24}
+                wire = unknown[row] if expected is None else expected
                 r = turn(corpus[row], payload(op, {key: fact(wire, quote)}, person))
                 if expected is None:
                     self.assertNotIn(key, r.state.du_kien)
@@ -468,11 +465,15 @@ class ExtractTests(unittest.TestCase):
         self.assertNotIn('age_on_event', r.state.du_kien)
 
     def test_fields_must_belong_to_selected_op_and_known_domains(self):
-        for key, f in [('event_date', fact('2026', '2026')), ('mode', fact('fiction', 'tra cứu')),
-                       ('sex', fact('unlisted', 'nam'))]:
-            with self.subTest(key=key):
-                r = turn('Nam tra cứu năm 2026', payload('retirement_age', {key: f}))
-                self.assertEqual(r.status, 'extract_error')
+        cases = [('retirement_age', 'event_date', '2026'), ('retirement_age', 'mode', 'fiction'),
+                 ('retirement_age', 'sex', 'unlisted'), ('pension', 'x', 1), ('pension', 'total_months', True),
+                 ('pension', 'impairment_pct', 105), ('maternity', 'gestation_weeks', -2)]
+        for op, key, value in cases:
+            with self.subTest(op=op, key=key):
+                r = turn('Nam tra cứu năm 2026', payload(op, {key: fact(value, '2026')}))
+                self.assertEqual(r.status, 'need_input')
+                self.assertIn(key, r.rejected_fields)
+                self.assertNotIn(key, r.state.du_kien)
         for reply in ['{"bai_toan":"pension","chu_the":"self","du_kien":{"total_months":{"gia_tri":NaN,"trich_dan":"NaN"}}}',
                       'Trả lời ' + json.dumps(payload('none', {}))]:
             self.assertEqual(turn('Tôi hỏi thủ tục', reply).status, 'extract_error')
