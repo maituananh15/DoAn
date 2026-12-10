@@ -1,6 +1,7 @@
 """C9 – Điều 50–59, 94–95 Luật 41 và Điều 29 Luật 113."""
 import unittest
 from datetime import date
+from decimal import Decimal
 
 from legal_calc.dates import DateRange
 from legal_calc.maternity import FetalLoss, MaternityInput, calculate
@@ -127,7 +128,7 @@ class MaternityTests(unittest.TestCase):
         r = self.birth(event="loss", loss_kind="ectopic", gestation_weeks=22,
                        mode="amount", approved_days=10)
         self.assertEqual(r.value("amount"), 2_400_000)
-        self.assertEqual(self.birth(event="loss", loss_kind="miscarriage", gestation_weeks=22)
+        self.assertEqual(self.birth(event="loss", loss_kind="miscarriage", gestation_weeks=22, children_this_birth=0)
                          .value("leave_months"), 6)
         self.assertEqual(self.birth(event="loss", loss_kind="in_utero", gestation_weeks=22,
                                     eligible_bb_months_12=2).value("max_days"), 50)
@@ -188,3 +189,108 @@ class MaternityTests(unittest.TestCase):
         self.assertEqual((r.status, r.value("amount")), ("no_authority", 43_200_000))
         for role in ("mother", "father"):
             self.assertEqual(self.birth(mode="eligibility", role=role).value("eligible"), "yes")
+
+    def test_r2_06_qualified_single_fetal_loss(self):
+        """Luật-41-2024-QH15.docx | Điều 52.2, 50.2, 53.1 và 59.1.
+        Bộ-luật-45-2019-QH14.docx | Điều 139.1. Hồ sơ tháng 6/2026 có một
+        thai chết 24 tuần, không có con sinh ra. 6 × 5.000.000 = 30.000.000.
+        """
+        result = calculate(MaternityInput(
+            event_date=date(2026, 6, 18), event="loss", scheme="compulsory",
+            role="mother", mode="amount", loss_kind="in_utero", gestation_weeks=24,
+            children_this_birth=0, fetal_losses=(FetalLoss("in_utero", 24),),
+            eligible_bb_months_12=6, total_bb=12, avg_insured_wage=5_000_000))
+        self.assertEqual(result.status, "ok", result.reason)
+        self.assertEqual(result.value("amount"), 30_000_000)
+
+    def test_r2_07_month_precision_same_eligibility(self):
+        """Thông-tư-12-2025-TT-BNV.docx | Điều 8.2.a,b. Luật-41-2024-QH15.docx |
+        Điều 50.2. Sinh tháng 7, đóng liên tục T1–T7. Trước 15 có 6 tháng,
+        từ 15 có 7. Cả hai cùng đạt ít nhất 6/12.
+        """
+        result = calculate(MaternityInput(
+            event_date=DateRange.month(2026, 7), event="birth", mode="eligibility",
+            role="mother", scheme="compulsory", total_bb=7,
+            contribution_months=tuple(date(2026, month, 1) for month in range(1, 8))))
+        self.assertEqual(result.status, "ok", result.reason)
+        self.assertEqual(result.value("eligible"), "yes")
+
+    def test_r2_08_father_more_spells_than_paid_days(self):
+        """Luật-41-2024-QH15.docx | Điều 53.2.a và 53.3. Một con đủ tháng,
+        lần đầu, sinh thường: tối đa 5 ngày. Sáu đợt làm việc riêng cần ít
+        nhất 6 ngày. Phải đối chiếu lại trước khi chốt khoản 5 × 200.000.
+        """
+        result = calculate(MaternityInput(
+            event_date=date(2026, 11, 2), event="birth", role="father",
+            scheme="compulsory", mode="amount", current_bb=True, children_this_birth=1,
+            prior_children=0, surgery=False, gestation_weeks=39, approved_days=5,
+            avg_insured_wage=4_800_000,
+            father_leave_starts=tuple(date(2026, 11, d) for d in (2, 4, 6, 9, 11, 13))))
+        self.assertEqual(result.status, "need_input", result.reason)
+        self.assertNotIn("amount", {v.key for v in result.values})
+
+    def test_r2_14_fractional_gestational_age(self):
+        """Luật-41-2024-QH15.docx | Điều 52.1.b, 52.3. Từ đủ 5 đến dưới
+        13 tuần: 12,5 tuần nằm trong khoảng, tối đa 20 ngày lịch.
+        integration.md cho phép so khoảng theo tuổi thai tuần thực.
+        """
+        result = calculate(MaternityInput(
+            event="loss", loss_kind="miscarriage", event_date=date(2026, 10, 9),
+            role="mother", scheme="compulsory", mode="leave", current_bb=True,
+            gestation_weeks=Decimal("12.5")))
+        self.assertEqual(result.status, "ok", result.reason)
+        self.assertEqual(result.value("max_days"), 20)
+
+    def test_r2_21_multiple_birth_independent_extra_months(self):
+        """Luật-113-2025-QH15.docx | Điều 29.1. Sinh ba: phần tăng do đa thai
+        luôn bằng (3 − 1) × 1 = 2 tháng, kể cả khi chưa khai số con trước đó.
+        Giữ phần độc lập trong khi chờ xác minh quyền sinh con thứ hai (B1/B2).
+        """
+        result = calculate(MaternityInput(
+            event="birth", event_date=date(2026, 10, 9), role="mother",
+            scheme="compulsory", mode="leave", children_this_birth=3, prior_children=None))
+        extra = [v.amount for v in result.values if v.key == "extra_months" and v.kind == "independent"]
+        self.assertEqual(extra, [2], result.reason)
+
+    def test_r2_22_first_child_leave_across_july_cutoff(self):
+        """Bộ-luật-45-2019-QH14.docx | Điều 139.1. Luật-113-2025-QH15.docx |
+        Điều 29.1 và 30.1. Con đầu, đơn thai, chỉ hỏi quyền nghỉ của mẹ.
+        Sinh trước hay từ 1/7/2026 đều nghỉ 6 tháng.
+        """
+        result = calculate(MaternityInput(
+            event="birth", event_date=DateRange.year(2026), role="mother",
+            scheme="compulsory", mode="leave", children_this_birth=1, prior_children=0))
+        self.assertEqual(result.status, "ok", result.reason)
+        self.assertEqual(result.value("leave_months"), 6)
+
+    def test_r2_06_count_each_recorded_loss_once(self):
+        facts = dict(event="loss", loss_kind="in_utero", event_date=date(2026, 6, 18),
+                     mode="amount", avg_insured_wage=5_000_000, gestation_weeks=24)
+        self.assertEqual(self.birth(**facts, children_this_birth=0,
+                                    fetal_losses=(FetalLoss("in_utero", 24),) * 2).value("amount"), 35_000_000)
+        self.assertEqual(self.birth(**facts, children_this_birth=1).value("amount"), 35_000_000)
+        self.assertEqual(self.birth(**facts, children_this_birth=0,
+                                    fetal_losses=(FetalLoss("in_utero", 21),)).status, "need_input")
+
+    def test_r2_07_both_windows_can_fail_or_only_one_be_possible(self):
+        args = dict(mode="eligibility", event_date=DateRange.month(2026, 7), eligible_bb_months_12=None)
+        self.assertEqual(self.birth(**args, total_bb=3, contribution_months=tuple(
+            date(2026, m, 1) for m in (5, 6, 7))).status, "ineligible")
+        records = tuple(date(2026, m, 1) for m in range(2, 8))
+        self.assertEqual(self.birth(**(args | {"eligible_bb_months_12": 6}), total_bb=6,
+                                    contribution_months=records).value("eligible"), "yes")
+
+    def test_r2_14_invalid_or_fractional_weeks_for_mother_and_father(self):
+        for weeks in (Decimal("NaN"), Decimal("Infinity"), Decimal("-0.01"), True):
+            self.assertEqual(self.birth(event="loss", loss_kind="ectopic", gestation_weeks=weeks).status, "need_input")
+        self.assertEqual(self.birth(role="father", surgery=False, gestation_weeks=Decimal("32.1"))
+                         .value("max_days"), 5)
+        self.assertEqual(self.birth(gestation_weeks=32, event="loss", loss_kind="in_utero",
+                                    fetal_losses=(FetalLoss("in_utero", Decimal("sNaN")),)).status, "need_input")
+
+    def test_r2_22_decisive_date_only_and_sources_for_both_rules(self):
+        r = self.birth(event_date=DateRange.year(2026), prior_children=2)
+        self.assertEqual(r.value("leave_months"), 6)
+        self.assertTrue({"mat_mother_old", "mat_mother_new"}.issubset({s.key for s in r.sources}))
+        self.assertEqual(self.birth(event_date=DateRange.year(2026), prior_children=1).missing_slots[0].key,
+                         "event_date")

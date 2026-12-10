@@ -63,3 +63,23 @@ class RecoveryTests(unittest.TestCase):
                          .status, "no_authority")
         r = self.recover(last_leave_end=date(2026, 12, 28), recovery_start=date(2026, 12, 31))
         self.assertEqual((r.value("benefit_year"), r.value("amount")), (2026, 2_277_000))
+
+    def test_r2_13_surrogate_employment_before_birth(self):
+        """Luật-41-2024-QH15.docx | Điều 54.3.b, 60.2.c, 60.3.
+        Cùng tham gia bắt buộc khi xin dưỡng sức, nhưng chưa xác định có thôi
+        việc trước sinh rồi ký hợp đồng mới hay không. Nếu có thì 0 đồng.
+        Nếu không, 3 ngày sinh thường × 30% × 2.530.000 = 2.277.000 đồng.
+        """
+        result = calculate(RecoveryInput(
+            after="maternity", mode="amount", compulsory=True, still_unwell=True,
+            last_leave_end=date(2026, 11, 1), recovery_start=date(2026, 11, 2),
+            eligible_event="surrogate_birth", other_leave=False, returned_early=False,
+            children_this_birth=1, surgery=False, actual_days=3))
+        self.assertEqual(result.status, "need_input", result.values)
+        self.assertNotIn("amount", {v.key for v in result.values})
+
+    def test_r2_13_surrogate_recovery_after_a_change_of_employer(self):
+        facts = dict(after="maternity", eligible_event="surrogate_birth", returned_early=False,
+                     children_this_birth=1, surgery=False)
+        self.assertEqual(self.recover(**facts, employment_ended_before_birth=True).status, "ineligible")
+        self.assertEqual(self.recover(**facts, employment_ended_before_birth=False).value("amount"), 2_277_000)

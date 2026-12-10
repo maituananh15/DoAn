@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from .benefit_dates import exact_day
 from .common import ask, choice, flag, ineligible, number, outside, percent, run
-from .dates import EventDate
+from .dates import DateRange, EventDate
 from .maternity_periods import contribution_windows, mother_qualifies
 from .params import POLICY, NoAuthority
 from .types import CalcInput, CalcResult, Status
@@ -15,7 +15,7 @@ from .types import CalcInput, CalcResult, Status
 @dataclass(frozen=True)
 class FetalLoss:
     kind: str  # in_utero, in_labor
-    weeks: int | None
+    weeks: int | Decimal | None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -29,7 +29,7 @@ class MaternityInput(CalcInput):
     fetal_losses: tuple[FetalLoss, ...] = ()
     prior_children: int | None = None  # Số con trước lần sinh này.
     surgery: bool | None = None
-    gestation_weeks: int | None = None
+    gestation_weeks: int | Decimal | None = None
     loss_kind: str | None = None
     eligible_bb_months_12: int | None = None
     eligible_bb_months_24: int | None = None
@@ -64,8 +64,9 @@ def _children(data, ctx, voluntary=False):
     if not children and not data.fetal_losses:
         ask("children_this_birth", "Bạn cho biết số con sinh ra và số thai chết của lần này được không?")
     if data.fetal_losses and not voluntary:
-        ctx.param("maternity_days_multiloss")
-        if children + len(data.fetal_losses) == 1:
+        if children + len(data.fetal_losses) > 1:
+            ctx.param("maternity_days_multiloss")
+        elif data.event != "loss":
             outside("Một thai chết đơn lẻ cần xét theo điều khoản về mất thai.")
     threshold = ctx.param("mat_voluntary_grant")["weeks"] if voluntary else None
     count = children
@@ -74,10 +75,10 @@ def _children(data, ctx, voluntary=False):
             ask("fetal_losses", "Mỗi thai chết thuộc trường hợp trong tử cung hay khi chuyển dạ?")
         if threshold is None:
             if loss.weeks is not None:
-                number("fetal_losses", loss.weeks, "Tuổi của thai đã xác nhận là bao nhiêu tuần?")
+                number("fetal_losses", loss.weeks, "Tuổi của thai đã xác nhận là bao nhiêu tuần?", decimal=True)
             count += 1
         else:
-            weeks = number("fetal_losses", loss.weeks, "Thai chết lúc bao nhiêu tuần tuổi?")
+            weeks = number("fetal_losses", loss.weeks, "Thai chết lúc bao nhiêu tuần tuổi?", decimal=True)
             count += int(weeks >= threshold)
     return count
 
@@ -138,25 +139,50 @@ def _require_mother(data, ctx, counts):
 
 
 def _mother_leave(data, ctx, count):
-    row = ctx.parameter("mat_mother")
-    rule = row.value
+    span = DateRange.of(data.event_date)
+    # Kiểm mọi mốc đổi phiên bản trong khoảng khai sinh, kể cả khoảng trống giữa hai bản.
+    dates = {span.start}
+    for row in ctx.policy.rows:
+        if "mat_mother" in (row.key, row.family):
+            if row.start and span.start < row.start <= span.end:
+                dates.add(row.start)
+            if row.end and span.start <= row.end < span.end:
+                dates.add(row.end + date.resolution)
+    try:
+        rows = [ctx.parameter("mat_mother", day) for day in sorted(dates)]
+    except NoAuthority:
+        ctx.parameter("mat_mother", span)  # Hỏi kỳ nếu chỉ một phần có căn cứ.
+        raise
+    keys = tuple(row.key for row in rows)
     if data.prenatal_months is not None:
         number("prenatal_months", data.prenatal_months, "Đã nghỉ trước sinh mấy tháng?",
-               maximum=rule["prenatal_max"], decimal=True)
-    base = rule["normal"]
-    extra = (count - 1) * rule["extra"]
-    if "second_child" in rule:
-        prior = number("prior_children", data.prior_children, "Trước lần sinh này người mẹ đã có bao nhiêu con?")
-        if count > 1 and prior < 2:
+               maximum=min(row.value["prenatal_max"] for row in rows), decimal=True)
+    extras = {(count - 1) * row.value["extra"] for row in rows}
+    if len(extras) != 1:
+        ask("event_date", "Lần sinh thuộc tháng nào để xác định phần nghỉ thêm do đa thai?")
+    extra = extras.pop()
+    prior = None
+    if any("second_child" in row.value for row in rows):
+        if count > 1:
             ctx.value("extra_months", extra, "tháng", kind="independent")
-            ctx.step("Đã xác định phần nghỉ thêm do đa thai.", (count, rule["extra"]), extra, row.key)
-            raise NoAuthority("mat_second_multiple",
-                              "Kho chưa phân xử cách phối hợp quyền sinh con thứ hai và sinh nhiều con trong lần này.")
-        if prior == 1:
-            base = rule["second_child"]
+            ctx.step("Đã xác định phần nghỉ thêm do đa thai.", (count,), extra, *keys)
+        prior = number("prior_children", data.prior_children, "Trước lần sinh này người mẹ đã có bao nhiêu con?")
+    bases = set()
+    for row in rows:
+        rule = row.value
+        if "second_child" in rule and count > 1 and prior < 2:
+            bases.add(None)
+        else:
+            bases.add(rule.get("second_child", rule["normal"]) if prior == 1 else rule["normal"])
+    if len(bases) != 1:
+        ask("event_date", "Bạn sinh vào tháng nào để xác định tổng thời gian nghỉ?")
+    base = bases.pop()
+    if base is None:
+        raise NoAuthority("mat_second_multiple",
+                          "Kho chưa phân xử cách phối hợp quyền sinh con thứ hai và sinh nhiều con trong lần này.")
     months = base + extra
     ctx.value("leave_months", months, "tháng", kind="statutory")
-    ctx.step("Cộng phần nghỉ thêm do sinh nhiều con vào thời gian nghỉ sinh.", (base, extra), months, row.key)
+    ctx.step("Cộng phần nghỉ thêm do sinh nhiều con vào thời gian nghỉ sinh.", (base, extra), months, *keys)
     return months
 
 
@@ -177,11 +203,11 @@ def _father_limit(data, ctx, count):
     if data.gestation_weeks is not None and data.gestation_weeks < base["weeks"]:
         return base["surgery_or_preterm"]
     flag("surgery", data.surgery, "Lần sinh này có phải phẫu thuật không?")
-    number("gestation_weeks", data.gestation_weeks, "Con sinh lúc bao nhiêu tuần tuổi?")
+    number("gestation_weeks", data.gestation_weeks, "Con sinh lúc bao nhiêu tuần tuổi?", decimal=True)
     return base["normal"]
 
 
-def _father_window(data, ctx, required):
+def _father_window(data, ctx, required, limit=None):
     window = ctx.param("mat_father_window")
     ctx.value("start_window_days", window, "ngày lịch", kind="maximum")
     if data.father_leave_starts is None and not required:
@@ -197,6 +223,12 @@ def _father_window(data, ctx, required):
             ineligible("Ngày bắt đầu đợt nghỉ nằm ngoài thời hạn kể từ ngày sinh.")
     if len(set(starts)) != len(starts):
         ask("father_leave_starts", "Bạn cho ngày bắt đầu riêng của từng đợt được không?")
+    if limit is not None and len(starts) > limit:
+        ask("father_leave_starts", "Số đợt nghỉ vượt số ngày được hưởng. Bạn kiểm tra lại các đợt thực nghỉ được không?")
+    if data.approved_days is not None:
+        actual = number("approved_days", data.approved_days, "Người cha thực nghỉ tổng cộng bao nhiêu ngày làm việc?")
+        if len(starts) > actual:
+            ask("approved_days", "Tổng số ngày thực nghỉ ít hơn số đợt đã khai. Tổng đúng là bao nhiêu?")
 
 
 def _monthly_wage(data, ctx):
@@ -248,8 +280,11 @@ def _birth_grant(data, ctx, count, counts):
         _require_mother(data, ctx, counts)
     else:
         rule = ctx.param("mat_ordinary")
-        recent = number("eligible_bb_months_12", counts[0], "Người cha đóng bắt buộc mấy tháng trong cửa sổ trước sinh?")
-        if recent < rule["required"]:
+        qualifies = {number("eligible_bb_months_12", recent, "Người cha đóng bắt buộc mấy tháng trong cửa sổ trước sinh?")
+                     >= rule["required"] for recent, extended, total in counts}
+        if len(qualifies) != 1:
+            ask("event_date", "Ngày sinh nằm trước hay từ ngày tính cả tháng sinh?")
+        if not qualifies.pop():
             ineligible("Người cha chưa đủ thời gian đóng để nhận khoản một lần.")
         other = choice("other_parent_right", data.other_parent_right, ("compulsory", "both", "none", "voluntary"),
                        "Người mẹ có đủ điều kiện nhận khoản bắt buộc khi sinh không?")
@@ -268,7 +303,7 @@ def _birth(data, ctx, mode, count, counts):
         return
     if data.role == "father":
         limit = _father_limit(data, ctx, count)
-        _father_window(data, ctx, required=mode == "amount")
+        _father_window(data, ctx, required=mode == "amount", limit=limit)
         _daily(data, ctx, mode, limit, True)
         return
     if mode != "leave":
@@ -292,9 +327,22 @@ def _birth(data, ctx, mode, count, counts):
 
 
 def _loss(data, ctx, mode, counts):
-    kind = choice("loss_kind", data.loss_kind, ("ectopic", "miscarriage", "abortion", "in_utero", "in_labor"),
+    kind, weeks = data.loss_kind, data.gestation_weeks
+    if not isinstance(data.fetal_losses, (tuple, list)):
+        ask("fetal_losses", "Hồ sơ ghi nhận những thai nào đã mất?")
+    if len(data.fetal_losses) == 1:
+        loss = data.fetal_losses[0]
+        if not isinstance(loss, FetalLoss) or loss.kind not in ("in_utero", "in_labor"):
+            ask("fetal_losses", "Hồ sơ ghi thai chết trong tử cung hay khi chuyển dạ?")
+        if loss.weeks is not None:
+            number("fetal_losses", loss.weeks, "Tuổi của thai đã xác nhận là bao nhiêu tuần?", decimal=True)
+        if kind not in (None, loss.kind) or (weeks is not None and loss.weeks is not None and weeks != loss.weeks):
+            ask("fetal_losses", "Bạn đối chiếu lại loại biến cố và tuổi thai với hồ sơ mất thai được không?")
+        kind = loss.kind
+        weeks = loss.weeks if weeks is None else weeks
+    kind = choice("loss_kind", kind, ("ectopic", "miscarriage", "abortion", "in_utero", "in_labor"),
                   "Hồ sơ ghi nhận loại biến cố thai kỳ nào?")
-    weeks = number("gestation_weeks", data.gestation_weeks, "Thai được bao nhiêu tuần tuổi?")
+    weeks = number("gestation_weeks", weeks, "Thai được bao nhiêu tuần tuổi?", decimal=True)
     if mode == "grant":
         outside("Chỉ định nghỉ do mất thai cần được phân biệt với trợ cấp một lần khi sinh.")
     if weeks >= ctx.param("mat_loss_birth") and kind != "ectopic":
@@ -305,8 +353,16 @@ def _loss(data, ctx, mode, counts):
                            "Người mẹ có đủ điều kiện hưởng bắt buộc như sinh con không?")
             equivalent = other in ("compulsory", "both")
         if equivalent:
-            count = number("children_this_birth", data.children_this_birth, "Hồ sơ ghi nhận bao nhiêu thai?", minimum=1)
-            _birth(data, ctx, mode, count, counts)
+            if not data.fetal_losses and kind in ("in_utero", "in_labor"):
+                data = replace(data, fetal_losses=(FetalLoss(kind, weeks),))
+            if data.fetal_losses:
+                count = _children(data, ctx)
+            else:
+                if data.children_this_birth is not None:
+                    number("children_this_birth", data.children_this_birth,
+                           "Đây là một lần sảy, phá thai riêng hay một lần sinh có nhiều thai?", maximum=0)
+                count = 1
+            _birth(replace(data, gestation_weeks=weeks), ctx, mode, count, counts)
             return
     if data.role != "mother":
         ineligible("Trường hợp này không phát sinh quyền nghỉ của người chồng.")
@@ -326,7 +382,7 @@ def _calculate(data, ctx):
     if event == "eligibility":
         mode = "eligibility"
     if data.gestation_weeks is not None:
-        number("gestation_weeks", data.gestation_weeks, "Tuổi thai đã xác nhận là bao nhiêu tuần?")
+        number("gestation_weeks", data.gestation_weeks, "Tuổi thai đã xác nhận là bao nhiêu tuần?", decimal=True)
     if scheme != "compulsory":
         _voluntary(data, ctx, mode)
         return

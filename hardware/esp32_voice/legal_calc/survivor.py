@@ -15,6 +15,7 @@ class Relative:
     person: str
     relation: str  # child, spouse, parent, parent_in_law, family, other
     birth: EventDate | None = None
+    incomplete_birth_record: bool = False  # Hồ sơ chính thức chỉ ghi năm hoặc tháng/năm sinh.
     age_months: int | None = None  # Tháng tuổi tròn tại cuối tháng người lao động chết.
     posthumous: bool | None = None
     sex: str | None = None
@@ -25,6 +26,8 @@ class Relative:
     income_vnd: int | None = None  # Mức hưởng xét ở tháng chết, đã tách khoản ưu đãi.
     without_carer: bool | None = None  # Đã đối chiếu Điều 18.3 TT 12.
     qualifying_deaths: int = 1  # Số người mất mà chính thân nhân này đủ điều kiện hưởng.
+    prior_awards: int | None = None  # Số suất tuất tháng đã giải quyết trong số người mất nêu trên.
+    prior_survivor_total: int | None = None  # Tổng tiền của riêng các suất tuất này.
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -35,6 +38,8 @@ class SurvivorInput(CalcInput):
     deceased_status: str | None = None
     deceased_group: str = "article_2_1"  # Khoản 1 Điều 2. Lao động nước ngoài thuộc khoản 2.
     compulsory_months: int | None = None
+    shortfall_paid: bool | None = None  # True nếu đã đóng tiếp, False nếu thân nhân chọn không đóng.
+    last_insured_wage: int | None = None  # Lương đóng trước khi chết, hoặc trước khi nghỉ nếu bảo lưu.
     occupational_death: bool | None = None
     risk_impairment: int | None = None
     left_work: bool | None = None
@@ -74,11 +79,28 @@ def _deceased_qualifies(data, ctx, monthly):
                                 maximum=100)
             if impairment >= rule["impairment"]:
                 return
-        elif flag("left_work", data.left_work, "Người hưởng trợ cấp tai nạn đã nghỉ việc chưa?"):
+        else:
+            # Đã nghỉ việc theo Điều 85.1.c, hoặc đang tham gia/bảo lưu theo Điều 19.1.a NĐ 158.
             return
     if months is None:
         ask("compulsory_months", "Người mất có bao nhiêu tháng bảo hiểm bắt buộc được tính?")
     flag("occupational_death", data.occupational_death, "Có xác nhận chết do tai nạn lao động hoặc bệnh nghề nghiệp không?")
+    if monthly:
+        topup = ctx.param("survivor_topup")
+        missing = threshold - months
+        if missing <= topup["max_months"]:
+            ctx.value("shortfall_months", missing, "tháng", kind="statutory")
+            if data.last_insured_wage is not None or data.shortfall_paid is True:
+                wage = number("last_insured_wage", data.last_insured_wage,
+                              "Mức lương đóng bảo hiểm cuối cùng trước khi chết hoặc trước khi bảo lưu là bao nhiêu?",
+                              minimum=1)
+                cost = percent(wage * missing, topup["rate"])
+                ctx.value("topup_amount", cost, "đồng", kind="statutory")
+                ctx.step("Tính tiền đóng một lần cho các tháng còn thiếu.", (missing, wage, topup["rate"]),
+                         cost, "survivor_topup")
+            if flag("shortfall_paid", data.shortfall_paid, "Thân nhân đã đóng tiếp một lần cho số tháng còn thiếu chưa?"):
+                return
+            ineligible("Thân nhân chọn không đóng tiếp cho số tháng thiếu. Hồ sơ được xét tuất một lần.")
     ineligible("Người mất chưa thuộc diện để giải quyết khoản trợ cấp này.")
 
 
@@ -93,7 +115,7 @@ def _family(data):
     return members
 
 
-def _age_and_start(member, death, month):
+def _age_and_start(member, death, month, child_years):
     first = shift_month(month, 1)
     key = member.person + ".birth"
     born = None
@@ -102,7 +124,6 @@ def _age_and_start(member, death, month):
         age = number(member.person + ".age_months", age, "Thân nhân đủ bao nhiêu tháng tuổi ở cuối tháng người mất?")
     if member.birth is not None:
         born = period(key, member.birth, "Thân nhân sinh vào tháng nào?")
-        birth_month = single_month(key, born, "Thân nhân sinh vào tháng nào?")
         if member.relation == "child":
             after = born.start > death.end
             if born.start <= death.end and born.end >= death.start:
@@ -113,13 +134,22 @@ def _age_and_start(member, death, month):
             if after:
                 if age not in (0, None):
                     ask(key, "Bạn kiểm tra lại tuổi và tháng sinh của con được không?")
-                return 0, born, birth_month
+                return 0, born, single_month(key, born, "Người con sinh sau khi cha hoặc mẹ mất vào tháng nào?")
+        if member.incomplete_birth_record:
+            if born in (DateRange.year(born.start.year), DateRange.month(born.start.year, born.start.month)):
+                born = DateRange.of(born.start)  # Điều 18.2.b TT 12, chỉ dùng để xét tuổi.
         if born.start > death.end:
             ask(key, "Bạn kiểm tra lại tháng sinh của thân nhân được không?")
-        derived = month_distance(birth_month, month)
-        if age is not None and derived != age:
-            ask(key, "Tuổi và tháng sinh của thân nhân đã khớp với tháng người mất chưa?")
-        age = derived
+        youngest = month_distance(born.end, month)
+        oldest = month_distance(born.start, month)
+        if age is not None:
+            if not youngest <= age <= oldest:
+                ask(key, "Tuổi và tháng sinh của thân nhân đã khớp với tháng người mất chưa?")
+            born = DateRange.of(shift_month(month, -age))
+        elif member.relation == "child":
+            if youngest < child_years * 12 <= oldest:
+                ask(key, "Tháng sinh hoặc năm sinh chính thức của người con được ghi thế nào?")
+            age = youngest  # Hai đầu khoảng đều cùng phía ngưỡng tuổi.
     elif member.posthumous is True:
         ask(key, "Người con sinh sau khi cha hoặc mẹ mất vào tháng nào?")
     elif age is not None:
@@ -138,7 +168,7 @@ def _relative_start(member, ctx, death, month, rule):
     if relation in ("parent", "parent_in_law", "family") and not flag(
             who + ".maintenance_duty", member.maintenance_duty, "Người mất có nghĩa vụ nuôi dưỡng thân nhân này không?"):
         return None
-    age, born, first = _age_and_start(member, death, month)
+    age, born, first = _age_and_start(member, death, month, rule["child"])
     if relation == "child":
         if age is None:
             ask(who + ".age_months", "Người con đủ bao nhiêu tháng tuổi khi xét?")
@@ -147,8 +177,14 @@ def _relative_start(member, ctx, death, month, rule):
     qualifies_by_age = False
     if relation != "child" and born is not None:
         sex = choice(who + ".sex", member.sex, ("male", "female"), "Thân nhân là nam hay nữ?")
-        qualifies_by_age = age_qualified(born, DateRange.of(end_month(month)), sex,
-                                         ctx.param("retirement_schedule"))
+        at = DateRange.of(end_month(month))
+        schedule = ctx.param("retirement_schedule")
+        ages = {age_qualified(DateRange.of(day), at, sex, schedule) for day in (born.start, born.end)}
+        if len(ages) > 1:
+            if member.impairment is None or number(who + ".impairment", member.impairment,
+                    "Mức suy giảm đã giám định là bao nhiêu phần trăm?", maximum=100) < rule["impairment"]:
+                ask(who + ".birth", "Hồ sơ thân nhân ghi tháng sinh nào hay chỉ xác định được năm sinh?")
+        qualifies_by_age = all(ages)
     if not qualifies_by_age:
         if member.impairment is None and born is None:
             ask(who + ".birth", "Thân nhân sinh khi nào hoặc có kết quả giám định suy giảm hợp lệ chưa?")
@@ -175,6 +211,29 @@ def _relative_start(member, ctx, death, month, rule):
     return first
 
 
+def _award_count(member, deaths, cap, ref, death):
+    limit = cap["multiple"]
+    posthumous = member.relation == "child" and (member.posthumous is True or
+                  (member.birth is not None and DateRange.of(member.birth).start > death.end))
+    prior = member.prior_awards
+    if prior is None and (member.prior_survivor_total is not None or
+            (deaths > 1 and not posthumous and member.income_kind not in ("none", "merit"))):
+        ask(member.person + ".prior_awards", "Thân nhân đã được giải quyết bao nhiêu suất tuất tháng trước lần này?")
+    prior = number(member.person + ".prior_awards", 0 if prior is None else prior,
+                   "Số suất tuất cũ là bao nhiêu trong tổng số người mất đã khai?", maximum=deaths - 1)
+    if not prior:
+        if member.prior_survivor_total not in (0, None):
+            ask(member.person + ".prior_awards", "Đã có khoản tuất cũ. Khoản này gồm bao nhiêu suất?")
+        return min(deaths, limit), 0
+    previous = number(member.person + ".prior_survivor_total", member.prior_survivor_total,
+                      "Tổng số tiền của các suất tuất tháng đã giải quyết là bao nhiêu?", minimum=1)
+    if member.income_kind == "monthly_allowance" and member.income_vnd is not None and previous > member.income_vnd:
+        ask(member.person + ".income_vnd", "Tổng trợ cấp tháng đã khai có bao gồm các suất tuất cũ chưa?")
+    if prior == limit and previous < ref:
+        return cap["extra_award"], previous
+    return max(0, min(deaths, limit) - prior), previous
+
+
 def _monthly(data, ctx, eligible):
     if not eligible:
         ineligible("Không có thân nhân đủ điều kiện hưởng tuất hằng tháng.")
@@ -197,15 +256,18 @@ def _monthly(data, ctx, eligible):
                      "Thân nhân có thuộc diện không có người trực tiếp nuôi dưỡng không?")
         deaths = number(member.person + ".qualifying_deaths", member.qualifying_deaths,
                         "Thân nhân này đủ điều kiện xét tuất từ bao nhiêu người mất?", minimum=1)
-        factor = cap["multiple"] if deaths >= cap["multiple"] else 1
         ref = ctx.param("reference_link", first) * ctx.param("base_salary", first)
+        factor, previous = _award_count(member, deaths, cap, ref, DateRange.of(data.death_on))
         rate = rates["without_carer" if alone else "normal"]
-        amount = percent(ref * factor, rate)
-        awards.append((member.person, first, ref, rate, factor, amount))
-    for who, first, ref, rate, factor, amount in awards:
+        additional = percent(ref * factor, rate)
+        awards.append((member.person, first, ref, rate, factor, previous, additional))
+    for who, first, ref, rate, factor, previous, additional in awards:
+        amount = previous + additional
+        if previous:
+            ctx.values.append(Value("additional_monthly_amount", additional, "đồng/tháng", who, first, "actual"))
         ctx.values.extend((Value("start_on", first, "ngày", who, first, "statutory"),
                            Value("monthly_amount", amount, "đồng/tháng", who, first, "actual")))
-        ctx.step("Tính tiền tuất hằng tháng riêng cho thân nhân.", (who, ref, rate, factor), amount,
+        ctx.step("Cộng tiền tuất được xét thêm với tổng các suất đã giải quyết.", (who, previous, ref, rate, factor), amount,
                  "survivor_rates", "survivor_cap", "survivor_reference_start")
 
 
@@ -237,21 +299,34 @@ def _calculate(data, ctx):
     else:
         _deceased_qualifies(data, ctx, True)
     family = _family(data)
-    if not family and claim == "lump_sum":
-        outside("Hồ sơ không có thân nhân phải xét theo pháp luật thừa kế.")
-    death = DateRange.of(data.death_on)
-    month = single_month("death_on", death, "Người được bảo hiểm mất vào tháng nào?")
-    rule = ctx.param("survivor_people")
-    eligible = []
-    for member in family:
-        start = _relative_start(member, ctx, death, month, rule)
-        if start is not None:
-            eligible.append((member, start))
-    if claim == "monthly":
-        _monthly(data, ctx, eligible)
-        return
-    if eligible and not flag("wants_lump_sum", data.wants_lump_sum, "Thân nhân đủ diện tuất tháng có chọn hưởng một lần không?"):
-        ineligible("Thân nhân đủ diện tuất hằng tháng chưa chọn hưởng một lần.")
+    if claim == "lump_sum":
+        members = []
+        for member in family:
+            relation = choice(member.person + ".relation", member.relation,
+                              ("child", "spouse", "parent", "parent_in_law", "family", "other"),
+                              "Người này có quan hệ gì với người mất?")
+            if relation == "family" and not flag(member.person + ".maintenance_duty", member.maintenance_duty,
+                                                  "Người mất có nghĩa vụ nuôi dưỡng thành viên gia đình này không?"):
+                continue
+            if relation != "other":
+                members.append(member)
+        if not members:
+            outside("Hồ sơ không có thân nhân phải xét theo pháp luật thừa kế.")
+        family = members
+    if claim == "monthly" or data.wants_lump_sum is not True:
+        death = DateRange.of(data.death_on)
+        month = single_month("death_on", death, "Người được bảo hiểm mất vào tháng nào?")
+        rule = ctx.param("survivor_people")
+        eligible = []
+        for member in family:
+            start = _relative_start(member, ctx, death, month, rule)
+            if start is not None:
+                eligible.append((member, start))
+        if claim == "monthly":
+            _monthly(data, ctx, eligible)
+            return
+        if eligible and not flag("wants_lump_sum", data.wants_lump_sum, "Các thân nhân đủ diện tuất tháng đã chọn hưởng một lần chưa?"):
+            ineligible("Thân nhân đủ diện tuất hằng tháng chưa chọn hưởng một lần.")
     rule = ctx.param("survivor_pension_lump")
     index = number("pension_month_index", data.pension_month_index, "Người hưởng hưu mất vào tháng hưởng thứ mấy?", minimum=1)
     pension = number("pension_vnd", data.pension_vnd, "Lương hưu của tháng đang hưởng là bao nhiêu?", minimum=1)

@@ -2,7 +2,9 @@
 import unittest
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
+from legal_calc.params import POLICY
 from legal_calc.dates import DateRange
 from legal_calc.health_coverage import HealthCoverageInput, calculate
 
@@ -26,7 +28,7 @@ class HealthCoverageTests(unittest.TestCase):
     def test_A9_old_province_and_effective_date(self):
         self.assertEqual(self.visit(route="self", tier="deep").value("fund_payment"), 400_000)
         before = self.visit(route="self", tier="deep", visit_on=date(2026, 6, 30))
-        self.assertEqual(before.status, "no_authority")
+        self.assertEqual((before.status, before.value("fund_payment")), ("ok", 0))
         self.assertEqual(self.visit(route="self", tier="deep", visit_on=DateRange.year(2026)).status,
                          "need_input")
         self.assertEqual(self.visit(route="self", tier="deep", old_tier=None).status, "need_input")
@@ -39,7 +41,8 @@ class HealthCoverageTests(unittest.TestCase):
         self.assertIn("health_group_lower", pay_step.param_keys)
 
     def test_article_22_3_requires_a_basic_facility_at_temporary_residence(self):
-        self.assertEqual(self.visit(route="temporary_residence").value("fund_payment"), 800_000)
+        self.assertEqual(self.visit(route="temporary_residence", registered_tier="deep")
+                         .value("fund_payment"), 800_000)
         for tier, slot in ((None, "tier"), ("deep", "route")):
             with self.subTest(tier=tier):
                 result = self.visit(route="temporary_residence", tier=tier)
@@ -79,7 +82,7 @@ class HealthCoverageTests(unittest.TestCase):
         self.assertEqual(self.visit(continuous_5y=True, copay_above_threshold=True)
                          .value("fund_payment"), 1_000_000)
         self.assertEqual(self.visit(continuous_5y=True, copay_ytd=16_000_000).status, "need_input")
-        for paid, expected in ((15_180_000, 800_000), (15_180_001, 1_000_000)):
+        for paid, expected in ((14_980_000, 800_000), (15_180_000, 1_000_000), (15_180_001, 1_000_000)):
             self.assertEqual(self.visit(visit_on=date(2027, 1, 15), continuous_5y=True,
                                         copay_ytd=paid).value("fund_payment"), expected)
         r = self.visit(route="self", tier="deep", old_tier="central", inpatient=True,
@@ -142,3 +145,100 @@ class HealthCoverageTests(unittest.TestCase):
                                     mode="group", groups=("4.b",)).value("group_rate"), 80)
         self.assertEqual(self.visit(visit_on=date(2025, 6, 30), treatment_end=date(2025, 7, 1),
                                     mode="group", groups=("3.t",)).value("group_rate"), 80)
+
+    def test_r2_02_outpatient_before_july(self):
+        """Nghị-định-188-2025-NĐ-CP.docx | Điều 19 khoản 4.
+        Công-văn-302-CSYT-CĐ.docx | mục 1, dòng cấp chuyên sâu. Bệnh ngoài
+        Phụ lục 01, tuyến tỉnh cũ, ngoại trú tự đi 30/6. 1.000.000 × 0% = 0.
+        """
+        result = self.visit(visit_on=date(2026, 6, 30), route="self", tier="deep",
+                       old_tier="provincial", special_route="none", inpatient=False,
+                       low_cost=False)
+        self.assertEqual(result.status, "ok", result.reason)
+        self.assertEqual(result.value("fund_payment"), 0)
+
+    def test_r2_03_threshold_crossed_during_visit(self):
+        """Nghị-định-188-2025-NĐ-CP.docx | Điều 18 khoản 2.a,b,c.
+        Nghị-định-161-2026-NĐ-CP.docx | Điều 3.2. Lần đầu cùng trả trong năm.
+        80.000.000 × 20% = 16.000.000 > 6 × 2.530.000. Quỹ trả 64.820.000.
+        """
+        result = self.visit(continuous_5y=True, copay_ytd=0, eligible_cost=80_000_000)
+        self.assertEqual(result.status, "ok", result.reason)
+        self.assertEqual(result.value("fund_payment"), 64_820_000)
+
+    def test_r2_04_low_cost_sufficient_for_registered_visit(self):
+        """Nghị-định-188-2025-NĐ-CP.docx | Điều 17 khoản 1, 2, 4.
+        Nghị-định-161-2026-NĐ-CP.docx | Điều 3.2. Đúng nơi đăng ký, chi phí
+        100.000 < 379.500. Quỹ trả 100.000 ở bất kỳ cấp nào.
+        """
+        result = self.visit(tier=None, primary_facility=None, eligible_cost=100_000)
+        self.assertEqual(result.status, "ok", result.reason)
+        self.assertEqual(result.value("fund_payment"), 100_000)
+
+    def test_r2_16_child_group_conflicts_with_adult_age(self):
+        """Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 12.3.h, 12.4.b, 22.1.a,e.
+        Một người vừa khai 25 tuổi vừa có mã trẻ dưới 6 tuổi. Phải hỏi lại.
+        Nếu tuổi và mã sinh viên đúng và không có nhóm khác, mức nhóm là 80%.
+        """
+        result = self.visit(mode="group", groups=("3.h", "4.b"), age_years=25)
+        self.assertEqual(result.status, "need_input", result.values)
+        self.assertNotIn("group_rate", {v.key for v in result.values})
+
+    def test_r2_18_temporary_residence_original_facility(self):
+        """Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 22.1.e, 22.3, 22.4.e.
+        Nghị-định-188-2025-NĐ-CP.docx | Điều 19.3. Đã đổi nơi tạm trú, đến
+        cơ sở cấp cơ bản (tuyến tỉnh cũ), chưa khai cấp đăng ký ban đầu. Đủ
+        Điều 22.3: 800.000. Nếu đăng ký ở cấp ban đầu và phải xét tự đi thì
+        1.000.000 × 80% × 50% = 400.000. Phải phân biệt trước khi chốt tiền.
+        """
+        result = self.visit(route="temporary_residence", tier="basic", old_tier="provincial",
+                       special_route="none", inpatient=False)
+        self.assertEqual(result.status, "need_input", result.values)
+        self.assertNotIn("fund_payment", {v.key for v in result.values})
+
+    def test_r2_20_health_policy_for_commune_resident(self):
+        """Nghị-định-188-2025-NĐ-CP.docx | Điều 5.2, 15.1.a, 70.2.
+        Người dân xã an toàn khu đã đủ điều kiện khoản 2. Đúng nơi đăng ký,
+        chi phí trong phạm vi 1.000.000 × 100% = 1.000.000 đồng. Kiểm ngay
+        trên bảng nguồn vì API hiện chỉ nhận các mã điểm ở khoản 1–5 Điều 12.
+        Không ấn định tên mới cho khóa hoặc mã nhóm mà bản sửa sẽ dùng.
+        """
+        at = date(2026, 10, 9)
+        citations = [s for p in POLICY.rows if (p.start is None or p.start <= at)
+                     and (p.end is None or at <= p.end) for s in p.sources
+                     if Path(s.path).name == "Nghị-định-188-2025-NĐ-CP.docx" and s.article == "15"]
+        self.assertTrue(any("100%" in s.quote and "khoản 2 và 6 Điều 5" in s.quote
+                            for s in citations), "Thiếu căn cứ cho mức hưởng của người dân xã an toàn khu")
+
+    def test_r2_02_history_keeps_the_listed_and_district_exceptions(self):
+        facts = dict(visit_on=date(2026, 6, 30), route="self", low_cost=False)
+        self.assertEqual(self.visit(**facts, tier="basic", old_tier="other", rating=55).value("fund_payment"), 0)
+        self.assertEqual(self.visit(**facts, tier="deep", special_route="listed_illness").value("fund_payment"), 800_000)
+        self.assertEqual(self.visit(**facts, tier="deep", old_tier="district").value("fund_payment"), 800_000)
+
+    def test_r2_03_confirmed_balance_and_partial_route(self):
+        r = self.visit(continuous_5y=True, copay_remaining=50_000, route="self")
+        self.assertEqual((r.value("fund_payment"), r.value("effective_rate")), (450_000, 45))
+        r = self.visit(visit_on=date(2026, 12, 31), treatment_end=date(2027, 1, 1),
+                       continuous_5y=True, copay_above_threshold=True)
+        self.assertEqual(r.status, "need_input")
+
+    def test_r2_16_child_card_after_sixth_birthday(self):
+        details = dict(mode="group", groups=("3.h", "4.b"), age_years=6)
+        self.assertEqual(self.visit(**details).missing_slots[0].key, "child_card_extended")
+        self.assertEqual(self.visit(**details, child_card_extended=True).value("group_rate"), 100)
+
+    def test_r2_18_registered_tier_changes_temporary_visit_payment(self):
+        for tier, expected in (("basic", 800_000), ("deep", 800_000), ("primary", 400_000)):
+            with self.subTest(tier=tier):
+                self.assertEqual(self.visit(route="temporary_residence", registered_tier=tier)
+                                 .value("fund_payment"), expected)
+
+    def test_r2_20_supplementary_groups_and_effective_date(self):
+        for group, payment in (("nd188.5.2", 1_000_000), ("nd188.5.6", 1_000_000),
+                               ("nd188.5.1", 800_000), ("nd188.5.4", 800_000)):
+            with self.subTest(group=group):
+                self.assertEqual(self.visit(groups=(group,)).value("fund_payment"), payment)
+        self.assertEqual(self.visit(groups=("nd188.5.2", "4.b"), mode="group").value("group_rate"), 100)
+        self.assertEqual(self.visit(groups=("nd188.5.2",), visit_on=date(2025, 6, 30), mode="group").status,
+                         "no_authority")
