@@ -9,6 +9,9 @@ from .params import POLICY
 from .types import CalcInput, Status
 
 
+CLAIM_REASONS = ("listed_disease", "disability", "emigration", "old_age", "waiting")
+
+
 @dataclass(frozen=True, kw_only=True)
 class LumpSumInput(CalcInput):
     decision_on: EventDate | None = None
@@ -107,7 +110,7 @@ def _calculate(data, ctx):
     scheme = choice("regime", data.regime, ("compulsory", "voluntary", "mixed"),
                     "Bạn đã đóng bắt buộc, tự nguyện hay cả hai?")
     mode = choice("mode", data.mode, ("amount", "eligibility"), "Bạn hỏi điều kiện hay số tiền?")
-    order = ("listed_disease", "disability", "emigration", "old_age", "waiting")
+    order = CLAIM_REASONS
     reasons = data.claim_reason if isinstance(data.claim_reason, tuple) else (data.claim_reason,)
     if not reasons or any(r not in order for r in reasons):
         ask("claim_reason", "Bạn đề nghị hưởng một lần theo lý do nào?")

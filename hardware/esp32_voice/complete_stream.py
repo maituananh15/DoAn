@@ -26,6 +26,10 @@ RETRY_PAUSE_S = 1.0
 OVERLOAD_PAUSE_S = 3.0
 _OVERLOADED = ('503', 'unavailable', 'high demand')
 # Gắn vào cuối câu hỏi nên Gemini theo luật này hơn lời nhắc hệ thống: phải cùng mẫu với adaptive_prompt (28/11).
+_LEGACY_VOICE = (
+    'khi dùng dữ kiện đã tính sẵn thì nêu điều luật mà dữ kiện ghi, không nhắc cụm "dữ kiện tính sẵn", '
+    'và câu "Như vậy," phải nêu nguyên các kết quả trong dữ kiện trả lời điều được hỏi (số tháng, số tiền, ngày, tuổi, mức hưởng). '
+    'Dữ kiện tính sẵn đã xét ngày hiệu lực và hoàn cảnh người hỏi; đoạn luật trong ngữ cảnh cho kết quả khác thì theo dữ kiện. ')
 VOICE_RULE = (
     '\n[Cách trả lời - bắt buộc] Mở đầu bằng căn cứ rồi nói rõ nội dung quy định: '
     '"Theo [điểm, khoản, Điều] [tên văn bản có số hiệu như trong dòng Nguồn], [nội dung quy định]." '
@@ -39,10 +43,7 @@ VOICE_RULE = (
     'hỏi hậu quả hay "thì sao" thì nêu đủ các hậu quả luật quy định cho trường hợp đó, mỗi hậu quả một câu ngắn. '
     'Viết mọi con số bằng chữ số. '
     'Không dùng markdown, gạch đầu dòng hay ký hiệu. Không đọc tên file hoặc đuôi .doc/.docx; '
-    'khi dùng dữ kiện đã tính sẵn thì nêu điều luật mà dữ kiện ghi, không nhắc cụm "dữ kiện tính sẵn", '
-    'và câu "Như vậy," phải nêu nguyên các kết quả trong dữ kiện trả lời điều được hỏi (số tháng, số tiền, ngày, tuổi, mức hưởng). '
-    # C16 M6-07a: dữ kiện nói chưa áp dụng Luật Dân số nhưng Gemini theo đoạn luật mới trong ngữ cảnh.
-    'Dữ kiện tính sẵn đã xét ngày hiệu lực và hoàn cảnh người hỏi; đoạn luật trong ngữ cảnh cho kết quả khác thì theo dữ kiện. '
+    + _LEGACY_VOICE +
     'Tên văn bản, số hiệu lấy từ nguồn trong context; không đoán tên, năm hay hiệu lực. '
     'Nếu nguồn là luật cũ, nói rõ đây là tài liệu đang tra cứu, không khẳng định còn hiệu lực. '
     'Nếu câu hỏi chưa đủ dữ kiện để kết luận, trả lời theo từng trường hợp "nếu ... thì ...", '
@@ -144,8 +145,9 @@ def _finish_reason(chunk):
 
 
 class CompleteModels:
-    def __init__(self, models):
+    def __init__(self, models, calc_mode='legacy'):
         self.models = models
+        self.voice_rule = VOICE_RULE if calc_mode == 'legacy' else VOICE_RULE.replace('; ' + _LEGACY_VOICE, '. ')
 
     def __getattr__(self, name):
         return getattr(self.models, name)
@@ -177,7 +179,7 @@ class CompleteModels:
     def generate_content_stream(self, **kwargs):
         request = dict(kwargs)
         if isinstance(request.get('contents'), str):
-            request['contents'] += VOICE_RULE
+            request['contents'] += self.voice_rule
         config = bounded_config(kwargs['config'])
         config.max_output_tokens = MAX_OUTPUT_TOKENS
         request['config'] = config
@@ -205,9 +207,9 @@ class CompleteModels:
 
 class CompleteClient:
     """Giữ client gốc sống để SDK không đóng HTTP transport khi GC."""
-    def __init__(self, client):
+    def __init__(self, client, calc_mode='legacy'):
         self.client = client
-        self.models = CompleteModels(client.models)
+        self.models = CompleteModels(client.models, calc_mode)
 
     def __getattr__(self, name):
         return getattr(self.client, name)

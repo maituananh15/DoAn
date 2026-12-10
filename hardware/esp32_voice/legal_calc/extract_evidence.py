@@ -52,6 +52,21 @@ _REGION = re.compile(r'\b(?:vùng|khu vực)\s+(i{1,3}|iv|[1-4]|một|hai|ba|b�
 _NEGATED_LABEL = re.compile(r'\b(?:không|chưa|chẳng)(?: (?:hề|có|phải|là|ở|thuộc|nằm))*\s*$')
 _CORRECTION = re.compile(r'\b(?:đính chính|nói nhầm|nhớ nhầm|sửa lại|ý (?:tôi|em) là|không[,!]|nhầm[,!])')
 _NEW_EPISODE = re.compile(r'\b(?:lần|đợt|kỳ) (?:sinh |nghỉ |khám |thất nghiệp )?(khác|mới|này)\b')
+_MULTIPLE_BIRTH = re.compile(r'\b(?:sinh|đẻ) (đôi|3)\b')
+_WIFES_BIRTH = re.compile(r'\bvợ (?:của )?(?:tôi|mình|em) (?:(?:đã|vừa|mới|sắp) )*(?:sinh|đẻ)\b', re.I)
+_OWN_LEAVE = re.compile(r'(?:^|[,.!?]\s*|\bthì\s+)(?:tôi|mình|em) (?:có |sẽ )?được (?:nghỉ|hưởng|nhận)\b', re.I)
+_PAYMENT_BOUNDARY = re.compile(r'[;!?]|\.(?!\d)|\b(?:thì|nhưng)\b')
+_PART_OF_CAREER = re.compile(r'\b(?:riêng|trùng|trong đó|đã rút|giai đoạn|trước|sau(?! này\b)|từ năm \d{4})\b')
+_RETIRE_AT_AGE = re.compile(r'\b(?:nghỉ hưu|về hưu)\s*,?\s*(?:(?:tôi|mình|em|anh|chị|đã|sẽ|ở|lúc|khi|vừa|tròn|đủ|là) )*$')
+
+
+def asks_own_birth_leave(text):
+    return bool(re.search(r'\bvợ (?:của )?(?:tôi|mình|em)\b', text, re.I) and _OWN_LEAVE.search(text))
+
+
+def _normalized_evidence(raw):
+    # Chuẩn hóa cả mảnh trích và câu đầy đủ khi từ sau “ba” nằm ngoài mảnh trích.
+    return re.sub(r'\b((?:sinh|đẻ) )ba\b', r'\g<1>3', normalize(raw))
 
 
 def owner(match):
@@ -69,11 +84,12 @@ def _words(quote):
 
 
 class Transcript:
-    def __init__(self, raw, today, pending=None):
+    def __init__(self, raw, today, pending=None, op=None):
         self.raw = raw
-        self.text = normalize(raw)
+        self.text = _normalized_evidence(raw)
         self.today = today
         self.pending = pending
+        self.op = op
         self.by_unit = {}
 
     def names_person(self, person):
@@ -92,7 +108,7 @@ class Transcript:
     def excerpt(self, quote, person, key):
         if not quote.strip() or not _words(quote).search(self.raw):
             raise Unconfirmed
-        spans = list(_words(normalize(quote)).finditer(self.text))
+        spans = list(_words(_normalized_evidence(quote)).finditer(self.text))
         if len(spans) != 1:
             raise Unconfirmed
         return Excerpt(self, spans[0], person, key)
@@ -161,6 +177,21 @@ class Excerpt:
         self.key = key
         self.used = set()
 
+    def pension_duration_key(self, key, proposed):
+        """Xác định đây là tổng thời gian hay thời gian đóng theo một chế độ."""
+        text = self.transcript.text
+        clause = (_PAYMENT_BOUNDARY.split(text[:self.span.start()])[-1] + self.span[0]
+                  + _PAYMENT_BOUNDARY.split(text[self.span.end():], maxsplit=1)[0])
+        label = {'compulsory_months': 'bắt buộc', 'voluntary_months': 'tự nguyện'}[key]
+        if label in clause:
+            return key
+        if (_OTHER_REGIME[key] in clause
+                or _PART_OF_CAREER.search(clause)
+                or len(proposed.keys() & {'compulsory_months', 'voluntary_months', 'total_months'}) != 1
+                or len(set(self.transcript.mentions('paid'))) != 1):
+            raise Unconfirmed
+        return 'total_months'
+
     def _owner_matches(self, pos, end):
         if self.key in ('relatives', 'child_age_months'):
             return True
@@ -174,7 +205,8 @@ class Excerpt:
             speaker = speakers[-1]
         who = owner(speaker)
         # Khi cha xin nghỉ, các ô này mô tả lần sinh của mẹ.
-        if self.key in ('surgery', 'gestation_weeks', 'children_this_birth', 'fetal_losses') and who == 'wife':
+        if (who == 'wife' and self.transcript.op == 'maternity'
+                and self.key in ('event', 'event_date', 'surgery', 'gestation_weeks', 'children_this_birth', 'fetal_losses')):
             return self.person in ('self', 'husband', 'father', 'wife')
         return who == self.person
 
@@ -189,6 +221,9 @@ class Excerpt:
         standalone = answering_slot and self.transcript.short_answer(m.start, m.end)
         if key in _WAGE_FIELDS and not standalone and m not in self.transcript.mentions('wage'):
             return False
+        if key in _PAYMENT_FIELDS and re.search(
+                r'\b(?:sẽ|muốn|định|dự kiến) (?:tiếp tục |bắt đầu )?(?:đóng|tham gia)\b', before):
+            return False
         if key in _PAYMENT_FIELDS and not standalone and m not in self.transcript.mentions('paid'):
             if not _PAYMENT_LABEL.search(before) or re.search(r'\b(?:hợp đồng|nghỉ|hưởng)\b', before):
                 return False
@@ -202,6 +237,10 @@ class Excerpt:
                 return False
             if not answering_slot and not re.search(r'\b(?:tuổi|bé|cháu|con)\b', before):
                 return False
+        if key == 'age_at_retirement_months' and not standalone:
+            if not (_RETIRE_AT_AGE.search(text[:m.start])
+                    or re.match(r'\s+(?:khi|lúc|thì|mới) (?:nghỉ hưu|về hưu)\b', after)):
+                return False
         if key in _OTHER_REGIME and _OTHER_REGIME[key] in clause:
             return False
         if key == 'months_pre2014' and re.search(r'\b(?:sau|từ) (?:năm )?2014\b', clause):
@@ -210,6 +249,10 @@ class Excerpt:
             return False
         if unit == 'money' and re.search(r'(?:thực (?:lĩnh|nhận|lãnh)|lương net)[^,.;!?\d]{0,25}$', before):
             return False
+        if key == 'june_pension' and not standalone:
+            june = re.search(r'\btháng (?:0?6|sáu)(?:[/ -](?:năm )?2026)\b', clause)
+            if not june or re.search(r'\bsau (?:khi )?(?:tăng|điều chỉnh)\b', clause):
+                return False
         if key.startswith('avg_') or key == 'adjusted_average':
             if not answering_slot and not re.search(
                     r'bình quân|trung bình|(?:6|sáu) tháng cuối', clause):
@@ -236,6 +279,16 @@ class Excerpt:
         return True
 
     def confirm(self, key, unit, value):
+        if key == 'children_this_birth':
+            text = self.transcript.text
+            for birth in _MULTIPLE_BIRTH.finditer(text, self.span.start(), self.span.end()):
+                following = text[birth.end():]
+                if (re.match(r'\s*(?:tuần|tháng|năm|giờ|hôm|ngày(?!\s+\d{1,2}\s*[/.-]))\b', following)
+                        or _NEGATED_LABEL.search(text[:birth.start()])):
+                    continue
+                if value == (2 if birth[1] == 'đôi' else 3) and self._owner_matches(*birth.span()):
+                    self.used.add(birth.span())
+                    return
         for m in self.transcript.mentions(unit):
             if (m.value != value or not self.span.start() <= m.start < m.end <= self.span.end()
                     or (m.start, m.end) in self.used or not self._owner_matches(m.start, m.end)):
@@ -257,6 +310,11 @@ class Excerpt:
         raise Unconfirmed
 
     def check_label(self, key, value):
+        if key == 'role' and self.transcript.op == 'maternity' and _WIFES_BIRTH.search(self.span[0]):
+            if self.person == 'self' and value == 'father' and asks_own_birth_leave(self.transcript.text):
+                return
+            if self.person != 'wife' or value != 'mother':
+                raise Unconfirmed
         if not self._owner_matches(self.span.end(), self.span.end()):
             raise Unconfirmed
         text = self.span[0]
@@ -325,6 +383,9 @@ def decode_value(key, hint, value, op=None):
         if not value.strip() or (codes and value not in codes):
             raise ValueError('category domain')
         return value
+    if (type(value) is Decimal and int in types and Decimal not in types and value.is_finite()
+            and value == value.to_integral_value() and value.adjusted() < 4300):
+        value = int(value)
     if type(value) in (int, Decimal) and (type(value) in types or Decimal in types):
         unit = unit_for(key)
         if not Decimal(value).is_finite() or value < 0 or (unit == 'percent' and value > 100):

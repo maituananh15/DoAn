@@ -20,7 +20,9 @@ class GeminiClient:
             system_instruction=system_instruction, response_mime_type="application/json",
             response_json_schema=schema, temperature=0, max_output_tokens=1600,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-            http_options=types.HttpOptions(timeout=6000, retry_options=types.HttpRetryOptions(attempts=1)),
+            # Gemini yêu cầu hạn phía server từ 10 giây. Robot chỉ đợi tối đa 6 giây.
+            http_options=types.HttpOptions(timeout=6000, headers={"X-Server-Timeout": "10"},
+                                           retry_options=types.HttpRetryOptions(attempts=1)),
         )
         return self._client.models.generate_content(model=self.model_name, contents=contents, config=config)
 

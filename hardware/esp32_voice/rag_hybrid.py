@@ -21,10 +21,18 @@ from backend_guard import choose_profile, guard_retrieve, qdrant_ping
 from answer_bank import AnswerBank
 from answer_flow import QuestionLog, wrap_answerer
 from legal_validity import current_as_of, validity_conditions
-generation.SYSTEM_PROMPT = adaptive_prompt.SYSTEM_PROMPT.replace('Astrobot', 'Emily')
-generation.FEW_SHOT_EXAMPLES = adaptive_prompt.FEW_SHOT_EXAMPLES
+CALC_MODE = os.environ.get('LEGAL_CALC_MODE', 'legacy').strip().lower()
+if CALC_MODE not in ('legacy', 'off', 'on'):
+    raise ValueError('LEGAL_CALC_MODE phải là legacy, off hoặc on')
+rag.log.info('LEGAL_CALC_MODE=%s', CALC_MODE)
+if CALC_MODE == 'legacy':
+    generation.SYSTEM_PROMPT = adaptive_prompt.SYSTEM_PROMPT.replace('Astrobot', 'Emily')
+    generation.FEW_SHOT_EXAMPLES = adaptive_prompt.FEW_SHOT_EXAMPLES
+    generation.COT_SUFFIX = adaptive_prompt.cot_suffix(generation.COT_SUFFIX)
+else:
+    generation.SYSTEM_PROMPT, generation.FEW_SHOT_EXAMPLES, generation.COT_SUFFIX = adaptive_prompt.prompts_for_mode(
+        CALC_MODE, generation.COT_SUFFIX)
 generation.GENERATION_PROMPT_TEMPLATE = adaptive_prompt.USER_TEMPLATE
-generation.COT_SUFFIX = adaptive_prompt.cot_suffix(generation.COT_SUFFIX)
 generation.GENERATION_TEMPERATURE = 0.0
 rag.generator.use_fewshot = True
 rag.GREETING_RESPONSE = GREETING
@@ -34,14 +42,14 @@ from key_fallback import (KeyFallbackClient, MinuteRetryClient, backup_clients_f
                           paid_client_from_env)
 # Bọc client riêng cấu hình robot, không sửa source backend.
 rag.GEMINI_MAX_RETRIES = 1
-primary = CompleteClient(rag.gemini_client._client)
+primary = CompleteClient(rag.gemini_client._client, CALC_MODE)
 # Khóa trả phí mua qua bên bán lại (vd. shopaikey) cần base URL riêng; để trống = Google trực tiếp.
 PAID_BASE_URL = os.getenv('GEMINI_PAID_BASE_URL', '').strip()
 paid = paid_client_from_env(lambda key: CompleteClient(genai.Client(
     api_key=key,
-    http_options=genai.types.HttpOptions(base_url=PAID_BASE_URL) if PAID_BASE_URL else None)))
+    http_options=genai.types.HttpOptions(base_url=PAID_BASE_URL) if PAID_BASE_URL else None), CALC_MODE))
 # Khóa miễn phí dự phòng (GEMINI_API_KEY_2, _3...) gọi thẳng Google, dùng trước khóa trả phí.
-backups = backup_clients_from_env(lambda key: CompleteClient(genai.Client(api_key=key)))
+backups = backup_clients_from_env(lambda key: CompleteClient(genai.Client(api_key=key), CALC_MODE))
 rag.gemini_client._client = MinuteRetryClient(KeyFallbackClient(primary, fallback_chain(backups, paid)))
 rag.log.info('Khóa Gemini miễn phí dự phòng: %d', len(backups))
 rag.log.info('Khóa Gemini dự phòng trả phí: %s%s', 'CÓ' if paid else 'KHÔNG',
@@ -87,7 +95,7 @@ memory = ConversationMemory()
 engine = AdaptiveRAG(rag.pre_retriever, rag.retriever, rag.post_retriever, rag.generator,
                      post_retrieval.assemble_context, use_thinking,
                      memory=memory, llm=rag.gemini_client,
-                     local_lock=LOCAL_LOCK, retrieve_top_k=profile['retrieve_top_k'])
+                     local_lock=LOCAL_LOCK, retrieve_top_k=profile['retrieve_top_k'], calc_mode=CALC_MODE)
 rag.process_web_query = wrap_answerer(engine.answer, bank=bank, log=question_log.append, memory=memory)
 
 

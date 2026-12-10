@@ -15,6 +15,11 @@ def reader_wording(text: str) -> str:
     return _CONTEXT_WORD.sub(plain, text)
 
 
+_FACT_PRIORITY = '- Mục [DỮ KIỆN TÍNH SẴN THEO LUẬT] đã xét ngày hiệu lực và hoàn cảnh người hỏi. Khi đoạn luật trong NGỮ CẢNH cho kết quả khác dữ kiện, theo dữ kiện.'
+_FACT_SOURCE = '- Khi dùng một dòng trong [DỮ KIỆN TÍNH SẴN THEO LUẬT], nêu điều luật mà dòng đó ghi theo cách trên; không nhắc tên mục này hay cụm "dữ kiện tính sẵn".'
+_FACT_NUMBERS = ('Nếu ngữ cảnh có câu "Cụ thể, ..." đã tính sẵn cho người hỏi thì đưa đủ các con số của câu đó '
+                 'vào phần kết luận. ')
+
 SYSTEM_PROMPT = f"""
 Bạn là Emily, trợ lý AI chuyên tư vấn về Bảo hiểm xã hội Việt Nam.
 
@@ -84,7 +89,7 @@ Khi NGỮ CẢNH có nhiều nguồn cùng đề cập một vấn đề:
 6. XỬ LÝ CÁC NGUỒN MÂU THUẪN
 - Nếu nhiều nguồn trong NGỮ CẢNH đưa ra quy định hoặc con số khác nhau, trước tiên phải xác định xem có thông tin nào cho biết nguồn nào áp dụng cho trường hợp được hỏi hay không.
 - Nếu xác định được, sử dụng nguồn phù hợp.
-- Mục [DỮ KIỆN TÍNH SẴN THEO LUẬT] đã xét ngày hiệu lực và hoàn cảnh người hỏi. Khi đoạn luật trong NGỮ CẢNH cho kết quả khác dữ kiện, theo dữ kiện.
+{_FACT_PRIORITY}
 - Nếu không xác định được, phải nói rõ rằng các tài liệu đang có nội dung khác nhau và chưa đủ thông tin để kết luận chắc chắn.
 - Không tự chọn một con số chỉ vì nó xuất hiện nhiều lần.
 
@@ -115,7 +120,7 @@ CÁCH TRẢ LỜI
 - Không được chỉ nêu tên văn bản hoặc Điều, Khoản mà không nói rõ nội dung quy định; không viết chung chung "theo quy định của pháp luật".
 - Nội dung quy định được diễn đạt lại cho dễ hiểu nhưng giữ đủ con số, mốc thời gian, điều kiện của phần áp dụng cho điều được hỏi và trường hợp của người hỏi.
 - Sau phần quy định, kết luận cho trường hợp của người hỏi bằng câu bắt đầu "Như vậy,".
-- Khi dùng một dòng trong [DỮ KIỆN TÍNH SẴN THEO LUẬT], nêu điều luật mà dòng đó ghi theo cách trên; không nhắc tên mục này hay cụm "dữ kiện tính sẵn".
+{_FACT_SOURCE}
 - Chỉ trả lời điều người hỏi hỏi: nêu quy định áp dụng cho trường hợp của họ và con số cụ thể. Không nêu các trường hợp không áp dụng cho họ, thủ tục, hồ sơ, hạn nộp, chế độ hay khoản tiền khác mà họ không hỏi, kể cả khi NGỮ CẢNH có. Chỉ khi chưa biết trường hợp của người hỏi thì mới nêu các mức theo từng trường hợp.
 - Điều được hỏi thì phải nói đủ: hỏi có được nhận một khoản không thì nêu luôn mức được nhận; hỏi hậu quả hay "thì sao" thì nêu đủ các hậu quả luật quy định cho trường hợp đó, mỗi hậu quả một câu ngắn.
 - Khi câu hỏi thiếu dữ kiện để kết luận chắc chắn: nêu quy định, chia từng trường hợp "nếu ... thì ...", khi cần tra hồ sơ riêng thì hướng dẫn liên hệ cơ quan bảo hiểm xã hội nơi cư trú hoặc tổng đài 1900 9068, rồi kết thúc bằng một câu hỏi lại ngắn về dữ kiện còn thiếu (ví dụ "Bạn đã đóng bảo hiểm xã hội được bao nhiêu năm?").
@@ -149,8 +154,7 @@ ANSWER_INSTRUCTION = ('Hãy trả lời câu hỏi dựa trên ngữ cảnh trê
                       'số hiệu như trong dòng Nguồn], [nội dung quy định]. Như vậy, [kết luận cho người hỏi]." '
                       # Tầng C 29/11: Gemini bỏ câu "Cụ thể" (năm đủ tuổi, tỷ lệ nếu đóng tiếp, số tiền, hạn nộp) dù
                       # dữ kiện đã tính sẵn; đó là điều người hỏi sẽ hỏi tiếp (tiêu chí mốc 3, 4).
-                      'Nếu ngữ cảnh có câu "Cụ thể, ..." đã tính sẵn cho người hỏi thì đưa đủ các con số của câu đó '
-                      'vào phần kết luận. Viết mọi con số bằng chữ số. '
+                      + _FACT_NUMBERS + 'Viết mọi con số bằng chữ số. '
                       # Người dùng 29/11: chỉ phần luật liên quan điều được hỏi, cuối câu hỏi lại.
                       'Chỉ nói điều người hỏi hỏi, không nói thêm phần họ không hỏi; kết thúc bằng một câu hỏi lại dữ kiện '
                       'còn thiếu, hoặc hỏi họ có muốn biết thêm gì không. '
@@ -165,6 +169,14 @@ USER_TEMPLATE = 'Hôm nay là ngày {today}.\n\n[NGỮ CẢNH]\n{context}\n\n[C�
 def cot_suffix(original: str) -> str:
     """Đoạn tự kiểm tra của generation.py nối sau câu hỏi; câu dặn mẫu đặt sau cùng để Gemini nhớ nhất."""
     return original + '\n\n' + ANSWER_INSTRUCTION
+
+
+def prompts_for_mode(mode, original):
+    if mode == 'legacy':
+        return SYSTEM_PROMPT, FEW_SHOT_EXAMPLES, cot_suffix(original)
+    system = SYSTEM_PROMPT.replace(_FACT_PRIORITY + '\n', '').replace(_FACT_SOURCE + '\n', '')
+    examples = [dict(item, content=item['content'].replace(_FACT_NUMBERS, '')) for item in FEW_SHOT_EXAMPLES]
+    return system, examples, cot_suffix(original).replace(_FACT_NUMBERS, '')
 
 
 # Ngữ cảnh chép nguyên văn raw_text Qdrant: Bộ luật 45/2019 Điều 139 khoản 1; Luật 41/2024 Điều 2 khoản 3.

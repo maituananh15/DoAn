@@ -35,7 +35,8 @@ _CODES = {
     'region': ('I', 'II', 'III', 'IV'), 'last_region': ('I', 'II', 'III', 'IV'),
     'role': ('mother', 'father'), 'elected_parent': ('mother', 'father'),
     'party': ('employee', 'employer', 'both'), 'covered_funds': ('social', 'health', 'unemployment', 'risk'),
-    'claim': ('funeral', 'monthly', 'lump_sum'), 'filing_state': ('filed', 'not_filed', 'transferred'),
+    'claim': ('funeral', 'monthly', 'lump_sum'), 'claim_reason': lump_sum.CLAIM_REASONS,
+    'filing_state': ('filed', 'not_filed', 'transferred'),
     'after': ('sickness', 'maternity'), 'tier': ('primary', 'basic', 'deep'),
     'route': ('registered', 'referred', 'emergency', 'temporary_residence', 'self'),
     'event': maternity.BIRTH_EVENTS + maternity.REFERRED_EVENTS,
@@ -163,3 +164,19 @@ def _build_schema():
 
 
 EXTRACTION_SCHEMA = _build_schema()
+
+# Dây truyền RAG lấy cả truy vấn trong cùng một request. Mảng thưa giúp Gemini
+# không phải giải mã một object có hàng trăm thuộc tính tùy chọn trong mọi lượt.
+_TEXT = {'type': 'string'}
+_WIRE_FACT = object_schema({'ten': _TEXT, 'gia_tri_json': _TEXT, 'trich_dan': _TEXT},
+                           ('ten', 'gia_tri_json', 'trich_dan'))
+PLAN_TARGETS = ('quy_dinh', *_CODES['mode'], *_CODES['claim'])
+PLAN_SCHEMA = object_schema({
+    'dang_ket_qua': {'type': 'string', 'enum': ['quy_tac', 'ho_so'],
+                     'description': 'Quy tắc áp dụng cho một nhóm, hay kết quả tính riêng từ dữ kiện của một hồ sơ?'},
+    'muc_tieu': {'type': 'string', 'enum': list(PLAN_TARGETS),
+                 'description': 'Đầu ra cần trả. Quy tắc, điều kiện hoặc thời hạn chung dùng quy_dinh.'},
+    'bai_toan': EXTRACTION_SCHEMA['properties']['bai_toan'], 'chu_the': _TEXT,
+    'du_kien': {'type': 'array', 'items': _WIRE_FACT},
+    'truy_van': {'type': 'array', 'items': _TEXT, 'minItems': 1, 'maxItems': 3},
+}, ('dang_ket_qua', 'muc_tieu', 'bai_toan', 'chu_the', 'du_kien', 'truy_van'))

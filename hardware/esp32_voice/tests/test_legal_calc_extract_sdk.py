@@ -26,6 +26,23 @@ class SDKTests(unittest.TestCase):
         with patch.object(genai, 'Client', return_value=wrap(raw)):
             return GeminiClient('offline-test', 'offline-model')
 
+    def test_extraction_respects_service_minimum_deadline_and_local_timeout(self):
+        import httpx
+        from complete_stream import CompleteClient
+        from legal_calc.extract import extract_turn
+
+        def send(request):
+            self.assertEqual(request.extensions['timeout']['read'], 6.0)
+            if int(request.headers['X-Server-Timeout']) < 10:
+                return httpx.Response(400, json={'error': {'code': 400, 'status': 'INVALID_ARGUMENT',
+                    'message': 'Manually set deadline 6s is too short. Minimum allowed deadline is 10s.'}})
+            data = {'bai_toan': 'none', 'chu_the': 'self', 'du_kien': [], 'truy_van': ['Hồ sơ']}
+            return httpx.Response(200, json={'candidates': [{'finishReason': 'STOP', 'content': {
+                'role': 'model', 'parts': [{'text': json.dumps(data)}]}}]})
+
+        client = self.structured_client(send, lambda raw: CompleteClient(raw, 'on'))
+        self.assertEqual(extract_turn('Hồ sơ gồm giấy tờ gì?', client, history=[]).status, 'none')
+
     def test_r3_19_wrapped_client_honors_six_second_timeout(self):
         import httpx
         from complete_stream import CompleteClient
