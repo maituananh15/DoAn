@@ -36,7 +36,8 @@ chu_the là self, wife, husband, mother, father, child_1, deceased hoặc relati
 Nếu đang trả lời câu hỏi còn thiếu thì giữ bài toán và chủ thể, chỉ trích dữ kiện ở câu mới.
 du_kien là danh sách các ô ten, gia_tri_json (giá trị mã hóa JSON), trich_dan. Dùng danh sách rỗng
 khi không có dữ kiện. trich_dan là cụm nguyên văn LIÊN TỤC của câu mới, đủ xác định số,
-đơn vị, dấu, phủ định và người. Chọn đoạn dài hơn nếu cụm xuất hiện nhiều lần. Không lấy số
+đơn vị, dấu, phủ định và người. Trích cả cụm chỉ đại lượng và sự kiện gắn với số đó.
+Với dãy lương, giữ đúng thứ tự tháng đóng, kể cả mức cuối. Chọn đoạn dài hơn nếu cụm xuất hiện nhiều lần. Không lấy số
 từ câu hỏi lại, quy định, thu nhập thực lĩnh, suy đoán hay kết quả tính. Bỏ ô chưa biết.
 Đổi tiền sang đồng, thời gian đóng sang tổng số tháng, tỷ lệ sang số phần trăm. Ngày viết
 YYYY-MM-DD, YYYY-MM hoặc YYYY đúng độ chính xác. Mảng giữ riêng từng người, kỳ hoặc lần nghỉ.
@@ -115,6 +116,9 @@ class Evidence:
     utterance: str
     quote: str
     window_months: int | None = None
+    statement: str = ''
+    net_balance: bool = False
+    last_wage_month: date | None = None
 
 
 @dataclass(frozen=True)
@@ -498,17 +502,28 @@ def _apply(data, question, previous, today, policy, in_rag=False, history=()):
             invalid[key] = quote if isinstance(quote, str) and quote else question
             continue
         confirmed[key] = value
-        sources[key] = Evidence(turn, question, quote, excerpt.window_months)
+        sources[key] = Evidence(turn, question, quote, window_months=excerpt.window_months,
+                                statement=excerpt.statement(), net_balance=excerpt.is_net_balance(),
+                                last_wage_month=excerpt.last_wage_month)
 
     new_event = continuing and _different_episode(previous, confirmed, transcript)
     facts = ({k: v for k, v in previous.du_kien.items() if not new_event or k in _PERSONAL}
              if continuing else {})
     evidence = {k: previous.evidence[k] for k in facts}
     rejected = dict.fromkeys(previous.unconfirmed) if continuing and not new_event else {}
+    profile_keys = facts.keys() | confirmed.keys()
+    wants_wage = (bool(profile_keys & {'insured_wages', 'avg_insured_wage'})
+                  or target in ('daily', 'monthly', 'amount', 'estimate', 'all'))
+    if (op == 'maternity' and wants_wage and 'contribution_months' not in profile_keys
+            and transcript.declares_paid_month(person)):
+        unsupported.setdefault('contribution_months', question)
     for key, quote in invalid.items():
         # Khi sửa dữ kiện cũ hoặc ô có mặc định, cần xác nhận trước khi dùng lại.
         selects_transition = op == 'retirement_age' and key in ('voluntary_start', 'voluntary_months', 'elect_normal')
-        if key in facts or selects_transition or getattr(INPUTS[op], key, None) is not None:
+        wage_calendar = (op == 'maternity' and key == 'contribution_months'
+                         and (bool(profile_keys & {'insured_wages', 'avg_insured_wage'})
+                              or bool(re.search(r'\b\d{1,4}[/.-]\d{1,4}\b', quote))))
+        if key in facts or selects_transition or wage_calendar or getattr(INPUTS[op], key, None) is not None:
             unsupported[key] = quote
     if transcript.is_correction:
         for key in facts.keys() - confirmed.keys():
@@ -529,11 +544,31 @@ def _apply(data, question, previous, today, policy, in_rag=False, history=()):
         rejected.pop('paid_wages', None)
     facts.update(confirmed)
     evidence.update(sources)
+    if op in ('pension_shortfall', 'pension'):
+        for scheme in ('compulsory', 'voluntary'):
+            withdrawal = 'withdrawn_' + scheme
+            balance = evidence.get(scheme + '_months') or evidence.get('total_months')
+            if withdrawal not in facts or not balance or not balance.net_balance:
+                continue
+            old = evidence.pop(withdrawal)
+            facts.pop(withdrawal)
+            dropped.append(withdrawal)
+            if not (old.turn == balance.turn and old.statement == balance.statement
+                    and re.search(r'\b(?:sau khi (?:đã )?trừ|đã trừ|đã khấu trừ)\b', old.statement, re.I)):
+                rejected[withdrawal] = 'Số tháng bảo lưu bạn vừa nêu đã trừ thời gian từng hưởng một lần chưa?'
     if op == 'retirement_age' and facts.get('elect_normal') is True:
         rejected.pop('voluntary_start', None)
         rejected.pop('voluntary_months', None)
     if op == 'unemployment':
         _check_paid_window(facts, evidence, rejected, dropped, policy, today)
+        wages = evidence.get('paid_wages')
+        if wages and wages.last_wage_month and 'last_contrib_month' in facts:
+            last = DateRange.of(facts['last_contrib_month'])
+            if not last.start.replace(day=1) <= wages.last_wage_month <= last.end:
+                facts.pop('paid_wages')
+                evidence.pop('paid_wages')
+                dropped.append('paid_wages')
+                rejected['paid_wages'] = 'Các mức lương đến tháng đóng BHTN cuối cùng lần lượt là bao nhiêu?'
     if (in_rag and op == 'lump_sum' and 'confirmed_preserved' not in facts and 'total_months' in confirmed
             and facts.keys().isdisjoint(('months_pre2014', 'months_since2014'))):
         # Lời khai “còn bảo lưu …” xác nhận chính số tháng trong câu đó.

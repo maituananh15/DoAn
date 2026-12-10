@@ -30,6 +30,12 @@ class UnemploymentTests(unittest.TestCase):
         self.assertEqual(r.value("monthly_amount"), 3_600_000)
         self.assertEqual(self.claim(avg_last_six=None, paid_wages=(10,) * 5).status, "need_input")
 
+    def test_full_wage_history_uses_the_latest_paid_months(self):
+        wages = (3_000_000, 4_000_000, 5_000_000, 6_000_000, 7_000_000, 8_000_000, 9_000_000)
+        result = self.claim(avg_last_six=None, paid_wages=wages)
+        self.assertEqual(result.status, "ok")
+        self.assertEqual(result.value("monthly_amount"), 3_900_000)
+
     def test_A24_never_pay_with_eleven_months(self):
         for key in ("recent_window_paid", "unapplied_months"):
             r = self.claim(**{key: 11}, avg_last_six=None)

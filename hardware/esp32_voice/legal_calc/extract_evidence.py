@@ -13,6 +13,7 @@ from spoken_quantities import END_EVENT, date_is_bound, normalize, quantity_ment
 from .dates import DateRange
 from .extract_predicates import confirms_flag, confirms_no_fetal_loss
 from .extract_schema import FACT_FIELDS, alternatives, codes_for, input_fields, number_maximum, unit_for
+from .fact_anchors import binds_number, clause_parts, scalar_context
 
 
 class Unconfirmed(ValueError):
@@ -75,11 +76,14 @@ _INSURED_WAGE = re.compile(r'\b(?:lương (?:tháng )?(?:đóng|(?:làm )?căn c
                            r'(?:căn cứ|mức lương tham gia) (?:đóng|bảo hiểm xã hội))\b')
 _PAID_CALENDAR = re.compile(r'\b(?:đóng|tham gia)(?: bảo hiểm xã hội)?(?: bắt buộc)?'
                             r'(?: (?:của (?:tôi|em|mình)|gồm|là|vào|trong|các|những|tháng))*\s*$')
-_LIST_JOIN = re.compile(r'\s*(?:,\s*(?:và\s+)?|và\s+)(?:tháng\s+)?')
+_LIST_JOIN = re.compile(r'\s*(?:[,;]\s*(?:và\s+)?|và\s+)(?:tháng\s+)?')
+_REVERSE_ORDER = re.compile(r'\b(?:(?:mới|gần)(?: nhất)? (?:đến|tới|(?:trở )?về) (?:tháng )?(?:cũ|xa|trước)|'
+                            r'đảo (?:thứ tự|ngược)|thứ tự ngược|ngược (?:thời gian|thứ tự))\b')
+_PERIOD_JOIN = re.compile(r'\s*(?:đến|tới|về|[-–—])\s*(?:tháng\s+)?')
 _WAGE_MONTH = re.compile(r'\btháng (?:\d+|đó|ấy|duy nhất|đầu tiên|cuối cùng|liền (?:kề )?trước|gần nhất)\b')
 _REGIONS = ('i', 'ii', 'iii', 'iv')
 _REGION = re.compile(r'\b(?:vùng|khu vực)\s+(i{1,3}|iv|[1-4]|một|hai|ba|bốn|tư)\b')
-_NEGATED_LABEL = re.compile(r'\b(?:không|chưa|chẳng)(?: (?:hề|có|phải|là|ở|thuộc|nằm))*\s*$')
+_NEGATED_LABEL = re.compile(r'\b(?:không|chưa|chẳng)(?: (?:hề|có|phải|là|ở|thuộc|nằm|từng|bao giờ|được|đang|còn))*\s*$')
 _CORRECTION = re.compile(r'\b(?:đính chính|nói nhầm|nhớ nhầm|sửa lại|ý (?:tôi|em) là|không[,!]|nhầm[,!])')
 _NEW_EPISODE = re.compile(r'\b(?:lần|đợt|kỳ) (?:sinh |nghỉ |khám |thất nghiệp )?(khác|mới|này)\b')
 _MULTIPLE_BIRTH = re.compile(r'\b(?:sinh|đẻ) (đôi|3)\b')
@@ -111,8 +115,12 @@ _LABEL_WORDS = {
               'adoption': r'nhận (?:con nuôi|nuôi con)', 'surrogacy': 'mang thai hộ',
               'mother_died': r'mẹ (?:đã )?(?:mất|chết)', 'local_support': 'hỗ trợ của địa phương'},
     'participant_group': {'employee': r'người lao động|nhân viên', 'officer': r'sĩ quan|quân đội|công an'},
-    'deceased_status': {'pension': r'hưởng lương hưu', 'active': r'đang đóng', 'reserved': r'bảo lưu'},
-    'claim_reason': {'emigration': 'định cư', 'listed_disease': 'danh mục', 'disability': r'suy giảm|khuyết tật',
+    'deceased_status': {'pension': r'hưởng lương hưu', 'active': r'đang đóng', 'reserved': r'bảo lưu',
+                        'suspended_pension': r'tạm dừng hưởng lương hưu',
+                        'risk_allowance': r'hưởng trợ cấp (?:tai nạn lao động|bệnh nghề nghiệp) hằng tháng',
+                        'suspended_risk_allowance': r'tạm dừng hưởng trợ cấp (?:tai nạn lao động|bệnh nghề nghiệp)'},
+    'claim_reason': {'emigration': r'ra nước ngoài (?:để )?định cư|định cư (?:ở |tại )?nước ngoài',
+                     'listed_disease': r'bệnh (?:thuộc|trong) danh mục', 'disability': r'suy giảm|khuyết tật',
                      'old_age': r'đủ tuổi', 'waiting': r'ngừng|dừng|nghỉ'},
     'after': {'maternity': r'thai sản|nghỉ sinh', 'sickness': r'ốm|bệnh'},
     'last_episode_kind': {'surgery': 'phẫu thuật', 'long': 'dài ngày', 'other': 'khác'},
@@ -155,6 +163,29 @@ def owner(match):
     return 'deceased' if match[2] else 'self'
 
 
+def _speaker_at(text, pos, end):
+    possessive = re.match(r'\s+(?:(?:là|thuộc) )?(?:của|về)\s+', text[end:])
+    speaker = _PERSON.match(text, end + possessive.end()) if possessive else None
+    if speaker is None:
+        speakers = list(_PERSON.finditer(text, 0, pos))
+        speaker = speakers[-1] if speakers else None
+    return owner(speaker) if speaker else None
+
+
+def _paid_calendar_prefix(prefix):
+    payment = _PAID_CALENDAR.search(prefix)
+    return payment and not _NOT_ASSERTED.search(prefix[:payment.start()])
+
+
+def names_other_subject(text, person):
+    for match in _PERSON.finditer(text):
+        if owner(match) == person:
+            continue
+        if match[1] or match[2] or re.search(r'\b(?:cho|của) (?:chính )?$', text[:match.start()]):
+            return True
+    return False
+
+
 def valid_person(person):
     return isinstance(person, str) and bool(_PERSON_ID.fullmatch(person))
 
@@ -194,12 +225,13 @@ class Transcript:
         return any(v == person and re.search(rf'\b{k}\b', self.text) for k, v in _ROLES.items())
 
     def excerpt(self, quote, person, key):
-        if not quote.strip() or not _words(quote).search(self.raw):
+        raw = _words(quote).search(self.raw)
+        if not quote.strip() or not raw:
             raise Unconfirmed
         spans = list(_words(_normalized_evidence(quote)).finditer(self.text))
         if len(spans) != 1:
             raise Unconfirmed
-        return Excerpt(self, spans[0], person, key)
+        return Excerpt(self, spans[0], person, key, raw)
 
     def mentions(self, unit):
         if unit not in self.by_unit:
@@ -226,6 +258,14 @@ class Transcript:
         return (dates and re.fullmatch(r'(?:(?:dạ|vâng|các|những|tháng)\s+)*', self.text[:dates[0].start])
                 and all(_LIST_JOIN.fullmatch(self.text[left.end:right.start]) for left, right in zip(dates, dates[1:]))
                 and re.fullmatch(r'(?: ạ)?[.!?]*', self.text[dates[-1].end:]))
+
+    def declares_paid_month(self, person):
+        for m in self.mentions('date'):
+            prefix = _CLAUSE_BREAK.split(self.text[:m.start])[-1]
+            if (len(m.value) >= 7 and _paid_calendar_prefix(prefix)
+                    and _speaker_at(self.text, m.start, m.end) in (None, person)):
+                return True
+        return False
 
     def corrects(self, key, quote):
         """Một đề xuất sai chỉ mở lại ô cũ khi người nói thực sự đề cập đến ô ấy."""
@@ -281,13 +321,81 @@ class Transcript:
 
 
 class Excerpt:
-    def __init__(self, transcript, span, person, key):
+    def __init__(self, transcript, span, person, key, raw):
         self.transcript = transcript
         self.span = span
         self.person = person
         self.key = key
+        self.raw = raw
         self.used = set()
         self.window_months = None
+        self.last_wage_month = None
+
+    def statement(self):
+        """Trích nguyên văn cả lời khai làm căn cứ, giữ riêng mảnh số được đề xuất."""
+        start, end = self.raw.span()
+        left = _SENTENCE_BREAK.split(self.transcript.raw[:start])[-1]
+        right = _SENTENCE_BREAK.split(self.transcript.raw[end:], maxsplit=1)[0]
+        return (left + self.raw[0] + right).strip()
+
+    def is_net_balance(self):
+        if self.key not in ('total_months', 'voluntary_months', 'compulsory_months') or not self.used:
+            return False
+        start, end = next(iter(self.used))
+        left, right = clause_parts(self.transcript.text, start, end)
+        return bool(_BALANCE_BEFORE.search(left) or _BALANCE_AFTER.match(right))
+
+    def confirm_sequence(self, key, typed, wire):
+        """Đối chiếu từ cuối để các mức lương bằng nhau vẫn thuộc các tháng riêng."""
+        calendar = key == 'contribution_months'
+        unit = 'date' if calendar else 'money'
+        values = tuple(wire) if calendar else typed
+        mentions = self.transcript.mentions(unit)
+        if not values or (calendar and self.transcript.calendar_answer() and len(values) != len(mentions)):
+            raise Unconfirmed
+        single_wage = key == 'insured_wages' and len(values) == 1
+        for first in reversed(range(len(mentions) - len(values) + 1)):
+            end = first + len(values)
+            series = mentions[first:end]
+            if series[0].start < self.span.start() or series[-1].end > self.span.end():
+                continue
+            if tuple(m.value for m in series) == values and all(
+                    self._owner_matches(m.start, m.end) and self._context_matches(key, unit, m, single_wage)
+                    for m in series):
+                break
+        else:
+            raise Unconfirmed
+        text = self.transcript.text
+        if calendar and first and _LIST_JOIN.fullmatch(text[mentions[first - 1].end:series[0].start]):
+            raise Unconfirmed
+        if end < len(mentions) and _LIST_JOIN.fullmatch(text[series[-1].end:mentions[end].start]):
+            raise Unconfirmed
+        if not calendar:
+            if any(self._owner_matches(m.start, m.end) and self._context_matches(key, unit, m, False)
+                   for m in mentions[end:]):
+                raise Unconfirmed
+            while first and _LIST_JOIN.fullmatch(text[mentions[first - 1].end:mentions[first].start]):
+                first -= 1
+            self._check_wage_dates(mentions[first:end])
+        self.used.update((m.start, m.end) for m in series)
+
+    def _check_wage_dates(self, wages):
+        text = self.transcript.text
+        first, last = wages[0].start, wages[-1].end
+        start = first - len(_SENTENCE_BREAK.split(text[:first])[-1])
+        stop = last + len(_SENTENCE_BREAK.split(text[last:], maxsplit=1)[0])
+        if _REVERSE_ORDER.search(text, start, stop):
+            raise Unconfirmed
+        dates = [m for m in self.transcript.mentions('date') if start <= m.start < last]
+        for earlier, later in zip(dates, dates[1:]):
+            interval = _PERIOD_JOIN.fullmatch(text[earlier.end:later.start])
+            labelled = any(earlier.end <= wage.start < later.start for wage in wages)
+            if not (interval or labelled):
+                continue
+            if earlier.value > later.value:
+                raise Unconfirmed
+            if len(later.value) >= 7:
+                self.last_wage_month = date.fromisoformat(later.value[:7] + '-01')
 
     def pension_duration_key(self, key, proposed):
         """Xác định đây là tổng thời gian hay thời gian đóng theo một chế độ."""
@@ -307,23 +415,15 @@ class Excerpt:
     def _owner_matches(self, pos, end):
         if self.key in ('relatives', 'child_age_months'):
             return True
-        text = self.transcript.text
-        possessive = re.match(r'\s+(?:(?:là|thuộc) )?(?:của|về)\s+', text[end:])
-        speaker = _PERSON.match(text, end + possessive.end()) if possessive else None
-        if speaker is None:
-            speakers = list(_PERSON.finditer(text, 0, pos))
-            if not speakers:
-                return True
-            speaker = speakers[-1]
-        who = owner(speaker)
+        who = _speaker_at(self.transcript.text, pos, end)
         # Khi cha xin nghỉ, các ô này mô tả lần sinh của mẹ.
         if (who == 'wife' and self.transcript.op == 'maternity'
                 and self.key in ('event', 'event_date', 'surgery', 'gestation_weeks', 'children_this_birth', 'fetal_losses')):
             return self.person in ('self', 'husband', 'father', 'wife')
-        return who == self.person
+        return who is None or who == self.person
 
     def _list_prefix(self, unit, mention):
-        """Cụm giới thiệu danh sách chỉ nối qua dấu phẩy hoặc chữ “và” giữa hai giá trị."""
+        """Nối các phần tử có chung cụm giới thiệu qua dấu liệt kê."""
         start = mention.start
         text = self.transcript.text
         for previous in reversed(self.transcript.mentions(unit)):
@@ -413,6 +513,33 @@ class Excerpt:
         pending = self.transcript.pending
         answering_slot = bool(pending and pending.missing_key == key)
         standalone = answering_slot and self.transcript.short_answer(m.start, m.end, key)
+        if key in ('paid_wages', 'insured_wages', 'contribution_months'):
+            left = self._list_prefix(unit, m)
+            right = clause_parts(text, m.start, m.end)[1]
+        else:
+            left, right = scalar_context(text, m, self.transcript.mentions(unit))
+        inherited = (standalone or key == 'contribution_months' and self.transcript.calendar_answer()
+                     or key == 'avg_last_six' and pending and pending.missing_key == 'paid_wages'
+                     and bool(_LAST_WAGE_PERIOD.search(clause)))
+        if key == 'avg_insured_wage' and pending and pending.missing_key == 'insured_wages':
+            inherited = bool(re.search(r'\b(?:mức )?bình quân\b', clause))
+        if key == 'age_at_retirement_months' and _RETIRE_AT_AGE.search(text[:m.start]):
+            inherited = True
+        if key in _WAGE_FIELDS and re.search(r'\bcòn của (?:tôi|em|mình|vợ tôi|chồng tôi)\b', left):
+            inherited = m in self.transcript.mentions('wage')
+        if (unit == 'date' and not right.strip() and text[m.end:].lstrip().startswith(',')
+                and re.fullmatch(r'\s*(?:(?:kể từ|từ|trong|vào|đến|ngày|tháng|năm)\s+)*', left)):
+            following = m.end + text[m.end:].index(',') + 1
+            right = clause_parts(text, following, following)[1]
+        if key == 'children_this_birth':
+            multiple = re.search(r'\b(?:sinh|đẻ) (đôi|3),\s*$', text[:m.start])
+            if multiple and m.value == (2 if multiple[1] == 'đôi' else 3):
+                left = multiple[0]
+        several_children = key == 'child_age_months' and sum(
+            'tuổi' in text[n.start:n.end] for n in self.transcript.mentions(unit)) > 1
+        if not inherited and not binds_number(self.transcript.op, key, left, literal, right,
+                                              several_children=several_children):
+            return False
         if single_wage and not _WAGE_MONTH.search(clause):
             return False
         if key in _WAGE_FIELDS | {'avg_insured_wage', 'insured_wages', 'avg_last_six', 'adjusted_average',
@@ -438,8 +565,7 @@ class Excerpt:
                 return False
         if key == 'contribution_months' and not self.transcript.calendar_answer():
             prefix = self._list_prefix('date', m)
-            payment = _PAID_CALENDAR.search(prefix)
-            if not payment or _NOT_ASSERTED.search(prefix[:payment.start()]):
+            if not _paid_calendar_prefix(prefix):
                 return False
         if key == 'insured_wages' and not standalone:
             prefix = self._list_prefix('money', m)
@@ -523,12 +649,14 @@ class Excerpt:
             return False
         return True
 
-    def confirm(self, key, unit, value, *, single_wage=False):
+    def confirm(self, key, unit, value):
         if key == 'children_this_birth':
             text = self.transcript.text
             for birth in _MULTIPLE_BIRTH.finditer(text, self.span.start(), self.span.end()):
                 following = text[birth.end():]
-                if (re.match(r'\s*(?:tuần|tháng|năm|giờ|hôm|ngày(?!\s+\d{1,2}\s*[/.-]))\b', following)
+                before, after = clause_parts(text, *birth.span())
+                if (re.match(r'\s*(?:lần|đợt|tuần|tháng|năm|giờ|hôm|ngày(?!\s+\d{1,2}\s*[/.-]))\b', following)
+                        or re.search(r'\b(?:trước đây|trước đó|lần (?:sinh )?trước|nếu|giả sử)\b', before + after)
                         or _NEGATED_LABEL.search(text[:birth.start()])):
                     continue
                 if value == (2 if birth[1] == 'đôi' else 3) and self._owner_matches(*birth.span()):
@@ -541,7 +669,9 @@ class Excerpt:
             if (m.value != value or not self.span.start() <= m.start < end <= self.span.end()
                     or (m.start, m.end) in self.used or not self._owner_matches(m.start, m.end)):
                 continue
-            if not self._context_matches(key, unit, m, single_wage):
+            if key == 'father_leave_starts' and any(previous_end > m.start for _, previous_end in self.used):
+                continue
+            if not self._context_matches(key, unit, m, False):
                 continue
             self.used.add((m.start, m.end))
             return
@@ -568,17 +698,32 @@ class Excerpt:
                 return
             if self.person != 'wife' or value != 'mother':
                 raise Unconfirmed
-        if not self._owner_matches(self.span.end(), self.span.end()):
-            raise Unconfirmed
         text = self.span[0]
         labels = _LABEL_WORDS.get(key)
         if key == 'kind' and self.key != 'fetal_losses':
             labels = _KIND_WORDS.get(self.transcript.op)
         if labels and isinstance(value, str):
             words = labels.get(value, re.escape(str(value)))
-            match = re.search(r'\b(?:' + words + r')\b', text)
-            if not match or _NEGATED_LABEL.search(self.transcript.text[:self.span.start() + match.start()]):
+            pattern = re.compile(r'\b(?:' + words + r')\b')
+            before, after = clause_parts(self.transcript.text, *self.span.span())
+            context = before + text + after
+            match = next((m for m in pattern.finditer(context)
+                          if m.start() < len(before) + len(text) and m.end() > len(before)), None)
+            if not match:
                 raise Unconfirmed
+            offset = self.span.start() - len(before)
+            end = offset + match.end()
+            prefix = clause_parts(self.transcript.text, offset + match.start(), end)[0]
+            if not self._owner_matches(end, end) or _NEGATED_LABEL.search(prefix):
+                raise Unconfirmed
+            if key == 'claim_reason' and value == 'emigration' and re.search(
+                    r'\b(?:nếu|giả sử|dự định|ý định|định|sẽ|muốn)\b', prefix):
+                raise Unconfirmed
+            if key == 'deceased_status' and value == 'pension' and re.search(
+                    r'\b(?:tạm dừng|ngừng|thôi|đã từng|định|muốn)\s*$', prefix):
+                raise Unconfirmed
+        elif not self._owner_matches(self.span.end(), self.span.end()):
+            raise Unconfirmed
         if type(value) is bool:
             if not confirms_flag(key, value, self.transcript.text, self.span, self.transcript.pending):
                 raise Unconfirmed
@@ -668,11 +813,8 @@ def confirm_value(key, typed, wire, excerpt):
     elif type(typed) in (int, Decimal):
         excerpt.confirm(key, unit_for(key), typed)
     elif isinstance(typed, tuple):
-        if (key == 'contribution_months' and excerpt.transcript.calendar_answer()
-                and len(typed) != len(excerpt.transcript.mentions('date'))):
-            raise Unconfirmed
-        if key == 'insured_wages' and len(typed) == 1:
-            excerpt.confirm(key, 'money', typed[0], single_wage=True)
+        if key in ('contribution_months', 'insured_wages', 'paid_wages'):
+            excerpt.confirm_sequence(key, typed, wire)
             return
         if not typed:
             if (key != 'fetal_losses' or not excerpt._owner_matches(excerpt.span.end(), excerpt.span.end())

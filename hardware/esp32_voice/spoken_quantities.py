@@ -44,11 +44,12 @@ _DURATION = re.compile(
 _UNITS = {
     'contribution_years': r'năm',
     'years': r'tuổi', 'days': r'ngày(?:\s+(?:công|làm việc))?', 'weeks': r'tuần',
-    'percent': r'%|phần trăm', 'points': r'điểm', 'count': r'con|bé|người|lần|thai',
+    'percent': r'%|phần trăm', 'points': r'điểm', 'count': r'con|bé|người|lần|lượt|suất|thai',
 }
 _MEASURE = {k: re.compile(_LEFT + rf'({_AMOUNT})\s*(?:{v})(?:\s+(rưỡi))?' + _RIGHT)
             for k, v in _UNITS.items()}
-_ORDER = re.compile(r'\bthứ\s+(\d+)\b')
+_ORDER = re.compile(r'\bthứ\s+(\d+|nhất|nhì)\b')
+_ORDINAL_WORDS = {'nhất': 1, 'nhì': 2}
 _DATE = re.compile(
     _LEFT + r'(?:(?P<compact>\d{8})|(?P<iso>\d{4}-\d{1,2}(?:-\d{1,2})?)'
     r'|(?:(?P<d>\d{1,2})[/.])?(?P<m>\d{1,2})[/.](?P<y>\d{4})'
@@ -194,7 +195,7 @@ def quantity_mentions(text, unit, today=None):
     elif unit == 'ordinal':
         for m in _ORDER.finditer(text):
             if exact(text, *m.span()):
-                yield Mention(*m.span(), Decimal(m[1]))
+                yield Mention(*m.span(), Decimal(_ORDINAL_WORDS.get(m[1], m[1])))
     else:
         for m in _MEASURE[unit].finditer(text):
             if exact(text, *m.span()) and not re.search(r'\bthứ\s*$', text[:m.start()]):
