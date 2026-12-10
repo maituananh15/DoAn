@@ -10,6 +10,8 @@ import logging
 import os
 import time
 
+from adaptive_prompt import FACT_CHECK, qualify_fact_prompt
+
 LOG = logging.getLogger('astrobot.gemini')
 
 # Gemini thường trả trong 1-2 giây, p99 8 giây (3.059 lượt ngày 29/11); lượt treo bị cắt ở 15 giây rồi gọi lại một lần,
@@ -20,11 +22,16 @@ MAX_OUTPUT_TOKENS = 4096
 GEMINI_SEED = 20261127
 THINKING_LEVEL = os.getenv('ASTROBOT_GEMINI_THINKING', 'minimal')
 _thinking = ContextVar('astrobot_thinking', default=THINKING_LEVEL)
+_request_deadline = ContextVar('request_deadline', default=None)
 RETRY_PAUSE_S = 1.0
 # Model quá tải (503 "high demand") trả lỗi ngay: được thử lần ba sau 3 giây (moi11 DG060). Lỗi khác chỉ thử lại một lần.
 OVERLOAD_PAUSE_S = 3.0
 _OVERLOADED = ('503', 'unavailable', 'high demand')
 # Gắn vào cuối câu hỏi nên Gemini theo luật này hơn lời nhắc hệ thống: phải cùng mẫu với adaptive_prompt (28/11).
+_LEGACY_VOICE = (
+    'khi dùng dữ kiện đã tính sẵn thì nêu điều luật mà dữ kiện ghi, không nhắc cụm "dữ kiện tính sẵn", '
+    'và câu "Như vậy," phải nêu nguyên các kết quả trong dữ kiện trả lời điều được hỏi (số tháng, số tiền, ngày, tuổi, mức hưởng). '
+    'Dữ kiện tính sẵn đã xét ngày hiệu lực và hoàn cảnh người hỏi; đoạn luật trong ngữ cảnh cho kết quả khác thì theo dữ kiện. ')
 VOICE_RULE = (
     '\n[Cách trả lời - bắt buộc] Mở đầu bằng căn cứ rồi nói rõ nội dung quy định: '
     '"Theo [điểm, khoản, Điều] [tên văn bản có số hiệu như trong dòng Nguồn], [nội dung quy định]." '
@@ -38,10 +45,7 @@ VOICE_RULE = (
     'hỏi hậu quả hay "thì sao" thì nêu đủ các hậu quả luật quy định cho trường hợp đó, mỗi hậu quả một câu ngắn. '
     'Viết mọi con số bằng chữ số. '
     'Không dùng markdown, gạch đầu dòng hay ký hiệu. Không đọc tên file hoặc đuôi .doc/.docx; '
-    'khi dùng dữ kiện đã tính sẵn thì nêu điều luật mà dữ kiện ghi, không nhắc cụm "dữ kiện tính sẵn", '
-    'và câu "Như vậy," phải nêu nguyên các kết quả trong dữ kiện trả lời điều được hỏi (số tháng, số tiền, ngày, tuổi, mức hưởng). '
-    # C16 M6-07a: dữ kiện nói chưa áp dụng Luật Dân số nhưng Gemini theo đoạn luật mới trong ngữ cảnh.
-    'Dữ kiện tính sẵn đã xét ngày hiệu lực và hoàn cảnh người hỏi; đoạn luật trong ngữ cảnh cho kết quả khác thì theo dữ kiện. '
+    + _LEGACY_VOICE +
     'Tên văn bản, số hiệu lấy từ nguồn trong context; không đoán tên, năm hay hiệu lực. '
     'Nếu nguồn là luật cũ, nói rõ đây là tài liệu đang tra cứu, không khẳng định còn hiệu lực. '
     'Nếu câu hỏi chưa đủ dữ kiện để kết luận, trả lời theo từng trường hợp "nếu ... thì ...", '
@@ -68,6 +72,25 @@ def use_thinking(level):
         yield
     finally:
         _thinking.reset(token)
+
+
+@contextmanager
+def request_deadline(deadline):
+    token = _request_deadline.set(deadline)
+    try:
+        check_request_time()
+        yield
+    finally:
+        _request_deadline.reset(token)
+
+
+def check_request_time(wait=0):
+    """Dừng trước khi chờ hoặc gửi tiếp nếu lần thử không còn nằm trong lượt gọi."""
+    deadline = _request_deadline.get()
+    if deadline is not None and time.monotonic() + wait >= deadline:
+        raise TimeoutError('Đã hết thời gian cho lượt gọi.')
+
+
 _TRANSIENT = ('429', '500', '502', '503', '504', 'resource_exhausted', 'unavailable',
               'deadline', 'timeout', 'timed out', 'connection', 'disconnect')
 
@@ -96,11 +119,20 @@ class TruncatedError(RuntimeError):
 
 def bounded_config(config):
     config = deepcopy(config)
-    options = {'timeout': TIMEOUT_MS, 'retry_options': {'attempts': 1}}
+    options = getattr(config, 'http_options', None)
     thinking = {'thinking_level': current_thinking()}
     if type(config).__module__.startswith('google.'):
-        from google.genai.types import HttpOptions, ThinkingConfig
-        options, thinking = HttpOptions(**options), ThinkingConfig(**thinking)
+        from google.genai.types import HttpOptions, HttpRetryOptions, ThinkingConfig
+        options = options or HttpOptions()
+        options.timeout = TIMEOUT_MS if options.timeout is None else min(options.timeout, TIMEOUT_MS)
+        options.retry_options = options.retry_options or HttpRetryOptions()
+        options.retry_options.attempts = 1
+        thinking = ThinkingConfig(**thinking)
+    else:
+        options = dict(options or {})
+        timeout = options.get('timeout')
+        options['timeout'] = TIMEOUT_MS if timeout is None else min(timeout, TIMEOUT_MS)
+        options['retry_options'] = {**(options.get('retry_options') or {}), 'attempts': 1}
     config.http_options = options
     config.thinking_config = thinking
     config.seed = GEMINI_SEED
@@ -115,8 +147,9 @@ def _finish_reason(chunk):
 
 
 class CompleteModels:
-    def __init__(self, models):
+    def __init__(self, models, calc_mode='legacy'):
         self.models = models
+        self.voice_rule = VOICE_RULE if calc_mode != 'off' else VOICE_RULE.replace('; ' + _LEGACY_VOICE, '. ')
 
     def __getattr__(self, name):
         return getattr(self.models, name)
@@ -124,6 +157,7 @@ class CompleteModels:
     def generate_content(self, **kwargs):
         request = dict(kwargs)
         request['config'] = bounded_config(kwargs['config'])
+        check_request_time()
         return self.models.generate_content(**request)
 
     def _complete_once(self, request):
@@ -147,7 +181,11 @@ class CompleteModels:
     def generate_content_stream(self, **kwargs):
         request = dict(kwargs)
         if isinstance(request.get('contents'), str):
-            request['contents'] += VOICE_RULE
+            checked = qualify_fact_prompt(request['contents'])
+            if checked is None:
+                request['contents'] += self.voice_rule
+            else:
+                request['contents'] = checked + self.voice_rule.replace(_LEGACY_VOICE, FACT_CHECK + ' ')
         config = bounded_config(kwargs['config'])
         config.max_output_tokens = MAX_OUTPUT_TOKENS
         request['config'] = config
@@ -175,9 +213,9 @@ class CompleteModels:
 
 class CompleteClient:
     """Giữ client gốc sống để SDK không đóng HTTP transport khi GC."""
-    def __init__(self, client):
+    def __init__(self, client, calc_mode='legacy'):
         self.client = client
-        self.models = CompleteModels(client.models)
+        self.models = CompleteModels(client.models, calc_mode)
 
     def __getattr__(self, name):
         return getattr(self.client, name)

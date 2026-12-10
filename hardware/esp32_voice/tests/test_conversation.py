@@ -577,6 +577,43 @@ class ConversationTests(unittest.TestCase):
         self.say(self.feed(pcm(1000)), spoken('Phan mot.'))
         self.assertEqual(len(self.ai.transcribed[0]), 16000 * 2 * 15)
 
+    def test_two_stalled_turns_do_not_accumulate_queued_audio(self):
+        from conversation import Conversation
+        ai, clock = AI(), Clock()
+        entered = [threading.Event(), threading.Event()]
+        release = threading.Event()
+        calls = []
+
+        def chat(text):
+            slot = len(calls)
+            calls.append(text)
+            entered[slot].set()
+            release.wait(4)
+            return ai.reply
+
+        ai.chat = chat
+        conv = Conversation(ai, self.wake, [], clock=clock)
+        try:
+            for current in entered:
+                conv._start_answer()
+                self.assertTrue(current.wait(1))
+                clock.advance(AI_TIMEOUT_S)
+                conv._check_time(clock())
+            for _ in range(4):
+                conv._start_answer()
+                conv.tick()
+                self.assertEqual(conv._prompt_after, 'error')
+            self.assertEqual(len(ai.transcribed), 2)
+            release.set()
+            conv._executor.shutdown(wait=True)
+            conv.tick()
+            self.assertEqual(conv.history, [])
+            self.assertNotIn('Phan mot.', ai.tts_texts)
+        finally:
+            release.set()
+            conv._executor.shutdown(wait=True)
+            conv._audio_executor.shutdown(wait=True)
+
     def test_default_workers_do_not_block_filler_or_timeout(self):
         from conversation import Conversation
         entered = threading.Event()
@@ -584,9 +621,10 @@ class ConversationTests(unittest.TestCase):
         original = self.ai.chat
 
         def slow_chat(text):
-            entered.set()
-            if not release.wait(3):
-                raise AIUnavailable('test wait expired')
+            if not entered.is_set():
+                entered.set()
+                if not release.wait(3):
+                    raise AIUnavailable('test wait expired')
             return original(text)
 
         self.ai.chat = slow_chat
@@ -615,8 +653,20 @@ class ConversationTests(unittest.TestCase):
         timeout = wait_say(spoken(TIMEOUT))
         self.assertGreater(timeout, filler)
         self.done(timeout)
-        release.set()
         self.assertEqual(self.history, [])
+        self.ai.reply = {'answer': 'Lượt sau.', 'chunks': ['Lượt sau.']}
+        actions = self.question()
+        if any(action[0] == 'say' for action in actions):
+            self.say(actions, spoken('Lượt sau.'))
+        else:
+            wait_say(spoken('Lượt sau.'))
+        self.assertFalse(release.is_set())
+        release.set()
+        self.conversation._executor.shutdown(wait=True)
+        self.conversation._audio_executor.shutdown(wait=True)
+        self.tick()
+        self.assertEqual([row['answer'] for row in self.history], ['Lượt sau.'])
+        self.assertEqual(self.ai.tts_texts.count('Lượt sau.'), 1)
 
     # Robot phát đoạn đầu ngay, các đoạn sau tạo trong lúc đang nói (29/11: chờ 8–10 giây mới nói).
 

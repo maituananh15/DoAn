@@ -37,7 +37,7 @@ if not GEMINI_API_KEY:
 # ─── MODELS ──────────────────────────────────────────────────────
 DENSE_EMBED_MODEL = os.getenv("DENSE_EMBED_MODEL", "truro7/vn-law-embedding")
 RERANKER_MODEL    = os.getenv("RERANKER_MODEL",    "BAAI/bge-reranker-v2-m3")
-GEMINI_MODEL      = os.getenv("GEMINI_MODEL",      "gemini-3.5-flash-lite")
+GEMINI_MODEL      = os.getenv("ASTROBOT_GEMINI_MODEL") or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 # ─── QDRANT ──────────────────────────────────────────────────────
 QDRANT_HOST       = os.getenv("QDRANT_HOST",       "localhost")

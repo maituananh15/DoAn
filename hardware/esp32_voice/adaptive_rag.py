@@ -1,5 +1,6 @@
 """Choose retrieval size and thinking level without importing the RAG backend."""
 import logging
+import os
 import threading
 from contextlib import nullcontext
 import re
@@ -22,7 +23,8 @@ from participant_facts import (business_owner_with_contract_fact, commune_part_t
 from query_rewriter import rewrite
 from query_router import classify, expand_terms, glossary_suffix, names_topic
 from question_text import asks_quantity, states_quantity
-from adaptive_prompt import reader_wording
+from paid_time import contribution_claims
+from adaptive_prompt import FACT_HEADER, reader_wording
 from refusal import REFUSAL_TEXT, is_refusal
 from rephrase import is_rephrase_request, rephrase
 from retirement_age import retirement_fact
@@ -30,11 +32,15 @@ from sickness_facts import sickness_rate_fact, sickness_recovery_fact
 from social_pension_fact import social_pension_fact
 from unemployment_fact import unemployment_fact
 
-K_BY_KIND = {'lookup': 5, 'reasoning': 8, 'follow_up': 8}
+# FINAL_TOP_K là số đoạn cơ sở. Hỏi tiếp và suy luận lấy thêm ba đoạn, thử lại lấy thêm năm đoạn.
+FINAL_TOP_K = int(os.environ.get('FINAL_TOP_K', '5'))
+if FINAL_TOP_K < 1:
+    raise ValueError('FINAL_TOP_K phải lớn hơn 0')
+K_BY_KIND = {'lookup': FINAL_TOP_K, 'reasoning': FINAL_TOP_K + 3, 'follow_up': FINAL_TOP_K + 3}
 THINKING_BY_KIND = {'lookup': 'minimal', 'reasoning': 'low', 'follow_up': 'low'}
 RETRIEVE_TOP_K = 16
 RETRY_MIN_SCORE = 0.5
-RETRY_K = 10
+RETRY_K = FINAL_TOP_K + 5
 RETRY_THINKING = 'medium'
 # Câu hỏi tiếp: mang sang tối đa 2 đoạn khớp chắc với câu trước (DT007 mất "10 lần mức tham chiếu" khi hỏi tiếp).
 CARRY_K = 2
@@ -43,7 +49,6 @@ LOG = logging.getLogger('astrobot.adaptive')
 CONTEXT_LOG = logging.getLogger('astrobot.context')
 # Câu generation.py trả khi Gemini lỗi: không phải câu trả lời, không lưu vào hội thoại.
 SYSTEM_ERROR_PREFIX = 'Xin lỗi, hệ thống đang gặp sự cố'
-FACT_HEADER = '[DỮ KIỆN TÍNH SẴN THEO LUẬT]'
 # 22/5.280 câu trả lời đã lưu (28–29/11) vẫn nhắc tên mục này dù lời nhắc cấm: "Theo dữ kiện tính sẵn, ...",
 # "Như vậy, theo dữ kiện tính sẵn theo luật, ...", "... 57 tuổi theo dữ kiện tính sẵn.". Câu trả lời đã ghép trọn
 # trước khi chuyển đi (complete_stream) nên bỏ cụm này bằng mã.
@@ -52,6 +57,12 @@ _LABEL = (r'\[?\s*(?:phần\s+|các\s+)?dữ kiện\s+(?:đã\s+)?tính sẵn(?:
 _LABEL_SENTENCE = re.compile(r'(?:^|(?<=[.!?]))\s*(?:căn cứ\s+)?theo\s+' + _LABEL + r'\s*[.!?]', re.I)
 _LABEL_LEAD = re.compile(r'(?:căn cứ\s+)?theo\s+' + _LABEL + r'\s*,\s*', re.I)
 _LABEL_TAIL = re.compile(r'\s*,?\s+theo\s+' + _LABEL + r'(?=\s*[.,;!?])', re.I)
+
+
+def extract_turn(*args, **kwargs):
+    # Legacy có thể được đóng gói và chạy độc lập với bảng chính sách.
+    from legal_calc.extract import extract_turn as extract
+    return extract(*args, **kwargs)
 
 
 def drop_fact_label(answer: str) -> str:
@@ -110,7 +121,7 @@ def clause_label(khoan: str) -> str:
 class AdaptiveRAG:
     def __init__(self, pre, retriever, post, generator, assemble_context, thinking_ctx,
                  memory: ConversationMemory = None, llm=None, today=date.today,
-                 local_lock=None, retrieve_top_k: int = RETRIEVE_TOP_K):
+                 local_lock=None, retrieve_top_k: int = RETRIEVE_TOP_K, calc_mode='legacy'):
         self.pre = pre
         self.retriever = retriever
         self.post = post
@@ -120,7 +131,9 @@ class AdaptiveRAG:
         self.memory = memory if memory is not None else ConversationMemory()
         self.llm = llm
         self.today = today
-        self.last_plan = None
+        if calc_mode not in ('legacy', 'off', 'on'):
+            raise ValueError('LEGAL_CALC_MODE phải là legacy, off hoặc on')
+        self.calc_mode = calc_mode
         # Embedding, BM25 và reranker dùng chung một tokenizer/GPU: chỉ một luồng chạy cùng lúc.
         # Gọi Gemini nằm ngoài khóa để người hỏi sau không phải chờ câu trả lời của người trước.
         self.local_lock = local_lock if local_lock is not None else nullcontext()
@@ -129,8 +142,21 @@ class AdaptiveRAG:
         self._local = threading.local()
         self.secondary_top_k = max(1, retrieve_top_k // 2)
 
-    def plan(self, question: str, session: str) -> Plan:
-        history = self.memory.get(session)
+    @property
+    def last_plan(self):
+        return getattr(self, '_last_plan', None)
+
+    @last_plan.setter
+    def last_plan(self, plan):
+        self._local.plan = self._last_plan = plan
+
+    @property
+    def request_plan(self):
+        return getattr(self._local, 'plan', None)
+
+    def plan(self, question: str, session: str, *, history=None) -> Plan:
+        if history is None:
+            history = self.memory.get(session)
         kind = classify(question, bool(history))
         # Đang trò chuyện thì câu nào cũng có thể dựa vào câu trước ("nữ thì sao", "thế còn tự nguyện"):
         # luôn viết lại thành câu độc lập; câu tra cứu khi đó đi đường hỏi tiếp (k=8, thinking low).
@@ -140,15 +166,19 @@ class AdaptiveRAG:
         if history and standalone:
             kind = 'follow_up'
         # Câu tự đủ nghĩa: viết lại lỗi thì dùng chính câu đó, không ghép với chủ đề cũ.
-        queries = ([expand_terms(question)] if kind == 'lookup' else
-                   rewrite(question, history, self.llm, self.thinking_ctx,
-                           fallback=[expand_terms(question)] if standalone and names_topic(question) else None))
+        if kind == 'lookup':
+            queries = [expand_terms(question)]
+        else:
+            queries = rewrite(question, history, self.llm, self.thinking_ctx,
+                              fallback=[expand_terms(question)] if standalone and names_topic(question) else None)
         # Câu viết lại thường mất thuật ngữ luật của từ đời thường ("chưa chốt sổ"); gắn lại vào câu đầu.
         suffix = glossary_suffix(question)
         if kind != 'lookup' and suffix and queries and not queries[0].endswith(suffix):
             queries = [queries[0] + suffix] + queries[1:]
-        self.last_plan = Plan(kind, queries, K_BY_KIND[kind], THINKING_BY_KIND[kind])
-        return self.last_plan
+        plan = Plan(kind, queries, K_BY_KIND[kind], THINKING_BY_KIND[kind])
+        CONTEXT_LOG.info('Plan kind=%s retrieve_top_k=%s final_k=%s', kind, self.retrieve_top_k, plan.final_k)
+        self.last_plan = plan
+        return plan
 
     def _carried(self, previous: str, template):
         """Các đoạn khớp chắc nhất với câu hỏi lượt trước, đã qua bước hậu xử lý."""
@@ -207,6 +237,9 @@ class AdaptiveRAG:
         """Đưa dữ kiện tính sẵn (trợ cấp hưu trí xã hội, tuổi nghỉ hưu, trợ cấp thất nghiệp) lên đầu ngữ cảnh."""
         if post_result is None:
             return None
+        # Lấy dữ kiện cá nhân từ câu gốc khi câu đã tự nêu chủ đề bảo hiểm.
+        if texts and names_topic(texts[-1]) and classify(texts[-1], True) != 'follow_up':
+            texts = texts[-1:]
         for index, text in enumerate(texts):
             facts = {key: fact for key, fact in self._fact_slots(text) if fact}
             if not facts:
@@ -246,6 +279,28 @@ class AdaptiveRAG:
     def _facts(self, text: str) -> list[str]:
         return [fact for _, fact in self._fact_slots(text) if fact]
 
+    @staticmethod
+    def _grounded_question(rewritten, question, utterances):
+        if not utterances:
+            return question
+        previous = []
+        if classify(question, True) == 'follow_up':
+            for asked in reversed(utterances):
+                previous.insert(0, asked)
+                if classify(asked, True) != 'follow_up':
+                    break
+        evidence = [*previous, question]
+        unemployment = re.compile(r'thất nghiệp|\bbhtn\b', re.I)
+        if unemployment.search(question) or unemployment.search(rewritten):
+            # Ngay cả khi hai con số bằng nhau, lời viết lại có thể đổi loại bảo hiểm,
+            # bỏ chữ "chưa hưởng" hoặc biến một đợt dự định đóng thành đã đóng.
+            relevant = [s for s in previous if unemployment.search(s)]
+            return '. '.join([*(s.rstrip(' .?!') for s in relevant), question])
+        claims = contribution_claims(rewritten)
+        if claims and not claims.issubset(set().union(*(contribution_claims(s) for s in evidence))):
+            return '. '.join([*(s.rstrip(' .?!') for s in previous), question])
+        return rewritten
+
     def _fact_slots(self, text: str) -> list[tuple[object, str | None]]:
         """Từng dữ kiện kèm khoá (loại dữ kiện) để so cùng loại giữa câu viết lại và câu gốc."""
         # Hưu trí xã hội đứng riêng: "76 tuổi không có lương hưu" cũng khớp chủ đề tuổi nghỉ hưu nhưng không hỏi chuyện đó.
@@ -255,7 +310,7 @@ class AdaptiveRAG:
         today = self.today()
         found = (retirement_fact(text, today), pension_shortfall_fact(text), pension_rate_fact(text, today),
                  disability_pension_fact(text, today), withdraw_once_fact(text),
-                 contribution_fact(text), survivor_fact(text), voluntary_maternity_fact(text), unemployment_fact(text, today),
+                 contribution_fact(text), survivor_fact(text, today), voluntary_maternity_fact(text), unemployment_fact(text, today),
                  bhyt_rate_fact(text), bhyt_self_referral_fact(text), bhyt_payer_fact(text), bhyt_multi_group_fact(text),
                  bhyt_forgot_card_fact(text),
                  sickness_rate_fact(text), sickness_recovery_fact(text),
@@ -273,44 +328,152 @@ class AdaptiveRAG:
 
     def reset_sources(self):
         self._local.sources = []
+        self._local.calc_choice = None
+        self._local.plan = None
+
+    @property
+    def calc_choice(self):
+        return getattr(self._local, 'calc_choice', None)
 
     def sources(self) -> list[dict]:
         return list(getattr(self._local, 'sources', []))
 
-    def _remember_sources(self, post_result):
-        seen, sources = set(), []
-        for chunk in post_result.chunks:
+    def _remember_sources(self, post_result, citations=()):
+        if citations:
+            from legal_calc.answer import source_item
+            unique = {(s.path, s.article, s.clause, s.start, s.end): s for s in citations}
+            self._local.sources = [source_item(s) for s in unique.values()]
+            return
+        items = []
+        for chunk in (post_result.chunks if post_result else ()):
             original = getattr(chunk, 'original', chunk)
             item = {'van_ban': document_name(getattr(original, 'source_file', '') or ''),
                     'dieu': getattr(original, 'dieu', '') or '',
                     'khoan': clause_label(getattr(original, 'khoan', '') or '')}
+            items.append(item)
+        seen, sources = set(), []
+        for item in items:
             key = (item['van_ban'], item['dieu'], item['khoan'])
             if item['van_ban'] and key not in seen:
                 seen.add(key)
                 sources.append(item)
         self._local.sources = sources
 
-    def answer(self, question: str, session: str = 'robot') -> str:
+    def answer(self, question: str, session: str = 'robot', *, raw_question=None, lookup_if_general=None,
+               turn_deadline_ns=None) -> str:
         self.reset_sources()
-        history = self.memory.get(session)
+        original = raw_question or question
+        extracted = grounded = None
+        token, history, prior = self.memory.begin_calc(session, turn_deadline_ns=turn_deadline_ns)
+        self._local.utterances = token.utterances
+        use_calc = self.calc_mode == 'on'
+        if use_calc:
+            from legal_calc.routing import check_request, comparison_rule, personal_request, should_clarify
+            from legal_calc.answer import GroundedAnswer
+
+        def remember(answer, topic, profile=None):
+            self.memory.finish_calc(session, token, original if profile else topic, answer, profile,
+                                    self.sources(), utterance=original)
+
         if history and is_rephrase_request(question):
-            # Nói lại câu trước cho dễ hiểu: không tìm kiếm lại; giữ câu hỏi cũ làm chủ đề hội thoại.
             topic, last_answer = history[-1]
             self.last_plan = Plan('rephrase', [topic], 0, 'minimal')
-            answer = reader_wording(rephrase(question, last_answer, self.llm, self.thinking_ctx))
-            self.memory.add(session, topic, answer)
+            context = (prior or token.rule) if use_calc else None
+            if context:
+                answer = last_answer
+                self._local.calc_choice = ('need_input' if context.question else 'calculator', 'rephrase')
+                self._local.sources = [dict(item) for item in token.sources]
+            else:
+                answer = reader_wording(rephrase(question, last_answer, self.llm, self.thinking_ctx))
+            remember(answer, topic, context)
             return answer
+
+        reason = 'legacy'
+        if use_calc:
+            previous = prior or comparison_rule(token.rule, original)
+            user_history = list(zip(token.utterances, (answer for _, answer in history)))
+            extracted = extract_turn(original, self.llm, previous=previous, today=self.today(), history=user_history)
+            reason = check_request(extracted, original, self.memory.get(session, user_words=True), previous)
+            if not self.memory.current_calc(session, token, prior):
+                reason = 'expired'
+            if reason == 'verified':
+                grounded = GroundedAnswer(extracted, question=original)
+            self._local.calc_choice = ('legacy', reason)
+
+        hit = lookup_if_general(question) if lookup_if_general else None
+        if hit and not grounded:
+            self.last_plan = Plan('kho', [question], 0, 'minimal')
+            remember(hit.answer, question)
+            return hit.answer
+
+        # Cả hai chế độ dùng cùng truy vấn, prompt, dữ kiện, thử lại và câu trả lời ứng viên.
+        # Có cả ứng viên thực để đối chiếu số; phần diễn đạt đã kiểm không cần một lần sinh thứ hai.
+        try:
+            if hit:
+                self.last_plan = Plan('kho', [question], 0, 'minimal')
+                candidate, topic = hit.answer, question
+            else:
+                candidate, topic = self._legacy_answer(question, session, history)
+        except Exception:
+            if not grounded:
+                self.memory.cancel_calc(session, token)
+                raise
+            LOG.warning('Truy hồi hoặc sinh lời đáp lỗi, dùng kết quả đã đối chiếu', exc_info=True)
+            candidate, topic = None, question
+
+        if grounded and self.memory.current_calc(session, token, prior):
+            usable = candidate if candidate and not candidate.startswith(SYSTEM_ERROR_PREFIX) else ''
+            answer, retained_sources = grounded.overlay(usable, self.sources())
+            self._local.calc_choice = ('calculator', reason)
+            LOG.info('Đối chiếu %s/%s | legacy=%s | bộ tính=%s',
+                     extracted.state.bai_toan, extracted.state.muc_tieu, candidate, answer)
+            self._remember_sources(None, grounded.sources)
+            self._local.sources.extend(s for s in retained_sources if s not in self._local.sources)
+            state = extracted.state
+            if not personal_request(original) and not (prior and state.turn > 1):
+                state = replace(state, rule_only=True)
+            remember(answer, question, state)
+            return answer
+        if candidate is not None and candidate.startswith(SYSTEM_ERROR_PREFIX):
+            self.memory.cancel_calc(session, token)
+            return candidate
+        if reason == 'missing_personal' and self.memory.current_calc(session, token, prior):
+            if should_clarify(extracted, candidate):
+                self._local.calc_choice = ('need_input', reason)
+                self.last_plan = Plan('follow_up', [question], 0, 'minimal')
+                self._remember_sources(None, extracted.result.sources)
+                remember(extracted.question, question, extracted.state)
+                return extracted.question
+            self._local.calc_choice = ('legacy', 'legacy_has_answer')
+        if candidate is not None and not is_refusal(candidate):
+            remember(candidate, topic)
+        else:
+            if not use_calc or extracted.status == 'extract_error':
+                self.memory.cancel_calc(session, token)
+            else:
+                remember(None, question)
+        return REFUSAL_TEXT if candidate is None else candidate
+
+    def _legacy_answer(self, question, session, history):
         plan = self.plan(question, session)
         # Dữ kiện đọc từ câu viết lại nhưng bỏ phần thuật ngữ gắn thêm: "(…thời gian đóng…)" làm "nghỉ việc 2 tháng"
         # thành "đóng 2 tháng" (RT003).
         first, suffix = plan.queries[0], glossary_suffix(question)
-        fact_texts = [first[:-len(suffix)] if suffix and first.endswith(suffix) else first, question]
+        rewritten = first[:-len(suffix)] if suffix and first.endswith(suffix) else first
         # Gemini không thấy lịch sử: câu hỏi tiếp cần đoạn luật lượt trước đã dùng ("khoản này", "mức đó").
         previous = history[-1][0] if history and plan.kind != 'lookup' else None
-        post_result = self._askers_words(
-            self._add_facts(self._retrieve(plan.queries, plan.final_k, previous), fact_texts), question, history)
+        def retrieve(rewrite_text):
+            grounded = self._grounded_question(rewrite_text, question, self._local.utterances)
+            found = self._retrieve(plan.queries, plan.final_k, previous)
+            if found is not None and grounded != rewrite_text:
+                found = replace(found, query=grounded)
+            if self.calc_mode != 'off':
+                found = self._add_facts(found, [grounded, question] if grounded != question else [question])
+            return self._askers_words(found, question, history)
+
+        post_result = retrieve(rewritten)
         if post_result is None:
-            return REFUSAL_TEXT
+            return REFUSAL_TEXT, question
         answer = self._generate(post_result, plan.thinking)
         used = post_result
         # Hỏi "bao nhiêu" mà trả lời không có con số (chỉ "theo quy định") cũng là chưa trả lời.
@@ -325,14 +488,13 @@ class AdaptiveRAG:
                          ' (thiếu con số)' if vague else '')
                 plan.retried = True
                 plan.final_k = RETRY_K
+                CONTEXT_LOG.info('Retry kind=%s retrieve_top_k=%s final_k=%s', plan.kind, self.retrieve_top_k, plan.final_k)
                 plan.thinking = RETRY_THINKING
                 if plan.kind == 'lookup':
                     plan.queries = rewrite(
                         question, self.memory.get(session), self.llm, self.thinking_ctx,
                     )
-                post_result = self._askers_words(
-                    self._add_facts(self._retrieve(plan.queries, plan.final_k, previous), [plan.queries[0], question]),
-                    question, history)
+                post_result = retrieve(plan.queries[0].removesuffix(suffix) if suffix else plan.queries[0])
                 retry_answer = (REFUSAL_TEXT if post_result is None else
                                 self._generate(post_result, plan.thinking))
                 # Lần thử lại từ chối thì giữ câu đầu (còn có căn cứ) thay vì đổi sang từ chối.
@@ -341,8 +503,8 @@ class AdaptiveRAG:
                     used = post_result
         answer = reader_wording(answer)
         if not is_refusal(answer) and not answer.startswith(SYSTEM_ERROR_PREFIX):
-            answer = add_missing_results(answer, pension_projection_results(question, self.today()))
-            self.memory.add(session, plan.queries[0], answer)
+            if self.calc_mode != 'off':
+                answer = add_missing_results(answer, pension_projection_results(question, self.today()))
             if used is not None:
                 self._remember_sources(used)
-        return answer
+        return answer, plan.queries[0]

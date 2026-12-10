@@ -9,7 +9,7 @@ from intents import match_intent
 from persona import normalized
 from legal_validity import question_date, use_as_of
 from query_router import classify
-from question_text import clean_question, is_personal_case
+from question_text import asks_quantity, clean_question, is_personal_case, needs_reasoning
 from refusal import REFUSAL_TEXT, is_refusal
 
 LOG = logging.getLogger('astrobot.flow')
@@ -89,13 +89,17 @@ def wrap_answerer(process, bank=None, log=None, memory=None):
         except Exception as exc:
             LOG.warning('Không ghi được nhật ký câu hỏi: %s', type(exc).__name__)
 
-    def answer(query_raw: str, session: str = 'robot', use_bank: bool = True) -> str:
+    def answer(query_raw: str, session: str = 'robot', use_bank: bool = True, *, turn_deadline_ns=None) -> str:
         question = clean_question(query_raw)
+        turn_options = {'turn_deadline_ns': turn_deadline_ns} if turn_deadline_ns is not None else {}
+        engine = getattr(process, '__self__', None)
+        use_calc = getattr(engine, 'calc_mode', None) == 'on'
         if INJECTION.search(question):
             record({'tier': 'chan', 'question': question})
             return REFUSAL_TEXT
         history = memory.get(session) if memory is not None else []
-        reply, replaced = offer_reply(question, history[-1][1] if history else None)
+        pending = use_calc and memory is not None and memory.calc_pending(session)
+        reply, replaced = (None, None) if pending else offer_reply(question, history[-1][1] if history else None)
         if reply:
             return reply
         question = replaced or question
@@ -104,24 +108,32 @@ def wrap_answerer(process, bank=None, log=None, memory=None):
             return reply
         # Câu hỏi tiếp ("còn chồng thì sao") phải hiểu theo câu trước, kho không biết câu trước.
         follow_up = bool(history) and classify(question, True) == 'follow_up'
-        if use_bank and bank is not None and not is_personal_case(question) and not follow_up:
-            hit = bank.lookup(question)
-            if hit:
-                record({'tier': 'kho', 'question': question, 'kho_id': hit.id, 'score': hit.score})
-                if memory is not None:
-                    memory.add(session, question, hit.answer)
-                return hit.answer
+        calc_candidate = use_calc and (pending or needs_reasoning(question) or asks_quantity(question)
+                                       or re.search(r'\b(?:vợ|chồng|cha|mẹ|con) (?:tôi|em|mình)\b', question, re.I))
+        allow_bank = use_bank and bank is not None and not is_personal_case(question) and not follow_up
+        hit = bank.lookup(question) if allow_bank else None
+        if hit and not calc_candidate:
+            record({'tier': 'kho', 'question': question, 'kho_id': hit.id, 'score': hit.score})
+            if memory is not None:
+                memory.add(session, question, hit.answer, **turn_options)
+            return hit.answer
         # Chỉ tìm văn bản còn hiệu lực vào ngày người dùng hỏi tới (mặc định hôm nay).
         with use_as_of(question_date(question)):
-            result = process(question, session)
+            if use_calc:
+                lookup = (lambda _: hit) if hit else None
+                result = process(question, session, raw_question=replaced or query_raw, lookup_if_general=lookup, **turn_options)
+            else:
+                result = process(question, session, **turn_options)
         # Hỏi tiến độ hồ sơ/tiền của riêng mình: Emily chỉ nói quy định, chỉ thêm nơi tra hồ sơ.
         note = personal_note(question) or (APP_REPLY if has_app_words(question) and is_refusal(result) else None)
-        if note:
+        if note and not (use_calc and memory is not None and memory.calc_pending(session)):
             result = _with_note(REFUSAL_TEXT if is_refusal(result) else result, note)
         entry = {'tier': 'ai', 'question': question, 'answer': result}
-        plan = getattr(getattr(process, '__self__', None), 'last_plan', None)
+        plan = getattr(engine, 'request_plan', getattr(engine, 'last_plan', None))
         if plan is not None:
             entry.update(kind=plan.kind, session=session)
+            if plan.kind == 'kho' and hit and result == hit.answer:
+                entry = {'tier': 'kho', 'question': question, 'kho_id': hit.id, 'score': hit.score}
         record(entry)
         return result
     return answer

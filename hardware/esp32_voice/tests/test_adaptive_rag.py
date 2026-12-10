@@ -863,6 +863,11 @@ class RewrittenFactsTests(unittest.TestCase):
         cleaned = clean_question(question, date(2026, 11, 29))
         return self.engine._add_facts(self.post, [rewritten, cleaned]).context_string
 
+    def test_rewrite_cannot_supply_personal_contributions_absent_from_original(self):
+        context = self._context('Tôi đóng BHTN 20 năm thì được trợ cấp thất nghiệp mấy tháng?',
+                                'Tôi mới đóng BHXH 20 năm, được trợ cấp thất nghiệp mấy tháng?')
+        self.assertNotIn('đóng bảo hiểm thất nghiệp 240 tháng', context)
+
     def test_salary_dropped_by_rewrite(self):
         context = self._context(
             'Nữ sinh năm 1971 (55 tuổi năm 2026), đóng bảo hiểm xã hội 25 năm, suy giảm khả năng lao động 61%, nghỉ hưu '
@@ -982,6 +987,35 @@ class AdaptiveHandlerTests(unittest.TestCase):
         self.assertNotIn('Access-Control-Allow-Origin',
                          [call.args[0] for call in handler.send_header.call_args_list])
 
+    def test_expired_robot_answer_does_not_enter_history(self):
+        from answer_flow import wrap_answerer
+        from pc_ai import PCAI
+        from contextlib import nullcontext
+        engine = AdaptiveRAG(FakePre(), FakeRetriever(), FakePost(), Mock(), lambda **kw: 'Luật',
+                             lambda level: nullcontext(), memory=self.memory)
+        now = [1_000_000_000]
+
+        def finish_late(_):
+            now[0] = 4_000_000_000
+            yield 'Đã có câu trả lời.'
+
+        engine.generator.stream.side_effect = finish_late
+        self.rag.process_web_query.side_effect = wrap_answerer(engine.answer, memory=self.memory)
+        service = PCAI(None, 'giọng thử')
+        question = 'Thời gian đóng BHTN được tính thế nào?'
+
+        def post(url, *, json, timeout):
+            handler = self.request(json)
+            from json import loads
+            payload = loads(handler.wfile.getvalue())
+            response = Mock(status_code=200)
+            response.json.return_value = payload
+            return response
+
+        with patch('pc_ai.requests.post', side_effect=post), patch('time.time_ns', side_effect=lambda: now[0]):
+            service.chat(question, turn_deadline_ns=3_000_000_000)
+        self.assertEqual(self.memory.get('robot-' + service.session), [])
+
     def test_invalid_sessions_default_to_robot(self):
         for session in (None, '', '   ', 42, [], {}):
             with self.subTest(session=session):
@@ -1053,13 +1087,26 @@ class ListenablePromptTests(unittest.TestCase):
                 self.assertIn('giữ đủ điểm, khoản, Điều và số hiệu văn bản', text)
                 self.assertIn('nêu đủ từng mức, từng điều kiện', text)
 
-    def test_facts_win_over_context(self):
-        # C16 M6-07a: sinh con thứ hai 30/6/2026, dữ kiện nói chưa áp dụng Luật Dân số nhưng Gemini theo đoạn luật mới.
-        from adaptive_prompt import SYSTEM_PROMPT
-        from complete_stream import VOICE_RULE
-        for text in (SYSTEM_PROMPT, VOICE_RULE):
-            with self.subTest(text=text[:40]):
-                self.assertIn('đã xét ngày hiệu lực', text)
+    def test_facts_must_agree_with_applicable_law(self):
+        from adaptive_prompt import SYSTEM_PROMPT, USER_TEMPLATE, ANSWER_INSTRUCTION
+        from complete_stream import CompleteModels
+        from tests.test_complete_stream import chunk
+        engine = AdaptiveRAG(None, None, None, None, None, None)
+        questions = json.loads((Path(__file__).resolve().parents[1] / 'eval/bo_de_m6_2026_11_29.json').read_text())
+        query = next(row['question'] for row in questions if row['id'] == 'M6-07a')
+        post = FakePostResult([], query, 'Nguồn: Luật Dân số số 113/2025/QH15 | Điều 29', 0, 0, 0, 0)
+        context = engine._add_facts(post, [clean_question(query)]).context_string
+        self.assertIn('chưa áp dụng mức 10 ngày', context)
+        self.assertIn('05 ngày làm việc', context)
+        request = SYSTEM_PROMPT + USER_TEMPLATE.format(today='10/12/2026', query=query, context=context) + ANSWER_INSTRUCTION
+        wire = Mock()
+        wire.generate_content_stream.return_value = [chunk('Đủ.', 'STOP')]
+        list(CompleteModels(wire).generate_content_stream(contents=request, config=SimpleNamespace()))
+        sent = wire.generate_content_stream.call_args.kwargs['contents']
+        self.assertIn('văn bản có hiệu lực tại thời điểm', sent)
+        self.assertNotIn('cho kết quả khác thì theo dữ kiện', sent)
+        self.assertNotIn('cho kết quả khác dữ kiện, theo dữ kiện', sent)
+        self.assertIn('1.666.667 đồng', sent)
 
     def test_rules_mention_listeners(self):
         from adaptive_prompt import ANSWER_INSTRUCTION, SYSTEM_PROMPT

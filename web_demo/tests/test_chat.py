@@ -92,17 +92,17 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(kwargs["session"], f"web-{self.account_id}-{cid}")
         self.assertEqual([turn[0] for turn in kwargs["history"]], ["Câu 2", "Câu 3", "Câu 4"])
         self.assertEqual(kwargs["history"][0][1], "Đáp 2")
-        self.assertEqual(len(kwargs["history"][2][1]), 1500)
+        self.assertEqual(kwargs["history"][2][1], "Đáp 4" + "x" * 2000)
 
     def test_new_conversation_gets_fresh_session_without_history(self):
         self.web_conversation("Câu cũ", "Đáp cũ")
         sessions = []
         with patch("emily_web.chat.ask_rag", return_value={"answer": "Trả lời", "sources": []}) as rag:
             for _ in range(2):
-                self.ask("Câu hỏi mới")
+                reply = self.ask("Câu hỏi mới")
                 sessions.append(rag.call_args.kwargs["session"])
                 self.assertEqual(rag.call_args.kwargs["history"], [])
-        self.assertTrue(all(s.startswith(f"web-{self.account_id}-moi-") for s in sessions))
+                self.assertEqual(sessions[-1], f"web-{self.account_id}-{reply.json['conversation_id']}")
         self.assertNotEqual(sessions[0], sessions[1])
 
     def test_daily_limit_50(self):
@@ -319,6 +319,13 @@ class ChatTests(unittest.TestCase):
             ask_rag("Hỏi", session="web-1-2", history=[("Q", "A")])
             self.assertEqual(post.call_args.kwargs["json"]["session"], "web-1-2")
             self.assertEqual(post.call_args.kwargs["json"]["history"], [["Q", "A"]])
+            self.assertNotIn("history_answer_hashes", post.call_args.kwargs["json"])
+            from hashlib import sha256
+            answer = "đ" * 1501
+            ask_rag("Hỏi", session="web-1-2", history=[("Q", answer)])
+            sent = post.call_args.kwargs["json"]
+            self.assertEqual(sent["history"], [["Q", answer[:1500]]])
+            self.assertEqual(sent["history_answer_hashes"], [sha256(answer.encode()).hexdigest()])
 
 
 if __name__ == "__main__":

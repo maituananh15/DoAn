@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import os
 from typing import Any
 
@@ -45,7 +46,9 @@ def ask_rag(
     if session:
         payload["session"] = session
     if history is not None:
-        payload["history"] = [[question_, answer_] for question_, answer_ in history]
+        payload["history"] = [[q, a[:1500]] for q, a in history]
+        if any(len(a) > 1500 for _, a in history):
+            payload["history_answer_hashes"] = [hashlib.sha256(a.encode()).hexdigest() for _, a in history]
 
     chat_url = RAG_CHAT_URL if base_url is None else f"{base_url.rstrip('/')}/api/chat"
 

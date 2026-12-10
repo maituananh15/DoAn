@@ -154,6 +154,8 @@ class RetrievedChunk:
 
     # CrossEncoder score
     rerank_score: float = 0.0
+    # Điểm hợp hạng còn nhỏ cả khi đoạn đứng đầu, độc lập với độ tương đồng vector.
+    rrf_score_used: bool = False
 
 
 @dataclass
@@ -548,6 +550,7 @@ def _hybrid_search_single(
                 ),
 
                 rerank_score=0.0,
+                rrf_score_used=True,
             )
         )
 

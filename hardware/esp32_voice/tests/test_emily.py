@@ -26,6 +26,8 @@ class EmilyTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[3]
         for name in ('rag_system/generation.py','rag_system/rag.py','web_demo/templates/base.html'):
             text=(root/name).read_text(encoding='utf-8')
+            # Launcher và bộ sinh dùng cùng tên biến cấu hình.
+            text = text.replace('os.getenv("ASTROBOT_GEMINI_MODEL")', 'os.getenv()')
             # Tên cũ chỉ còn được phép trong mẫu nhận lời chào (để "chào Astrobot" vẫn được hiểu).
             lines=[line for line in text.splitlines() if 'astrobot' in line.lower()
                    and 'bạn|ban|' not in line and '"Hello Astrobot"' not in line]

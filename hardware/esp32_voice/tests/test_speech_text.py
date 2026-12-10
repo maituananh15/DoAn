@@ -84,7 +84,10 @@ class SpeechTextTests(unittest.TestCase):
 
     def test_approximate_amount_rounded_to_thousands(self):
         from speech_text import normalize_speech
-        self.assertEqual(normalize_speech('khoảng 2.333.333 đồng'), 'khoảng hai triệu ba trăm ba mươi ba nghìn đồng')
+        self.assertEqual(normalize_speech('khoảng 2.333.333 đồng', round_approximate=True),
+                         'khoảng hai triệu ba trăm ba mươi ba nghìn đồng')
+        self.assertEqual(normalize_speech('khoảng 2.333.333 đồng'),
+                         'khoảng hai triệu ba trăm ba mươi ba nghìn ba trăm ba mươi ba đồng')
         self.assertEqual(normalize_speech('được 1.093.750 đồng'), 'được một triệu không trăm chín mươi ba nghìn bảy trăm năm mươi đồng')
 
     def test_percent_is_spoken(self):

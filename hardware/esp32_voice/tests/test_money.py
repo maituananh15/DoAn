@@ -31,6 +31,9 @@ class SalaryTests(unittest.TestCase):
     def test_vnd(self):
         self.assertEqual(vnd(2333333.33), '2.333.333 đồng')
 
+    def test_r3_02_headcount_is_not_a_salary(self):
+        self.assertIsNone(salary_vnd('Tôi chưa biết lương đóng, công ty có 1.200 người.'))
+
 
 if __name__ == '__main__':
     unittest.main()

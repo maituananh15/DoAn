@@ -6,6 +6,7 @@ import logging
 import re
 import subprocess
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from pathlib import Path
 from contextlib import contextmanager
@@ -36,21 +37,27 @@ def show(link, title, text=''):
 
 
 def ask_ai(session, url, text):
-    response = session.post(url, json={'text': text, 'device_id': 'esp32-usb'}, timeout=(5, 45))
+    # Mỗi kết nối vật lý giữ một phiên riêng qua các lượt hỏi.
+    conversation = getattr(session, 'emily_conversation', None)
+    if not isinstance(conversation, str):
+        conversation = session.emily_conversation = 'esp32-usb-' + uuid.uuid4().hex
+    response = session.post(url, json={'text': text, 'device_id': 'esp32-usb', 'session': conversation},
+                            timeout=(5, 45))
     response.raise_for_status()
     data = response.json()
     answer = data.get('answer') if isinstance(data, dict) else None
     if not isinstance(answer, str) or not answer.strip():
         raise ValueError('AI không trả câu trả lời hợp lệ')
+    session.emily_exact_amounts = data.get('exact_amounts') is True
     return answer.strip()
 
 
-def tts_text(text):
+def tts_text(text, *, exact_amounts=False):
     # XTTS đọc phần nội dung, không đọc ký hiệu Markdown.
     text = re.sub(r'https?://\S+', '', text)
     text = re.sub(r'[*#`_]+', '', text)
     # Viết tắt đọc đầy đủ sau khi đọc số hiệu văn bản ("3668/QĐ-BHXH" là một mã).
-    return normalize_speech(text.strip())
+    return normalize_speech(text.strip(), round_approximate=not exact_amounts)
 
 
 def fetch_tts(session, url, text, read_timeout=180):
@@ -90,7 +97,7 @@ def play_audio(link, pcm, answer='', cues=None):
     link.command('PLAY_END'); link.wait_for('DONE')
 
 
-def speech_chunks(text, max_chars=120):
+def speech_chunks(text, max_chars=120, *, exact_amounts=False):
     """Chia theo câu/mệnh đề, độc lập với kích thước OLED."""
     # Giữ các cụm thường gặp liền nhau khi phải đổi trang, không sửa lời AI.
     phrases = ('bảo hiểm xã hội', 'bảo hiểm y tế', 'bảo hiểm thất nghiệp',
@@ -99,7 +106,7 @@ def speech_chunks(text, max_chars=120):
     number = r'(?:không|một|mốt|hai|ba|bốn|tư|năm|lăm|sáu|bảy|tám|chín|mười|mươi|lẻ|trăm|nghìn|triệu|tỷ)'
     # Số đã đọc thành chữ (vd. "năm hai nghìn không trăm mười bốn") là một khối, không cắt giữa.
     pattern = rf'(?<!\S){number}(?:\s+{number})+[,.!?;:]*(?!\S)|' + r'\b(?:' + '|'.join(re.escape(p) for p in phrases) + r')\b[,.!?;:]*|\S+'
-    normalized = ' '.join(tts_text(text).split())
+    normalized = ' '.join(tts_text(text, exact_amounts=exact_amounts).split())
     words = re.findall(pattern, normalized, flags=re.IGNORECASE)
     chunks = []
     start = 0
@@ -152,7 +159,7 @@ def speech_chunks(text, max_chars=120):
 
 def speak_answer(link, session, url, answer, model=None):
     """Tạo trước một đoạn kế tiếp trong lúc loa phát đoạn hiện tại."""
-    chunks = speech_chunks(answer)
+    chunks = speech_chunks(answer, exact_amounts=getattr(session, 'emily_exact_amounts', False) is True)
     started = time.monotonic()
     total_bytes = 0
     with ThreadPoolExecutor(max_workers=1, thread_name_prefix='astrobot-tts') as pool:

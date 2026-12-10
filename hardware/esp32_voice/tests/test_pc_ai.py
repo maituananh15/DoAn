@@ -81,6 +81,19 @@ class PCValidationTests(unittest.TestCase):
         self.assertEqual(sent[1],'Còn chồng thì sao?')
         self.assertEqual(result['question'],sent[1])
 
+    def test_speech_uses_precision_from_each_rag_reply(self):
+        from unittest.mock import Mock, patch
+        from pc_ai import PCAI
+        service = PCAI(None, 'test')
+        body = {'answer': 'Số tiền khoảng 1.234.568 đồng.'}
+        response = Mock(status_code=200)
+        response.json.side_effect = [dict(body, exact_amounts=True), body]
+        with patch('pc_ai.requests.post', return_value=response):
+            exact = ' '.join(service.chat('Tôi được bao nhiêu tiền?')['chunks'])
+            legacy = ' '.join(service.chat('Còn tiền của chồng tôi?')['chunks'])
+        self.assertIn('năm trăm sáu mươi tám đồng', exact)
+        self.assertNotIn('năm trăm sáu mươi tám đồng', legacy)
+
     def test_old_conversation_is_not_used_for_follow_ups(self):
         from unittest.mock import patch
         service,sent,posting=self.rag_service()
@@ -288,9 +301,13 @@ class PCHTTPTests(unittest.TestCase):
         states = []
         handler_type = self.server.RequestHandlerClass
         original = handler_type.reply
+        chat = self.server.locks['/api/chat']
 
         def reply(handler, code, *args, **kwargs):
-            states.append((code, self.server.work_lock.locked(), self.server.tts_lock.locked()))
+            free = sum(chat.acquire(blocking=False) for _ in range(2))
+            for _ in range(free):
+                chat.release()
+            states.append((code, free, self.server.locks['/api/tts'].locked()))
             return original(handler, code, *args, **kwargs)
 
         handler_type.reply = reply
@@ -303,25 +320,23 @@ class PCHTTPTests(unittest.TestCase):
                 self.assertEqual(response.status, 200)
         finally:
             handler_type.reply = original
-        self.assertEqual(states, [(400, False, False), (200, False, False), (200, False, False)])
+        self.assertEqual(states, [(400, 2, False), (200, 2, False), (200, 2, False)])
     def test_cross_origin_and_rebound_hosts_are_rejected(self):
         for headers in ({'Origin':'https://example.com'},{'Host':'example.com'}):
             with self.assertRaises(HTTPError) as error:
                 self.post('/api/chat',b'{"text":"hello"}',**headers)
             self.assertEqual(error.exception.code,403)
     def test_busy_model_rejects_extra_work(self):
-        self.server.work_lock.acquire()
-        try:
+        chat = self.server.locks['/api/chat']
+        with chat, chat:
             with self.assertRaises(HTTPError) as error:
                 self.post('/api/chat',b'{"text":"hello"}')
             self.assertEqual(error.exception.code,429)
-        finally: self.server.work_lock.release()
     def test_tts_not_blocked_by_slow_chat(self):
         # R3 (29/11): chat chậm giữ khoá chung nên câu báo chậm của robot nhận 429 và robot im lặng.
-        self.server.work_lock.acquire()
-        try:
+        chat = self.server.locks['/api/chat']
+        with chat, chat:
             with self.post('/api/tts',b'{"text":"hello"}') as response: self.assertEqual(response.status,200)
-        finally: self.server.work_lock.release()
     def test_tts_failure_is_json_and_does_not_break_next_request(self):
         import requests
         self.server.service.speak=lambda text: (_ for _ in ()).throw(requests.Timeout())
@@ -330,14 +345,13 @@ class PCHTTPTests(unittest.TestCase):
         self.assertIn('error',json.load(error.exception))
         with self.post('/api/chat',b'{"text":"hello"}') as response: self.assertEqual(response.status,200)
     def test_filler_is_served_without_waiting_for_the_busy_ai(self):
-        self.server.work_lock.acquire()
-        try:
+        chat = self.server.locks['/api/chat']
+        with chat, chat:
             with urlopen(self.url+'/api/filler',timeout=3) as response: self.assertEqual(response.status,204)
             self.server.service.filler_audio=wav_bytes(rate=24000)
             with urlopen(self.url+'/api/filler',timeout=3) as response:
                 self.assertEqual(response.headers['Content-Type'],'audio/wav')
                 self.assertEqual(response.read(),wav_bytes(rate=24000))
-        finally: self.server.work_lock.release()
     def test_tts_returns_playable_wav(self):
         with self.post('/api/tts',b'{"text":"hello"}') as response:
             self.assertEqual(response.headers['Content-Type'],'audio/wav')

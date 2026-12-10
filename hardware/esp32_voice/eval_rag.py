@@ -38,7 +38,15 @@ def normalize(text: str) -> str:
 
 
 NEGATIONS = ('không', 'chưa', 'chẳng', 'chả')
-_NEGATED_BEFORE = re.compile(r'(?:^|\s)(?:' + '|'.join(NEGATIONS) + r')\s+$')
+_NEGATED_BEFORE = re.compile(
+    r'\b(?:' + '|'.join(NEGATIONS) + r')(?:\s+(?:phải|là|cần|đủ|đến|đóng|tham gia|'
+    r'bảo hiểm(?: xã hội| thất nghiệp)?|bhxh|bhtn|được|bằng|mức|tối thiểu))*\s+$')
+_REJECTED_AFTER = re.compile(
+    r'(?:\s+(?:đóng|tham gia|bảo hiểm(?: xã hội| thất nghiệp)?|bhxh|bhtn))*'
+    r'\s+(?:là\s+)?(?:sai\b|(?:chưa|không)\s+(?:đúng|chính xác)\b)')
+_UNIVERSAL_RATE = re.compile(
+    r'\b(?:(?:(?:áp dụng )?(?:cho|trong|với) )?(?:mọi|tất cả(?: các)?|bất kỳ) trường hợp|'
+    r'luôn(?: luôn)? (?=là\b|được\b|hưởng\b)|bất kể\b|không phụ thuộc\b)')
 
 
 def contains(text: str, option: str, skip_negated: bool = True) -> bool:
@@ -57,14 +65,31 @@ def contains(text: str, option: str, skip_negated: bool = True) -> bool:
         pattern += r'(?!\w)(?![.,]\d)'
     negated_option = option.split()[0] in NEGATIONS
     for match in re.finditer(pattern, text):
-        if skip_negated and not negated_option and _NEGATED_BEFORE.search(text[max(0, match.start() - 12):match.start()]):
-            continue
+        if skip_negated:
+            if not negated_option and _NEGATED_BEFORE.search(text, 0, match.start()):
+                continue
+            if _REJECTED_AFTER.match(text, match.end()):
+                continue
         return True
     return False
 
 
 def cites_law(answer: str) -> bool:
     return bool(_CITE.search(answer or ''))
+
+
+def has_forbidden_content(item, text, forbidden):
+    if any(contains(text, option, skip_negated=False) for option in forbidden):
+        return True
+    if item.get('ty_le_co_dieu_kien'):
+        for sentence in re.split(r'[;?!]|\.(?!\d)', text):
+            blanket = any(not _NEGATED_BEFORE.search(sentence, 0, m.start())
+                          for m in _UNIVERSAL_RATE.finditer(sentence))
+            if blanket and any(not _NEGATED_BEFORE.search(sentence, 0, m.start())
+                               and not _REJECTED_AFTER.match(sentence, m.end())
+                               for m in re.finditer(r'\d+(?:[.,]\d+)?\s*%', sentence)):
+                return True
+    return False
 
 
 def score_item(item: dict, answer: str) -> dict:
@@ -84,9 +109,7 @@ def score_item(item: dict, answer: str) -> dict:
             any(contains(text, option) for option in alternatives)
             for alternatives in item.get('must_include', [])
         )
-    correct = correct and not any(
-        contains(text, option, skip_negated=False) for option in item.get('must_not_include', [])
-    )
+    correct = correct and not has_forbidden_content(item, text, item.get('must_not_include', []))
     return {'correct': correct, 'refused': refused, 'cites_law': cites_law(answer)}
 
 

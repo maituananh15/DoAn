@@ -7,7 +7,7 @@ import threading
 import time
 from zoneinfo import ZoneInfo
 
-from complete_stream import is_quota_exhausted
+from complete_stream import check_request_time, is_quota_exhausted
 
 LOG = logging.getLogger('astrobot.gemini')
 PACIFIC = ZoneInfo('America/Los_Angeles')
@@ -30,6 +30,7 @@ class KeyFallbackClient:
         return getattr(self.primary, name)
 
     def _call(self, invoke):
+        check_request_time()
         with self._lock:
             blocked = self.paid is not None and self.clock() < self._blocked_until
         if blocked:
@@ -51,6 +52,7 @@ class KeyFallbackClient:
                         hour=0, minute=0, second=0, microsecond=0)
                     self._blocked_until = min(midnight.timestamp(), self.clock() + DAY_RECHECK_S)
             LOG.warning('Gemini quota exhausted (%s) on %s; using next fallback key', quota, self.name)
+            check_request_time()
             return invoke(self.paid)
 
 
@@ -98,12 +100,14 @@ class MinuteRetryClient:
 
     def _call(self, invoke):
         for attempt in range(1, self.attempts + 1):
+            check_request_time()
             try:
                 return invoke(self.client)
             except Exception as exc:
                 if attempt == self.attempts or is_quota_exhausted(exc) != 'minute':
                     raise
                 wait = _minute_wait(exc)
+                check_request_time(wait)
                 LOG.warning('Mọi khóa Gemini chạm giới hạn mỗi phút; chờ %.0f giây rồi thử lại', wait)
                 self.sleep(wait)
 

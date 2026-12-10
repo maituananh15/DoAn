@@ -16,7 +16,6 @@ _VN = timezone(timedelta(hours=7))
 _NOT_FOUND = "Không tìm thấy cuộc trò chuyện."
 _RAG_ERROR = "Emily chưa trả lời được lúc này. Bạn thử lại sau nhé."
 _HISTORY_TURNS = 3
-_HISTORY_ANSWER_CHARS = 1500
 
 
 def gio_vn(epoch):
@@ -74,33 +73,30 @@ def ask():
     reservation = store.reserve_question(account_id, time.time())
     if reservation is None:
         return jsonify(error="Bạn đã hỏi đủ 50 câu hôm nay. Hãy quay lại vào ngày mai."), 429
+    new_web = conversation is None or conversation["source"] == "robot"
+    created = None
     try:
-        # Emily chỉ nhớ đúng cuộc trò chuyện đang mở; cuộc mới không mang câu cũ theo.
-        if conversation is None:
-            session, history = f"web-{account_id}-moi-{time.time_ns()}", []
-        else:
-            session = f"web-{account_id}-{conversation['id']}"
-            history = [(m["question"], m["answer"][:_HISTORY_ANSWER_CHARS])
-                       for m in conversation["messages"][-_HISTORY_TURNS:]]
-        result = ask_rag(question, user_id=str(account_id), session=session, history=history,
-                         base_url=current_app.config["EMILY_RAG_URL"])
+        if new_web:
+            created = store.new_conversation(account_id, "web", question)
+            conversation_id = created
+        history = [(m["question"], m["answer"]) for m in conversation["messages"][-_HISTORY_TURNS:]] if conversation else []
+        result = ask_rag(question, user_id=str(account_id), session=f"web-{account_id}-{conversation_id}",
+                         history=history, base_url=current_app.config["EMILY_RAG_URL"])
         if not isinstance(result, dict):
             raise ValueError()
         answer = result.get("answer")
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError()
+        sources = result.get("sources")
+        if not isinstance(sources, list):
+            sources = []
+        store.add_message(conversation_id, question, answer, sources, reservation=reservation)
     except Exception as exc:
-        # Mọi lỗi từ dịch vụ ngoài đều phải trả thông điệp chung, không lộ dữ liệu.
         current_app.logger.warning("RAG: %s", type(exc).__name__)
         store.release_question(reservation)
+        if created is not None:
+            store.discard_empty_conversation(account_id, created)
         return jsonify(error=_RAG_ERROR), 502
-    sources = result.get("sources")
-    if not isinstance(sources, list):
-        sources = []
-    # Chỉ tạo sau khi có câu trả lời; câu hỏi web không đi theo robot khi đổi chủ.
-    if conversation is None or conversation["source"] == "robot":
-        conversation_id = store.new_conversation(account_id, "web", question)
-    store.add_message(conversation_id, question, answer, sources, reservation=reservation)
     return jsonify(
         conversation_id=conversation_id, answer=answer, sources=sources,
         remaining=50 - store.questions_today(account_id, time.time()),

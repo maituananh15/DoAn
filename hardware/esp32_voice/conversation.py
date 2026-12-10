@@ -5,7 +5,7 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from queue import Empty, Queue
-from threading import Lock
+from threading import BoundedSemaphore, Lock
 
 from persona import GREETING
 from functools import partial
@@ -35,6 +35,25 @@ BYTES_PER_SECOND = 16000 * 2
 MIN_VOICED_FRAMES = 10
 
 
+class _TurnExecutor(ThreadPoolExecutor):
+    """Cho lượt kế chạy khi một yêu cầu cũ còn treo. Báo bận ngay khi cả hai chỗ đều đang dùng."""
+
+    def __init__(self):
+        super().__init__(max_workers=2)
+        self._slots = BoundedSemaphore(2)
+
+    def submit(self, fn, /, *args, **kwargs):
+        if not self._slots.acquire(blocking=False):
+            raise RuntimeError('Cả hai lượt xử lý giọng nói đều đang bận.')
+        try:
+            future = super().submit(fn, *args, **kwargs)
+        except BaseException:
+            self._slots.release()
+            raise
+        future.add_done_callback(lambda _: self._slots.release())
+        return future
+
+
 class Conversation:
     def __init__(self, ai, wake, history, device_id='emily-01',
                  clock=time.monotonic, executor=None, speech_rms=500, level=partial(prepare_audio, peak=EMILY_PEAK)):
@@ -47,8 +66,8 @@ class Conversation:
         # Loa robot nhỏ, firmware cắt cứng ở ±EMILY_PEAK: co cả câu xuống trước khi gửi để khỏi bị xén gây rè.
         self.level = level
         self._unclear = 0
-        self._executor = executor if executor is not None else ThreadPoolExecutor(max_workers=1)
-        # Control audio must still run while the single AI worker is blocked.
+        self._executor = executor if executor is not None else _TurnExecutor()
+        # Lời nhắc và thông báo hết giờ có worker riêng.
         self._audio_executor = executor if executor is not None else ThreadPoolExecutor(max_workers=1)
         self._inputs = Queue()
         self._results = Queue()

@@ -96,12 +96,12 @@ class AnswerBank:
         self._mtime, self._exact, self._vectors = mtime, exact, vectors
         LOG.info('Kho câu trả lời: %d mục đã duyệt / %d mục', len(approved), len(entries))
 
-    def lookup(self, question):
+    def lookup(self, question, *, exact_only=False):
         self._refresh()
         entry = self._exact.get(normalized(question))
         if entry:
             return Hit(entry['id'], entry['tra_loi'], 1.0)
-        if not (self.embed and self._vectors):
+        if exact_only or not (self.embed and self._vectors):
             return None
         # Model embedding hiện tại chấm "năm 2030" gần như "năm 2026": số phải khớp tuyệt đối.
         numbers = _numbers(question)
