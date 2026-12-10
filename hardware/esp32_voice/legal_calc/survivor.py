@@ -272,10 +272,26 @@ def _monthly(data, ctx, eligible):
 
 
 def _calculate(data, ctx):
-    claim = choice("claim", data.claim, ("funeral", "monthly", "lump_sum"), "Bạn hỏi mai táng, tuất tháng hay tuất một lần?")
+    claim = choice("claim", data.claim, ("funeral", "monthly", "lump_sum", "recipient_limit", "funeral_factor", "monthly_rates"),
+                   "Bạn hỏi mai táng, tuất tháng hay tuất một lần?")
     regime = choice("regime", data.regime, ("compulsory", "voluntary", "mixed"), "Người mất tham gia chế độ nào?")
     if regime != "compulsory":
         outside("Hồ sơ tử tuất có thời gian tự nguyện cần xét theo quy định riêng.")
+    if claim == "recipient_limit":
+        ctx.policy_value("max_recipients", "survivor_cap", "người", "Xét số thân nhân đủ điều kiện khi một người mất.",
+                         field="beneficiaries", kind="maximum")
+        return
+    if claim == "funeral_factor":
+        ctx.policy_value("funeral_factor", "funeral_amount", "lần mức tham chiếu",
+                         "Áp dụng hệ số mai táng trên mức tham chiếu của tháng người tham gia mất.")
+        return
+    if claim == "monthly_rates":
+        ctx.policy_value("normal_monthly_rate", "survivor_rates", "% mức tham chiếu",
+                         "Xét mức tuất tháng cho mỗi thân nhân đủ điều kiện.", field="normal")
+        ctx.policy_value("without_carer_rate", "survivor_rates", "% mức tham chiếu",
+                         "Xét mức tuất tháng cho thân nhân đủ điều kiện không có người trực tiếp nuôi dưỡng.",
+                         field="without_carer")
+        return
     status = choice("deceased_status", data.deceased_status, ("active", "reserved") + _PENSIONS + _RISK,
                     "Khi mất, người này đang đóng, bảo lưu hay hưởng loại chế độ nào?")
     if claim == "funeral":

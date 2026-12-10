@@ -104,9 +104,9 @@ class Calculation:
     def param(self, key, event=None, scope="national"):
         return self.parameter(key, event, scope).value
 
-    def reference(self):
-        factor = self.param("reference_link")
-        return factor * self.param("base_salary")
+    def reference(self, event=None):
+        factor = self.param("reference_link", event)
+        return factor * self.param("base_salary", event)
 
     def value(self, key, amount, unit, *, kind="actual", party=None):
         if unit.startswith("đồng") and isinstance(amount, Decimal) and amount != amount.to_integral_value():
@@ -117,6 +117,13 @@ class Calculation:
         versions = dict.fromkeys(version for k in keys for version in self.resolved_keys.get(k, (k,)))
         self.steps.append(Step(text, tuple(operands), result, tuple(versions), value_key,
                                person or self.data.person, tuple(citations)))
+
+    def policy_value(self, key, param_key, unit, text, *, field=None, kind="statutory"):
+        """Trả trị số luật định độc lập với việc giải quyết hồ sơ."""
+        rule = self.param(param_key)
+        amount = rule if field is None else rule[field]
+        self.value(key, amount, unit, kind=kind)
+        self.step(text, (), amount, param_key, value_key=key)
 
     def require_params(self, requests):
         values, gaps, reasons = {}, [], []
@@ -136,12 +143,12 @@ class Calculation:
                           slots, params, reason)
 
 
-def run(data, policy, event_key, compute):
+def run(data, policy, event_key, compute, *, work_classes=("normal",)):
     ctx = Calculation(data, policy, event_key)
     try:
         if data.work_class is None:
             ask("work_class", "Người này làm việc trong điều kiện lao động nào?")
-        if data.work_class != "normal":
+        if data.work_class not in work_classes:
             outside("Trường hợp này cần tra quy định riêng về nghề hoặc lực lượng công tác.")
         period(event_key, ctx.event, "Bạn muốn tính cho thời điểm nào?")
         compute(data, ctx)

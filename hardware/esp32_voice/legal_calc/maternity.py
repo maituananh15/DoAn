@@ -7,9 +7,9 @@ from decimal import Decimal
 from .benefit_dates import exact_day
 from .common import ask, choice, flag, ineligible, number, outside, percent, run
 from .dates import DateRange, EventDate
-from .maternity_periods import contribution_windows, mother_qualifies
+from .maternity_periods import contribution_windows, mother_qualifies, salary_months
 from .params import POLICY, NoAuthority
-from .types import CalcInput, CalcResult, Status
+from .types import CalcInput, CalcResult, Status, Step, Value
 
 BIRTH_EVENTS = ("birth", "eligibility", "loss", "prenatal", "iud", "sterilization")
 REFERRED_EVENTS = ("adoption", "surrogacy", "mother_died", "local_support")
@@ -43,7 +43,7 @@ class MaternityInput(CalcInput):
     infertility_leave: bool | None = None
     current_bb: bool | None = None
     avg_insured_wage: int | Decimal | None = None  # Bình quân đã xác định theo Điều 59.1.
-    insured_wages: tuple[int, ...] | None = None  # Những tháng đóng gần nhất trước nghỉ.
+    insured_wages: tuple[int, ...] | None = None  # Những tháng đóng gần nhất, theo thứ tự từ cũ đến mới.
     prenatal_months: int | Decimal | None = None
     paid_full_months: int | None = None  # Nếu khai, tính phần hưởng thực tế gồm tháng và ngày lẻ.
     approved_days: int | None = None  # Số ngày thực nghỉ hoặc được chỉ định trong đợt.
@@ -218,6 +218,8 @@ def _father_limit(data, ctx, count):
 def _father_window(data, ctx, required, limit=None):
     window = ctx.param("mat_father_window")
     ctx.value("start_window_days", window, "ngày lịch", kind="maximum")
+    ctx.step("Tính thời hạn bắt đầu từng đợt nghỉ kể từ ngày vợ sinh con.", (), window,
+             "mat_father_window", value_key="start_window_days")
     if data.father_leave_starts is None and not required:
         return
     starts = data.father_leave_starts
@@ -239,46 +241,118 @@ def _father_window(data, ctx, required, limit=None):
             ask("approved_days", "Tổng số ngày thực nghỉ ít hơn số đợt đã khai. Tổng đúng là bao nhiêu?")
 
 
+def father_leave_rule(as_of, policy=POLICY):
+    """Quy tắc hiện hành, không cần hoặc lưu hồ sơ lương của cha hay mẹ."""
+    def describe(data, ctx):
+        base = ctx.param("mat_father_base")
+        multiple = ctx.parameter("mat_father_multi")
+        twins = multiple.value["twins"]
+        surgery = ctx.param("mat_father_surgery")
+        window = ctx.param("mat_father_window")
+        normal, special, weeks = base["normal"], base["surgery_or_preterm"], base["weeks"]
+        second = ""
+        if "second_child" in multiple.value:
+            effective = multiple.start.strftime("%d/%m/%Y")
+            second = f" Từ {effective}, vợ sinh con thứ hai thì chồng được nghỉ {multiple.value['second_child']} ngày làm việc."
+        leave = (f"Người chồng đang tham gia BHXH bắt buộc khi vợ sinh được nghỉ hưởng thai sản. "
+                 f"Thời gian nghỉ thông thường là {normal} ngày làm việc, sinh phải phẫu thuật hoặc sinh dưới "
+                 f"{weeks} tuần tuổi là {special} ngày. Sinh đôi được nghỉ {twins} ngày làm việc, sinh đôi "
+                 f"phải phẫu thuật được nghỉ {surgery['twins']} ngày. Khi sinh ba trở lên, mỗi con từ con thứ ba "
+                 f"được thêm {multiple.value['extra']} ngày làm việc"
+                 f" (thêm {surgery['extra']} ngày mỗi con nếu phải phẫu thuật).{second} "
+                 f"Đợt nghỉ phải bắt đầu trong {window} ngày kể từ ngày vợ sinh.")
+        ctx.value("leave_rule", leave, "quy tắc", kind="rule")
+        ctx.step("Xác định thời gian nghỉ của cha theo trường hợp sinh.", (), leave,
+                 "mat_father_base", "mat_father_multi", "mat_father_surgery", "mat_father_window",
+                 value_key="leave_rule")
+        wage = ctx.param("mat_salary")
+        divisor = ctx.param("mat_day_divisor")["visit_or_father"]
+        pay = (f"Trợ cấp một ngày của chồng bằng {wage['rate']}% mức bình quân tiền lương đóng BHXH bắt buộc "
+               f"của {wage['months']} tháng gần nhất trước khi nghỉ chia cho {divisor} ngày. "
+               f"Nếu chồng đóng chưa đủ {wage['months']} tháng thì lấy bình quân các tháng đã đóng. "
+               "Tổng tiền nghỉ bằng trợ cấp một ngày nhân số ngày làm việc thực nghỉ được hưởng.")
+        ctx.value("pay_rule", pay, "quy tắc", kind="rule")
+        ctx.step("Áp dụng mức hưởng theo ngày của người chồng.", (), pay, "mat_salary", "mat_day_divisor",
+                 value_key="pay_rule", citations=tuple(s for s in ctx.sources if s.article == "59"
+                                                       and s.clause in ("1", "2")))
+
+    return run(MaternityInput(event_date=as_of), policy, "event_date", describe)
+
+
 def _monthly_wage(data, ctx):
     rule = ctx.param("mat_salary")
     avg = data.avg_insured_wage
+    wages = data.insured_wages
+    required = rule["months"]
+    total_months = data.total_bb
+    if total_months is not None:
+        total_months = number("total_bb", total_months, "Có bao nhiêu tháng đã thực đóng BHXH bắt buộc?",
+                              minimum=1)
     if avg is not None:
         avg = number("avg_insured_wage", avg, "Mức bình quân lương đóng bảo hiểm là bao nhiêu?",
                      minimum=1, decimal=True)
-    if data.insured_wages is not None:
-        wages = data.insured_wages
-        required = rule["months"]
+    if wages is not None:
         if not isinstance(wages, (list, tuple)) or not 0 < len(wages) <= required:
             ask("insured_wages", "Bạn cho các tháng lương đóng gần nhất trước nghỉ được không?")
+        if total_months is not None and len(wages) > total_months:
+            ask("insured_wages", "Số mức lương vượt tổng số tháng đã đóng. Bạn kiểm tra lại lịch lương được không?")
         if len(wages) < required:
             if data.event == "birth" and data.role == "mother":
                 ask("insured_wages", "Cần đủ các tháng đóng gần nhất để tính tiền nghỉ sinh của mẹ.")
-            if data.total_bb != len(wages):
+            if total_months != len(wages):
                 ask("insured_wages", "Có phải đây là toàn bộ các tháng đã đóng trước khi nghỉ không?")
-        total = sum(number("insured_wages", w, "Lương mỗi tháng thực đóng là bao nhiêu?", minimum=1)
-                    for w in wages)
-        calculated = Decimal(total) / len(wages)
+        wages = [number("insured_wages", w, "Lương mỗi tháng thực đóng là bao nhiêu?", minimum=1) for w in wages]
+        calculated = Decimal(sum(wages)) / len(wages)
         if avg is not None and avg != calculated:
             ask("avg_insured_wage", "Bình quân và lịch lương thực đóng chưa khớp. Số nào đúng?")
         avg = calculated
     if avg is None:
         ask("avg_insured_wage", "Mức bình quân tiền lương đóng bảo hiểm theo Điều 59 là bao nhiêu?")
+    if data.contribution_months is not None:
+        count = len(wages) if wages is not None else min(required, total_months if total_months is not None else required)
+        leave = data.event_date
+        if data.event == "birth" and data.role == "father" and data.father_leave_starts is not None:
+            leave = min(data.father_leave_starts)
+        months = salary_months(data, ctx, leave, count, total_months)
+        caps = [ctx.param("bb_base", m)["maximum"] * ctx.reference(m) for m in months]
+        if wages is not None:
+            for m, wage, cap in zip(months, wages, caps):
+                if wage > cap:
+                    ask("insured_wages", f"Lương khai tháng {m.month}/{m.year} vượt trần. "
+                        "Tiền lương làm căn cứ đóng BHXH của tháng đó là bao nhiêu?")
+        elif avg * count > sum(caps):
+            ask("avg_insured_wage", "Mức bình quân vượt trần của các tháng đã đóng. Bạn kiểm tra lại lương làm căn cứ đóng?")
     return percent(avg, rule["rate"])
+
+
+def _daily_wage(data, ctx, workdays):
+    wage = _monthly_wage(data, ctx)
+    divisor = ctx.param("mat_day_divisor")["visit_or_father" if workdays else "other"]
+    daily = wage / divisor
+    basis = tuple(s for s in ctx.sources if s.article == "59" and
+                  s.clause in ("1", "2" if workdays else "3"))
+    ctx.value("daily_amount", daily, "đồng/ngày")
+    ctx.step("Chia trợ cấp thai sản tháng cho số ngày quy định để tính tiền nghỉ một ngày.",
+             (wage, divisor), daily, "mat_salary", "mat_day_divisor", value_key="daily_amount",
+             citations=basis)
+    return wage, divisor
 
 
 def _daily(data, ctx, mode, limit, workdays):
     ctx.value("max_days", limit, "ngày làm việc" if workdays else "ngày lịch", kind="maximum")
     limit_keys = tuple(dict.fromkeys(s.key for s in ctx.sources))
     ctx.step("Xác định số ngày nghỉ tối đa của sự kiện.", (), limit, *limit_keys, value_key="max_days")
-    if mode == "amount":
+    if mode == "estimate":
+        wage, divisor = _daily_wage(data, ctx, workdays)
+        amount = wage * limit / divisor
+        ctx.value("maximum_leave_amount", amount, "đồng", kind="maximum")
+        ctx.step("Tính tiền nếu nghỉ đủ số ngày làm việc được phép trong thời hạn quy định.",
+                 (wage, limit, divisor), amount, *limit_keys, "mat_salary", "mat_day_divisor",
+                 value_key="maximum_leave_amount")
+    elif mode == "amount":
         actual = number("approved_days", data.approved_days, "Có bao nhiêu ngày thực nghỉ đã được xác nhận?")
         days = min(actual, limit)
-        wage = _monthly_wage(data, ctx)
-        divisor = ctx.param("mat_day_divisor")["visit_or_father" if workdays else "other"]
-        daily = wage / divisor
-        ctx.value("daily_amount", daily, "đồng/ngày")
-        ctx.step("Tính tiền nghỉ một ngày từ mức hưởng tháng theo số chia của chế độ.",
-                 (wage, divisor), daily, "mat_salary", "mat_day_divisor", value_key="daily_amount")
+        wage, divisor = _daily_wage(data, ctx, workdays)
         amount = wage * days / divisor
         ctx.value("paid_days", days, "ngày làm việc" if workdays else "ngày lịch")
         ctx.step("Giới hạn số ngày thực nghỉ theo chế độ áp dụng.",
@@ -343,8 +417,10 @@ def _birth(data, ctx, mode, count, counts):
                           maximum=0 if full == months else divisor - 1)
         amount = wage * full + wage * days / divisor
         ctx.value("amount", amount, "đồng")
+        basis = tuple(s for s in ctx.sources if s.article == "59" and s.clause in ("1", "3"))
         ctx.step("Tính tiền theo số tháng trọn và số ngày lẻ trong tổng thời gian hưởng.",
-                 (wage, full, days, divisor), amount, "mat_salary", "mat_day_divisor", value_key="amount")
+                 (wage, full, days, divisor), amount, "mat_salary", "mat_day_divisor", value_key="amount",
+                 citations=basis)
 
 
 def _loss(data, ctx, mode, counts):
@@ -399,11 +475,32 @@ def _calculate(data, ctx):
                    "Bạn cần tính cho sự kiện thai sản nào?")
     role = choice("role", data.role, ("mother", "father"), "Người xin hưởng là cha hay mẹ?")
     scheme = choice("scheme", data.scheme, ("compulsory", "voluntary", "mixed"), "Bạn xét chế độ bắt buộc hay tự nguyện?")
-    mode = choice("mode", data.mode, ("leave", "eligibility", "amount", "grant"), "Bạn hỏi quyền nghỉ, tiền nghỉ hay khoản một lần?")
+    mode = choice("mode", data.mode, ("leave", "eligibility", "amount", "grant", "daily", "monthly", "estimate", "start_window"),
+                  "Bạn hỏi quyền nghỉ, mức theo ngày, theo tháng, tổng tiền hay khoản một lần?")
     if event == "eligibility":
         mode = "eligibility"
     if data.gestation_weeks is not None:
         number("gestation_weeks", data.gestation_weeks, "Tuổi thai đã xác nhận là bao nhiêu tuần?", decimal=True)
+    if mode in ("daily", "monthly", "estimate", "start_window"):
+        if scheme != "compulsory" or event != "birth" or role != ("mother" if mode == "monthly" else "father"):
+            outside("Quy định này áp dụng cho thời gian nghỉ khi sinh con của người tham gia BHXH bắt buộc.")
+        if mode == "start_window":
+            _current(data, ctx)
+            _father_window(data, ctx, required=False)
+            return
+        if mode == "daily":
+            _current(data, ctx)
+            if data.father_leave_starts is not None:
+                _father_window(data, ctx, required=True)
+            _daily_wage(data, ctx, True)
+            return
+        if mode == "monthly":
+            _require_mother(data, ctx, contribution_windows(data, ctx))
+            wage = _monthly_wage(data, ctx)
+            ctx.value("monthly_amount", wage, "đồng/tháng")
+            ctx.step("Tính mức hưởng tháng theo bình quân tiền lương đóng của người mẹ.",
+                     (), wage, "mat_salary", value_key="monthly_amount")
+            return
     if scheme != "compulsory":
         _voluntary(data, ctx, mode)
         return
@@ -454,8 +551,18 @@ def calculate(data: MaternityInput, policy=POLICY):
     status = next((p.status for p in parts if p.status in (Status.NEED_INPUT, Status.NO_AUTHORITY)), None)
     if status is None:
         status = Status.OK if any(p.status == Status.OK for p in parts) else parts[0].status
-    return CalcResult(status, tuple(v for p in parts for v in p.values),
-                      tuple(dict.fromkeys(step for p in parts for step in p.steps)),
+    values = tuple(v for p in parts for v in p.values)
+    steps = tuple(dict.fromkeys(step for p in parts for step in p.steps))
+    if all(p.status == Status.OK for p in parts):
+        amounts = (parts[0].value("amount"), parts[1].value("birth_grant"))
+        total = sum(amounts)
+        components = [(p, s) for p in parts for s in p.steps if s.value_key in ("amount", "birth_grant")]
+        keys = tuple(dict.fromkeys(k for _, s in components for k in s.param_keys))
+        basis = tuple(dict.fromkeys(source for p, s in components for source in p.sources_for(s)))
+        values += (Value("combined_amount", total, "đồng", data.person, data.event_date, "actual"),)
+        steps += (Step("Cộng tiền nghỉ và trợ cấp một lần của cùng người hưởng.", amounts, total,
+                       keys, "combined_amount", data.person, basis),)
+    return CalcResult(status, values, steps,
                       tuple(dict.fromkeys(s for p in parts for s in p.sources)),
                       tuple(dict.fromkeys(m for p in parts for m in p.missing_slots)),
                       tuple(dict.fromkeys(k for p in parts for k in p.missing_params)),

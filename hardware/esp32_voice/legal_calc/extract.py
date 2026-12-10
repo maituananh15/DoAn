@@ -16,11 +16,14 @@ from complete_stream import request_deadline, use_thinking
 from .answer import clarification_basis, retirement_scope
 from .common import spoken
 from .dates import DateRange
-from .extract_evidence import Transcript, Unconfirmed, asks_own_birth_leave, confirm_value, decode_value, valid_person
-from .extract_schema import CALCULATORS, EXTRACTION_SCHEMA, INPUTS, PLAN_SCHEMA, PLAN_TARGETS, codes_for, input_fields, unit_for
+from .extract_evidence import Transcript, Unconfirmed, asks_own_birth_leave, confirm_value, decode_value, nonmonthly_amount, valid_person
+from .extract_schema import CALCULATORS, EXTRACTION_SCHEMA, INPUTS, PLAN_SCHEMA, PLAN_TARGETS, RULE_TARGETS, codes_for, input_fields, unit_for
 from question_text import is_follow_up
+from spoken_quantities import date_is_bound
+from .maternity import father_leave_rule
 from .params import NoAuthority, POLICY
-from .routing import mentions_special_work
+from .pension import topup_for_eligible_group
+from .routing import asks_father_pay_rule, unsupported_work
 from .types import CalcResult, MissingSlot, Status
 
 
@@ -39,6 +42,12 @@ Dùng mã tiếng Anh cho thuộc tính phân loại, như male/female/both, com
 mother/father, payroll/household, normal. mode mô tả đích người hỏi như schedule, retirement_month,
 rate, amount, eligibility, shortfall, deadline, duration, limit, leave, grant. Với thai sản,
 dùng all khi hỏi cả tiền nghỉ và trợ cấp một lần. sex chỉ cho người được hỏi.
+Thai sản bắt buộc khi sinh: daily cho tiền một ngày của cha, monthly cho tiền một tháng của mẹ,
+estimate cho số ngày và tiền nếu cha nghỉ đủ, amount cho số tiền thực nghỉ.
+Với contributions, late_payment và evasion tính khoản nộp thêm từng khoản theo ngày;
+duration của voluntary là thời gian hỗ trợ. Với occupational_injury, phân biệt hỏi chế độ chi trả
+(benefit_type) với số tiền khi giám định lần đầu. fund_years là số năm tính hưởng đã xác định.
+Với pension, after_increase_pension chỉ là mức đã qua lần tăng đầu nhưng chưa tính phần tăng thêm.
 Không tự thêm ngày hiện tại khi người hỏi chưa nêu kỳ. Chọn đúng ô được khai báo cho bài toán.
 """
 _FIELDS = {op: {k: h for k, h in input_fields(cls).items() if k != 'person'} for op, cls in INPUTS.items()}
@@ -71,6 +80,15 @@ Chỉ chọn ho_so khi phải tính từ thời gian đóng, lương hoặc mố
 để chốt một hồ sơ, hoặc tra lộ trình tuổi theo năm. Nếu người dùng xin chốt một kết quả cá nhân
 mà thiếu dữ kiện vẫn chọn ho_so. Nếu được hỏi về tuổi và thời gian đóng, truy_van phải giữ cả hai.
 Trong truy_van của câu hỏi tiếp, giữ nguyên điều người dùng đang muốn biết từ lượt trước.
+Khi câu hỏi nêu rõ kỳ hoặc dữ kiện để tra đúng một đại lượng luật định được liệt kê dưới đây,
+chọn quy_tac với đúng bộ tính và mục tiêu đó. Với ốm đau, daily là tiền một ngày tại mức đang hưởng.
+ordinary_exhausted phải có lời khai đã hết hoặc chưa hết hạn ốm đau thông thường của năm đang xét.
+Thất nghiệp dùng as_of cho kỳ tra quy tắc. duration_cap là trần thời gian, wage_period là kỳ lương
+bình quân, filing_window là thời hạn nộp và qualifying_period là số tháng đóng trong khoảng xét.
+Thai sản dùng start_window cho thời hạn bắt đầu nghỉ của cha. Tử tuất dùng recipient_limit cho số
+thân nhân tối đa, funeral_factor cho hệ số mai táng, monthly_rates cho tỷ lệ trên mức tham chiếu.
+BHXH một lần dùng year_factors cho hệ số mỗi năm. BHYT dùng route_rate cho hệ số tuyến trên mức
+hưởng thẻ. Với contributions, household_share là tỷ lệ so với người thứ nhất, base_salary là lương cơ sở.
 """
 _PLAN_PROMPT += '\n'.join(f'{op}: mode = ' + ', '.join(codes_for('mode', op)) for op in INPUTS if codes_for('mode', op))
 _PLAN_PROMPT += '\n' + '\n'.join(f'{op}: kind = ' + ', '.join(codes_for('kind', op))
@@ -301,11 +319,60 @@ def _clarify_pension_sex(inputs, policy, result):
     return replace(result, sources=sources, missing_slots=(MissingSlot('sex', ask),), reason=ask)
 
 
-def _apply(data, question, previous, today, policy, in_rag=False):
+def _pension_topup_example(question, history, today, policy):
+    text = question.casefold()
+    if not (re.search(r'\bsau (?:khi )?(?:tăng|điều chỉnh)\b', text)
+            and re.search(r'\b(?:tăng thêm|mức (?:hưởng )?cuối cùng)\b', text)):
+        return None
+    scope = history[-1][0].casefold() if history and is_follow_up(question) else text
+    if not (re.search(r'(?:nghị định|nđ)\s*162/2026', scope) and 'trước năm 1995' in scope
+            and ('khoản 2 điều 1' in scope or 'thuộc nhóm được tăng thêm' in scope)):
+        return None
+    if re.search(r'(?:không|chưa) (?:thuộc|đủ)|trường hợp khác|chuyển (?:sang|nhóm)|'
+                 r'(?:bộ đội|công an|quân đội)|\bbố tôi|\bmẹ tôi', text + ' ' + scope):
+        return None
+    transcript = Transcript(question, today, op='pension')
+    amounts = transcript.mentions('money')
+    rates = transcript.mentions('percent')
+    if len(amounts) != 1 or len(rates) > 1:
+        return None
+    amount = amounts[0]
+    before = transcript.text[:amount.start]
+    if nonmonthly_amount(before, transcript.text[amount.end:]) or not re.search(r'sau (?:khi )?(?:tăng|điều chỉnh)\b[^.!?]*$', before):
+        return None
+    at = today
+    for turn in dict.fromkeys((text, scope)):
+        # Ngày nghỉ hưu của nhóm và số hiệu văn bản không phải kỳ tính tiền.
+        period_text = re.sub(r'\btrước năm 1995\b|\b(?:nghị định|nđ)\s*162/2026\b', '', turn)
+        period = Transcript(period_text, today)
+        dates = period.mentions('date')
+        if dates:
+            if len(dates) != 1 or date_is_bound(period.text, dates[0].start, dates[0].end):
+                return None
+            at = decode_value('as_of', _FIELDS['pension']['as_of'], dates[0].value)
+            break
+        if re.search(r'\b(?:tháng|năm|quý) (?:\d+|sau|trước|ngoái|tới)|\b(?:khi|lúc) đó\b', period.text):
+            return None
+    result = topup_for_eligible_group(at, amount.value, rates[0].value if rates else None, policy)
+    state = Profile('pension', 'self', {}, {}, 1, None, None, (), 'topup_example', rule_only=True)
+    return Extraction(result.status.value, state, result)
+
+
+def _apply(data, question, previous, today, policy, in_rag=False, history=()):
     op, person, proposed = data['bai_toan'], data['chu_the'], data['du_kien']
     target = data.get('muc_tieu') if in_rag else None
     intent_key = 'claim' if op == 'survivor' else 'mode'
-    if in_rag and (data.get('dang_ket_qua') == 'quy_tac' or target == 'quy_dinh' or op == 'none' or
+    if in_rag and op == 'pension' and target == 'adjustment' and not proposed:
+        example = _pension_topup_example(question, history, today, policy)
+        if example:
+            return example
+    if (in_rag and op in ('none', 'maternity') and not proposed and asks_father_pay_rule(question, history)
+            and (op == 'none' or data.get('dang_ket_qua') == 'quy_tac')):
+        result = father_leave_rule(today, policy)
+        state = Profile('maternity', 'husband', {}, {}, 1, None, None, (), 'father_rule', rule_only=True)
+        return Extraction(result.status.value, state, result)
+    rule_only = in_rag and data.get('dang_ket_qua') == 'quy_tac'
+    if in_rag and ((rule_only and target not in RULE_TARGETS.get(op, ())) or target == 'quy_dinh' or op == 'none' or
                    (target and target not in (codes_for(intent_key, op) or ()))):
         return Extraction('none', None, None)
     if target:
@@ -387,13 +454,15 @@ def _apply(data, question, previous, today, policy, in_rag=False):
     inputs = INPUTS[op](person=person, **facts)
     if in_rag and op == 'lump_sum' and 'confirmed_preserved' not in facts:
         inputs = replace(inputs, confirmed_preserved=None)
-    if in_rag and mentions_special_work(transcript.text) and inputs.work_class == 'normal':
+    if in_rag and unsupported_work(op, facts, transcript.text) and inputs.work_class == 'normal':
         inputs = replace(inputs, work_class=None)
     if target:
         inputs = replace(inputs, **{intent_key: target})
     # Ngày tra quy định hiện hành thuộc lượt hỏi, không phải ngày xảy ra sự kiện cá nhân.
     ref = {'retirement_age': 'as_of', 'contributions': 'period', 'pension': 'as_of', 'social_pension': 'as_of',
            'pension_shortfall': 'pay_month'}.get(op)
+    if op == 'unemployment' and target in RULE_TARGETS[op]:
+        ref = 'as_of'
     current_rule = (op, getattr(inputs, 'mode', None)) in (('pension', 'rate'), ('pension_shortfall', 'shortfall'))
     if op == 'pension_shortfall' and not current_rule:
         ref = None
@@ -411,7 +480,8 @@ def _apply(data, question, previous, today, policy, in_rag=False):
         # Tuyệt đối không để kết quả theo giá trị mặc định đi qua sau khi ô bị loại.
         slots = tuple(MissingSlot(k, _repeat(k, result)) for k in rejected)
         result = CalcResult(Status.NEED_INPUT, (), (), (), slots, reason=slots[0].question)
-    if (in_rag and op == 'pension' and target in ('adjustment', 'amount') and 'june_pension' not in confirmed
+    if (in_rag and op == 'pension' and target in ('adjustment', 'amount')
+            and not facts.keys() & {'june_pension', 'after_increase_pension'}
             and re.search(r'\bsau (?:khi )?(?:tăng|điều chỉnh)\b', question, re.I)
             and re.search(r'\b(?:tăng thêm|cuối cùng)\b', question, re.I)):
         # C2 lấy lương tháng 6 làm đầu vào. Mức đã qua lần tăng đầu là một bài toán khác.
@@ -435,7 +505,8 @@ def _apply(data, question, previous, today, policy, in_rag=False):
             result = replace(result, sources=tuple(dict.fromkeys((*result.sources, *schedule.sources))),
                              missing_slots=(MissingSlot(missing.key, ask), *result.missing_slots[1:]), reason=ask)
     state = Profile(op, person, MappingProxyType(facts), MappingProxyType(evidence),
-                    turn, missing.key if missing else None, ask, tuple(rejected), getattr(inputs, intent_key, None))
+                    turn, missing.key if missing else None, ask, tuple(rejected), getattr(inputs, intent_key, None),
+                    rule_only=rule_only)
     return Extraction(result.status.value, state, result, ask)
 
 
@@ -453,7 +524,7 @@ def extract_turn(question: str, client, *, previous: Profile | None = None,
     except Exception:
         return Extraction('extract_error', previous, None, 'Bạn nói lại câu hỏi giúp mình được không?')
     try:
-        extracted = _apply(data, question, previous, today, policy, history is not None)
+        extracted = _apply(data, question, previous, today, policy, history is not None, history or ())
         return replace(extracted, queries=queries)
     except (ValueError, TypeError, ArithmeticError, RecursionError):
         return Extraction('extract_error', previous, None, 'Bạn nói lại dữ kiện giúp mình được không?', queries)

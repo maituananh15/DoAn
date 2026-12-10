@@ -10,6 +10,25 @@ from .types import Status
 
 
 _LABELS = {
+    'max_recipients': 'Số thân nhân hưởng tuất hằng tháng tối đa khi một người mất',
+    'funeral_factor': 'Hệ số trợ cấp mai táng',
+    'normal_monthly_rate': 'Mức tuất hằng tháng thông thường cho mỗi thân nhân đủ điều kiện',
+    'without_carer_rate': 'Mức tuất cho thân nhân đủ điều kiện không có người trực tiếp nuôi dưỡng',
+    'duration_cap': 'Thời gian hưởng trợ cấp thất nghiệp tối đa', 'wage_months': 'Số tháng lương đóng BHTN lấy bình quân',
+    'filing_months': 'Thời hạn nộp đủ hồ sơ',
+    'required_months': 'Số tháng đóng BHTN tối thiểu trong khoảng xét',
+    'normal_window_months': 'Khoảng xét đóng trước khi nghỉ việc theo quy định chung',
+    'short_window_months': 'Khoảng xét đóng đối với hợp đồng từ đủ một tháng đến dưới mười hai tháng',
+    'base_salary': 'Mức lương cơ sở', 'household_share': 'Mức đóng của thành viên hộ gia đình',
+    'before_year_factor': 'Hệ số mỗi năm đóng trước năm 2014', 'since_year_factor': 'Hệ số mỗi năm đóng từ năm 2014',
+    'combined_amount': 'Tổng tiền nghỉ và trợ cấp một lần',
+    'maximum_leave_amount': 'Tiền nghỉ nếu nghỉ đủ số ngày được hưởng',
+    'additional_pension': 'Khoản tăng thêm mỗi tháng sau lần điều chỉnh đầu',
+    'daily_rate': 'Tỷ lệ đơn vị phải nộp thêm mỗi ngày', 'surcharge': 'Khoản tiền người sử dụng lao động phải nộp thêm',
+    'support_limit_months': 'Thời gian được hỗ trợ tối đa',
+    'support_remaining_months': 'Thời gian hỗ trợ còn lại',
+    'injury_benefit_type': 'Chế độ trợ cấp', 'injury_benefit': 'Mức trợ cấp tai nạn lao động, bệnh nghề nghiệp',
+    'payer': 'Bên có trách nhiệm chi trả',
     'daily_amount': 'Mức hưởng một ngày', 'long_daily_amount': 'Mức một ngày điều trị tiếp',
     'rate': 'Tỷ lệ hưởng', 'amount': 'Số tiền hưởng', 'pension': 'Lương hưu',
     'adjusted_pension': 'Lương hưu sau điều chỉnh', 'projected_rate': 'Tỷ lệ nếu tiếp tục đóng',
@@ -52,6 +71,10 @@ _CODES = {'yes': 'có', 'eligible': 'đã đáp ứng', 'mother': 'người mẹ
           'social_allowance': 'trợ cấp xã hội'}
 _END = 'Bạn có muốn biết thêm gì không?'
 _REQUESTED_VALUES = {
+    ('maternity', 'start_window'): {'start_window_days'}, ('sickness', 'daily'): {'daily_amount', 'long_daily_amount'},
+    ('health_coverage', 'route_rate'): {'route_rate'},
+    ('maternity', 'daily'): {'daily_amount'}, ('maternity', 'monthly'): {'monthly_amount'},
+    ('maternity', 'estimate'): {'max_days', 'maximum_leave_amount'},
     ('retirement_age', 'schedule'): {'age_months', 'male_age_months', 'female_age_months'},
     ('pension', 'rate'): {'rate'}, ('pension_shortfall', 'shortfall'): {'missing_months'},
     ('health_coverage', 'rate'): {'effective_rate'}, ('health_coverage', 'amount'): {'fund_payment'},
@@ -145,12 +168,6 @@ def _steps_for(result, value):
     return []
 
 
-def _step_sources(step, result):
-    primary = {s.key: s for s in reversed(result.sources)}
-    selected = step.citations or tuple(primary[k] for k in step.param_keys if k in primary)
-    return tuple(s for s in selected if s in result.sources and s.key in step.param_keys)
-
-
 def clarification_basis(results, value_key):
     """Dẫn ngắn các điều làm căn cứ cho con số nêu trong câu hỏi lại."""
     articles = {}
@@ -159,7 +176,7 @@ def clarification_basis(results, value_key):
         step = next(iter(reversed(_steps_for(result, value))), None) if value else None
         if step is None:
             return ''
-        sources = _step_sources(step, result)
+        sources = result.sources_for(step)
         if not set(step.param_keys).issubset(s.key for s in sources):
             return ''
         for source in sources:
@@ -201,6 +218,8 @@ def retirement_scope(result, months):
 
 
 def _statement(value, state, result):
+    if value.kind == 'rule':
+        return value.amount
     if value.key.endswith('age_months'):
         sex = value.key.partition('_')[0] if value.key != 'age_months' else state.du_kien.get('sex')
         years, months = divmod(value.amount, 12)
@@ -215,6 +234,8 @@ def _statement(value, state, result):
         label = f'Phần {party} đóng ' + _FUND.get(fund, 'vào quỹ')
     subject = f' của {_person(value.person)}' if value.person != 'self' else ''
     condition = ' nếu đủ các điều kiện hưởng' if value.kind == 'conditional' else ''
+    if getattr(state, 'muc_tieu', None) == 'topup_example':
+        condition = ' nếu thuộc diện tăng thêm theo khoản 2 Điều 1'
     return f'{label or "Mức hưởng"}{subject}{condition} là {_amount(value)}.'
 
 
@@ -240,7 +261,7 @@ class GroundedAnswer:
             linked = _steps_for(result, value)
             sources = []
             for step in linked:
-                citations = _step_sources(step, result)
+                citations = result.sources_for(step)
                 if citations:
                     sources.extend(citations)
                     self.rules[step.text] = ' và '.join(dict.fromkeys(_cite(s) for s in citations))
@@ -298,7 +319,7 @@ class GroundedAnswer:
         from question_text import states_quantity
         from refusal import is_refusal
         verified = self.checked(legacy)
-        if not legacy or legacy == verified or is_refusal(legacy):
+        if self.target in ('father_rule', 'topup_example') or not legacy or legacy == verified or is_refusal(legacy):
             return verified, []
         details = []
         for sentence in _SEPARATE_DETAILS.split(legacy):

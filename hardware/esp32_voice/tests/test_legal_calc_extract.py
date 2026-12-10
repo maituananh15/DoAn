@@ -121,6 +121,9 @@ UTTERANCES = [
 
 # Câu hỏi đủ dữ kiện. Khóa kết quả phân biệt phép tính mà người dùng yêu cầu.
 COMPLETE_CASES = {
+    'occupational_injury': (
+        'Tôi bị tai nạn lao động, xét chế độ ngày 1/7/2026. Giám định suy giảm 31%. Tôi được chi trả theo chế độ nào?',
+        {'as_of': ('2026-07-01', '1/7/2026'), 'impairment_pct': (31, '31%')}, ('injury_benefit_type',)),
     'retirement_age': (
         'Nữ nghỉ hưu năm 2026 lúc bao nhiêu tuổi?',
         {'sex': ('female', 'Nữ'), 'as_of': ('2026', 'năm 2026')}, ('age_months',)),
@@ -224,7 +227,7 @@ class ExtractTests(unittest.TestCase):
 
     def test_every_input_field_and_calculator(self):
         from legal_calc.extract_schema import CALCULATORS, INPUTS, EXTRACTION_SCHEMA
-        self.assertEqual(len(CALCULATORS), 12)
+        self.assertEqual(len(CALCULATORS), 13)
         props = EXTRACTION_SCHEMA['properties']
         self.assertCountEqual(props['bai_toan']['enum'], ['none', *CALCULATORS])
         expected = set()

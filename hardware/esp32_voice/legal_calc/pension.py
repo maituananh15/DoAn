@@ -37,6 +37,7 @@ class PensionInput(CareerInput):
     start_basis: str = "ordinary"  # ordinary, application (bảo lưu), buyback (đóng bù).
     adjustment_group: str | None = None
     june_pension: int | None = None
+    after_increase_pension: int | None = None  # Sau Điều 2.1, trước phần tăng thêm ở Điều 2.2 NĐ 162.
     continued_pre1995: bool | None = None  # Đã nghỉ hưởng mất sức trước mốc và tiếp tục theo QĐ 91/613.
 
 
@@ -182,11 +183,17 @@ def _adjust(data, ctx):
         ask("adjustment_group", "Hồ sơ thuộc nhóm nào theo Điều 1 Nghị định 162?")
     if data.adjustment_group not in p["groups"]:
         ineligible("Hồ sơ không thuộc các nhóm được điều chỉnh đợt này.")
-    june = number("june_pension", data.june_pension, "Mức đang hưởng tháng 6 năm 2026 là bao nhiêu đồng?",
-                  minimum=1)
-    amount = june + percent(june, p["increase"])
-    ctx.step(f"Sau điều chỉnh, mức tháng là {spoken(amount)} đồng.", (june, p["increase"]), amount,
-             "adjust_existing_pension", value_key="adjusted_pension")
+    amount = data.after_increase_pension
+    if amount is not None:
+        amount = number("after_increase_pension", amount, "Mức sau lần tăng đầu, trước phần tăng thêm là bao nhiêu đồng?",
+                        minimum=1)
+    if data.june_pension is not None or amount is None:
+        june = number("june_pension", data.june_pension, "Mức đang hưởng tháng 6 năm 2026 là bao nhiêu đồng?",
+                      minimum=1)
+        adjusted = june + percent(june, p["increase"])
+        if amount is not None and amount != adjusted:
+            ask("after_increase_pension", "Mức sau lần tăng đầu và tiền tháng 6 chưa khớp. Bạn kiểm tra lại được không?")
+        amount = adjusted
     gate = ctx.param("adjust_pre1995_gate")
     before = date.fromisoformat(gate["before"])
     top_up = data.adjustment_group in gate["groups"] and amount < gate["limit"]
@@ -197,13 +204,36 @@ def _adjust(data, ctx):
         if not continued and start.start < before:
             ask("started_pension", "Bạn bắt đầu hưởng trước hay từ ngày 1 tháng 1 năm 1995?")
         top_up = continued
+    _record_topup(ctx, amount, top_up)
+
+
+def _record_topup(ctx, previous, top_up):
+    amount = previous
     if top_up:
         extra = ctx.param("adjust_pre1995_extra")
-        previous = amount
         amount = amount + extra["extra"] if amount <= extra["threshold"] else extra["target"]
-        ctx.step(f"Sau phần tăng thêm, mỗi tháng được {spoken(amount)} đồng.", (previous,), amount,
-                 "adjust_pre1995_gate", "adjust_pre1995_extra", value_key="adjusted_pension")
+    keys = ("adjust_existing_pension", "adjust_pre1995_gate") + (("adjust_pre1995_extra",) if top_up else ())
+    difference = amount - previous
+    ctx.value("additional_pension", difference, "đồng/tháng")
+    ctx.step("Xác định khoản tăng thêm từ mức đã qua lần điều chỉnh đầu.",
+             (previous, amount), difference, *keys, value_key="additional_pension")
     ctx.value("adjusted_pension", amount, "đồng/tháng")
+    ctx.step("Cộng khoản tăng thêm vào mức sau lần điều chỉnh đầu.", (previous, difference), amount,
+             *keys, value_key="adjusted_pension")
+
+
+def topup_for_eligible_group(as_of, post_increase, increase_pct, policy=POLICY):
+    """Tính ví dụ cho nhóm đã nêu tại khoản 2 Điều 1, không kết luận hồ sơ cá nhân."""
+    def compute(data, ctx):
+        first = ctx.param("adjust_existing_pension")
+        if increase_pct is not None and increase_pct != first["increase"]:
+            outside("Tỷ lệ trong ví dụ thuộc lần điều chỉnh khác.")
+        amount = number("after_increase_pension", data.after_increase_pension,
+                        "Mức sau lần điều chỉnh đầu là bao nhiêu đồng?", minimum=1, decimal=True)
+        gate = ctx.param("adjust_pre1995_gate")
+        _record_topup(ctx, amount, amount < gate["limit"])
+
+    return run(PensionInput(as_of=as_of, after_increase_pension=post_increase), policy, "as_of", compute)
 
 
 def _set_pension_period(data, ctx):

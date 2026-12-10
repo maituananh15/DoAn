@@ -87,3 +87,8 @@ class CalcResult:
             if item.key == key:
                 return item.amount
         raise KeyError(key)
+
+    def sources_for(self, step):
+        primary = {s.key: s for s in reversed(self.sources)}
+        selected = step.citations or tuple(primary[k] for k in step.param_keys if k in primary)
+        return tuple(s for s in selected if s in self.sources and s.key in step.param_keys)

@@ -2169,6 +2169,18 @@
         "article": "50",
         "clause": "1",
         "quote": "1. Đối tượng quy định tại các điểm a, b, c, d, i, k, l, m và n khoản 1 và khoản 2 Điều 2 của Luật này được hưởng chế độ thai sản khi thuộc một trong các trường hợp sau đây: a) Lao động nữ mang thai; b) Lao động nữ sinh con; c) Lao động nữ mang thai hộ; d) Lao động nữ nhờ mang thai hộ; đ) Người lao động nhận nuôi con nuôi dưới 06 tháng tuổi; e) Người lao động sử dụng các biện pháp tránh thai mà các biện pháp đó phải được thực hiện tại cơ sở khám bệnh, chữa bệnh; g) Lao động nam đang tham gia bảo hiểm xã hội bắt buộc có vợ sinh con, vợ mang thai hộ sinh con."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "10",
+        "clause": "1",
+        "quote": "Trường hợp tháng sinh con hoặc nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi được tính vào thời gian 12 tháng hoặc 24 tháng trước khi sinh con hoặc nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi quy định tại điểm b khoản 2 Điều 8 của Thông tư này thì mức bình quân tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc của 06 tháng gần nhất trước khi nghỉ việc hưởng chế độ thai sản, bao gồm cả tháng sinh con hoặc nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi."
+      },
+      {
+        "path": "thong_tu/Thông-tư-12-2025-TT-BNV.docx",
+        "article": "10",
+        "clause": "2",
+        "quote": "2. Đối với người lao động hưởng trợ cấp thai sản theo quy định tại Điều 51, Điều 52, các khoản 2, 5, 6 và 7 Điều 53, các khoản 1, 2 và 4 Điều 54, khoản 2 Điều 55 và Điều 57 của Luật Bảo hiểm xã hội ngay trong tháng đầu tham gia bảo hiểm xã hội bắt buộc thì mức hưởng trợ cấp thai sản được tính trên tiền lương làm căn cứ đóng bảo hiểm xã hội bắt buộc của chính tháng đó."
       }
     ]
   },
@@ -2187,8 +2199,14 @@
       {
         "path": "luat/Luật-41-2024-QH15.docx",
         "article": "59",
-        "clause": "2, 3",
-        "quote": "2. Trợ cấp thai sản một ngày đối với trường hợp quy định tại Điều 51 và khoản 2 Điều 53 của Luật này được tính bằng trợ cấp thai sản một tháng chia cho 24 ngày. 3. Trợ cấp thai sản khi sinh con, nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi dưới 06 tháng tuổi được tính theo mức trợ cấp thai sản quy định tại khoản 1 Điều này, trường hợp có ngày lẻ hoặc trường hợp quy định tại Điều 52 và Điều 57 của Luật này thì mức trợ cấp mỗi ngày được tính bằng mức trợ cấp thai sản một tháng chia cho 30 ngày."
+        "clause": "2",
+        "quote": "2. Trợ cấp thai sản một ngày đối với trường hợp quy định tại Điều 51 và khoản 2 Điều 53 của Luật này được tính bằng trợ cấp thai sản một tháng chia cho 24 ngày."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "59",
+        "clause": "3",
+        "quote": "3. Trợ cấp thai sản khi sinh con, nhận con khi nhờ mang thai hộ hoặc nhận nuôi con nuôi dưới 06 tháng tuổi được tính theo mức trợ cấp thai sản quy định tại khoản 1 Điều này, trường hợp có ngày lẻ hoặc trường hợp quy định tại Điều 52 và Điều 57 của Luật này thì mức trợ cấp mỗi ngày được tính bằng mức trợ cấp thai sản một tháng chia cho 30 ngày."
       }
     ]
   },
@@ -3837,6 +3855,172 @@
         "article": "33",
         "clause": "7",
         "quote": "còn thiếu tối đa 06 tháng"
+      }
+    ]
+  },
+  {
+    "key": "arrears_late",
+    "description": "Tỷ lệ nộp thêm cho khoản BHXH bắt buộc, BHTN chậm đóng",
+    "value": 0.03,
+    "unit": "%/ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "40",
+        "clause": "1",
+        "quote": "1. Bắt buộc đóng đủ số tiền chậm đóng; nộp số tiền bằng 0,03%/ngày tính trên số tiền bảo hiểm xã hội, bảo hiểm thất nghiệp chậm đóng và số ngày chậm đóng vào quỹ bảo hiểm xã hội, quỹ bảo hiểm thất nghiệp."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "38",
+        "clause": "mở đầu",
+        "quote": "Chậm đóng bảo hiểm xã hội bắt buộc, bảo hiểm thất nghiệp là hành vi của người sử dụng lao động thuộc một trong các trường hợp sau đây:"
+      }
+    ]
+  },
+  {
+    "key": "arrears_evasion",
+    "description": "Tỷ lệ nộp thêm cho khoản BHXH bắt buộc, BHTN trốn đóng",
+    "value": 0.03,
+    "unit": "%/ngày",
+    "start": "2025-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "41",
+        "clause": "1",
+        "quote": "1. Bắt buộc đóng đủ số tiền trốn đóng; nộp số tiền bằng 0,03%/ngày tính trên số tiền bảo hiểm xã hội, bảo hiểm thất nghiệp trốn đóng và số ngày trốn đóng vào quỹ bảo hiểm xã hội, quỹ bảo hiểm thất nghiệp."
+      },
+      {
+        "path": "luat/Luật-41-2024-QH15.docx",
+        "article": "39",
+        "clause": "1",
+        "quote": "Trốn đóng bảo hiểm xã hội bắt buộc, bảo hiểm thất nghiệp là hành vi của người sử dụng lao động"
+      }
+    ]
+  },
+  {
+    "key": "injury_classification",
+    "description": "Ngưỡng phân loại trợ cấp TNLĐ, BNN theo luật và nghĩa vụ trả thay của đơn vị.",
+    "value": {
+      "once": 5,
+      "monthly": 31
+    },
+    "unit": "% suy giảm khả năng lao động",
+    "start": "2016-07-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "luat/Luật-84-2015-QH13.doc",
+        "article": "48",
+        "clause": "1",
+        "quote": "1. Người lao động bị suy giảm khả năng lao động từ 5% đến 30% thì được hưởng trợ cấp một lần."
+      },
+      {
+        "path": "luat/Luật-84-2015-QH13.doc",
+        "article": "49",
+        "clause": "1",
+        "quote": "1. Người lao động bị suy giảm khả năng lao động từ 31% trở lên thì được hưởng trợ cấp hằng tháng."
+      },
+      {
+        "path": "luat/Luật-84-2015-QH13.doc",
+        "article": "39",
+        "clause": "4",
+        "quote": "người sử dụng lao động phải trả khoản tiền tương ứng với chế độ bảo hiểm tai nạn lao động, bệnh nghề nghiệp theo quy định tại Mục 3 Chương này khi người lao động bị tai nạn lao động, bệnh nghề nghiệp"
+      },
+      {
+        "path": "luat/Luật-84-2015-QH13.doc",
+        "article": "92",
+        "clause": "1",
+        "quote": "1. Luật này có hiệu lực thi hành từ ngày 01 tháng 7 năm 2016."
+      }
+    ]
+  },
+  {
+    "key": "injury_once",
+    "description": "Trợ cấp một lần khi giám định lần đầu; hệ số theo mức suy giảm và số năm đóng quỹ.",
+    "value": {
+      "threshold": 5,
+      "base": 5,
+      "step": 0.5,
+      "wage_base": 0.5,
+      "wage_step": 0.3
+    },
+    "unit": "%, lần lương cơ sở, lần tiền lương",
+    "start": "2022-03-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "thong_tu/Thông-tư-28-2021-TT-BLĐTBXH.docx",
+        "article": "8",
+        "clause": "2.a",
+        "quote": "a) Đối với người lao động bị suy giảm khả năng lao động từ 5% đến 30% thì người sử dụng lao động phải trả trợ cấp tai nạn lao động, bệnh nghề nghiệp một lần bằng mức quy định tại khoản 2 Điều 48 Luật An toàn, vệ sinh lao động."
+      },
+      {
+        "path": "thong_tu/Thông-tư-28-2021-TT-BLĐTBXH.docx",
+        "article": "9",
+        "clause": "1",
+        "quote": "= {5 x Lmin + (m-5) x 0,5 x Lmin} + {0,5 x L + (t-1) x 0,3 x L}"
+      },
+      {
+        "path": "thong_tu/Thông-tư-28-2021-TT-BLĐTBXH.docx",
+        "article": "9",
+        "clause": "1",
+        "quote": "- m: mức suy giảm khả năng lao động do tai nạn lao động, bệnh nghề nghiệp (lấy số tuyệt đối 5 ≤ m ≤ 30)."
+      },
+      {
+        "path": "luat/Luật-84-2015-QH13.doc",
+        "article": "48",
+        "clause": "2.b",
+        "quote": "b) Ngoài mức trợ cấp quy định tại điểm a khoản này, còn được hưởng thêm khoản trợ cấp tính theo số năm đã đóng vào Quỹ bảo hiểm tai nạn lao động, bệnh nghề nghiệp, từ một năm trở xuống thì được tính bằng 0,5 tháng, sau đó cứ thêm mỗi năm đóng vào quỹ được tính thêm 0,3 tháng tiền lương đóng vào quỹ của tháng liền kề trước tháng bị tai nạn lao động hoặc được xác định mắc bệnh nghề nghiệp; trường hợp bị tai nạn lao động ngay trong tháng đầu tham gia đóng vào quỹ hoặc có thời gian tham gia gián đoạn sau đó trở lại làm việc thì tiền lương làm căn cứ tính khoản trợ cấp này là tiền lương của chính tháng đó."
+      }
+    ]
+  },
+  {
+    "key": "injury_monthly",
+    "description": "Trợ cấp hằng tháng khi giám định lần đầu; hệ số theo mức suy giảm và số năm đóng quỹ.",
+    "value": {
+      "threshold": 31,
+      "base": 0.3,
+      "step": 0.02,
+      "wage_base": 0.005,
+      "wage_step": 0.003
+    },
+    "unit": "%, lần lương cơ sở, lần tiền lương",
+    "start": "2022-03-01",
+    "end": null,
+    "scope": "national",
+    "sources": [
+      {
+        "path": "thong_tu/Thông-tư-28-2021-TT-BLĐTBXH.docx",
+        "article": "8",
+        "clause": "2.b",
+        "quote": "b) Đối với người lao động bị suy giảm khả năng lao động từ 31% trở lên thì người sử dụng lao động phải trả trợ cấp tai nạn lao động, bệnh nghề nghiệp hằng tháng bằng mức quy định tại khoản 2 Điều 49 Luật An toàn, vệ sinh lao động. Việc chi trả có thể thực hiện một lần hoặc hằng tháng theo thỏa thuận của các bên, trường hợp không thống nhất được thì thực hiện hình thức chi trả theo yêu cầu của người lao động."
+      },
+      {
+        "path": "thong_tu/Thông-tư-28-2021-TT-BLĐTBXH.docx",
+        "article": "9",
+        "clause": "2",
+        "quote": "= {0,3 x Lmin + (m - 31) x 0,02 x Lmin} + {0,005 x L + (t - 1) x 0,003 x L}"
+      },
+      {
+        "path": "thong_tu/Thông-tư-28-2021-TT-BLĐTBXH.docx",
+        "article": "9",
+        "clause": "2",
+        "quote": "- m: mức suy giảm khả năng lao động do tai nạn lao động, bệnh nghề nghiệp (lấy số tuyệt đối 31 ≤ m ≤ 100)."
+      },
+      {
+        "path": "luat/Luật-84-2015-QH13.doc",
+        "article": "49",
+        "clause": "2.b",
+        "quote": "b) Ngoài mức trợ cấp quy định tại điểm a khoản này, hằng tháng còn được hưởng thêm một khoản trợ cấp tính theo số năm đã đóng vào Quỹ bảo hiểm tai nạn lao động, bệnh nghề nghiệp, từ một năm trở xuống được tính bằng 0,5%, sau đó cứ thêm mỗi năm đóng vào quỹ được tính thêm 0,3% mức tiền lương đóng vào quỹ của tháng liền kề trước tháng bị tai nạn lao động hoặc được xác định mắc bệnh nghề nghiệp; trường hợp bị tai nạn lao động ngay trong tháng đầu tham gia đóng vào quỹ hoặc có thời gian tham gia gián đoạn sau đó trở lại làm việc thì tiền lương làm căn cứ tính khoản trợ cấp này là tiền lương của chính tháng đó."
       }
     ]
   }

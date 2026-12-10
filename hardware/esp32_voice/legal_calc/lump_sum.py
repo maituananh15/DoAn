@@ -109,7 +109,16 @@ def _calculate(data, ctx):
         outside("Hồ sơ này cần tra quy định riêng về người lao động nước ngoài.")
     scheme = choice("regime", data.regime, ("compulsory", "voluntary", "mixed"),
                     "Bạn đã đóng bắt buộc, tự nguyện hay cả hai?")
-    mode = choice("mode", data.mode, ("amount", "eligibility"), "Bạn hỏi điều kiện hay số tiền?")
+    mode = choice("mode", data.mode, ("amount", "eligibility", "year_factors"), "Bạn hỏi điều kiện, hệ số hay số tiền?")
+    if mode == "year_factors":
+        key = "withdraw_formula" if scheme == "compulsory" else "withdraw_tn"
+        year = ctx.param(key)["split_year"]
+        unit = "tháng mức bình quân tiền lương" if scheme == "compulsory" else "lần mức bình quân thu nhập tháng"
+        if scheme == "mixed":
+            unit = "lần mức bình quân tiền lương và thu nhập tháng"
+        ctx.policy_value("before_year_factor", key, unit, f"Áp dụng cho mỗi năm đóng trước năm {year}.", field="before")
+        ctx.policy_value("since_year_factor", key, unit, f"Áp dụng cho mỗi năm đóng từ năm {year} trở đi.", field="since")
+        return
     order = CLAIM_REASONS
     reasons = data.claim_reason if isinstance(data.claim_reason, tuple) else (data.claim_reason,)
     if not reasons or any(r not in order for r in reasons):

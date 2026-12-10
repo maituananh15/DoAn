@@ -10,9 +10,13 @@ from .params import POLICY, NoAuthority
 from .types import CalcInput
 
 
+RULE_MODES = ("duration_cap", "wage_period", "filing_window", "qualifying_period")
+
+
 @dataclass(frozen=True, kw_only=True)
 class UnemploymentInput(CalcInput):
     mode: str = "eligibility"  # eligibility, amount, duration, deadline
+    as_of: EventDate | None = None  # Kỳ tra quy định chung, độc lập với ngày chấm dứt hợp đồng.
     end_on: EventDate | None = None
     contract_kind: str | None = None  # short: hợp đồng từ đủ một đến dưới mười hai tháng
     lawful_end: bool | None = None
@@ -113,30 +117,60 @@ def _start_day(data, ctx, at, filed):
             return
 
 
+def _filing_origin(data):
+    if flag("employer_unable_to_pay", data.employer_unable_to_pay,
+            "Hồ sơ có thuộc trường hợp đơn vị không còn khả năng đóng theo quy định không?"):
+        return "employer_confirmation_on", "ngày có xác nhận của cơ quan có thẩm quyền về việc đơn vị không có khả năng đóng"
+    if data.employer_confirmation_on is not None:
+        ask("employer_unable_to_pay", "Giấy xác nhận này có thuộc trường hợp đơn vị không còn khả năng đóng không?")
+    return "end_on", "ngày chấm dứt hợp đồng hoặc chấm dứt làm việc"
+
+
 def _calculate(data, ctx):
-    mode = choice("mode", data.mode, ("eligibility", "deadline", "duration", "amount"),
+    mode = choice("mode", data.mode, ("eligibility", "deadline", "duration", "amount") + RULE_MODES,
                   "Bạn muốn xét quyền hưởng, thời hạn, số tháng hay số tiền?")
+    if mode == "duration_cap":
+        ctx.policy_value("duration_cap", "unemployment_duration", "tháng", "Xác định trần thời gian hưởng trợ cấp.",
+                         field="cap", kind="maximum")
+        return
+    if mode == "wage_period":
+        ctx.policy_value("wage_months", "unemployment_amount", "tháng",
+                         "Lấy các tháng đã đóng BHTN gần nhất trước khi chấm dứt việc làm để tính bình quân.", field="months")
+        return
+    if mode == "filing_window":
+        origin_key, label = _filing_origin(data)
+        rule = ctx.parameter("unemployment_filing")
+        basis = tuple(s for s in rule.sources if s.article == ("14" if origin_key == "employer_confirmation_on" else "38"))
+        ctx.value("filing_months", rule.value, "tháng", kind="statutory")
+        ctx.step(f"Tính thời hạn nộp đủ hồ sơ kể từ {label}.", (), rule.value, rule.key,
+                 value_key="filing_months", citations=basis)
+        return
+    if mode == "qualifying_period":
+        key = "unemployment_qualifying"
+        ctx.policy_value("required_months", key, "tháng", "Đếm số tháng đã đóng BHTN trong khoảng xét.", field="required")
+        ctx.policy_value("normal_window_months", key, "tháng", "Xét khoảng trước khi chấm dứt việc làm.", field="normal_window")
+        ctx.policy_value("short_window_months", key, "tháng", "Xét khoảng riêng cho hợp đồng ngắn hạn theo Điều 38.",
+                         field="short_window")
+        return
     end = exact_day("end_on", data.end_on, "Bạn chấm dứt hợp đồng ngày nào?")
     filed = None
     if data.filing_on is not None:
         filed = exact_day("filing_on", data.filing_on, "Bạn đã nộp đủ hồ sơ ngày nào?")
         if filed < end:
             ask("filing_on", "Ngày nộp đủ hồ sơ sau khi chấm dứt hợp đồng là ngày nào?")
-    origin = end
-    if flag("employer_unable_to_pay", data.employer_unable_to_pay,
-            "Hồ sơ có thuộc trường hợp đơn vị không còn khả năng đóng theo quy định không?"):
-        origin = exact_day("employer_confirmation_on", data.employer_confirmation_on,
-                           "Cơ quan có thẩm quyền xác nhận đơn vị không còn khả năng đóng ngày nào?")
-        if filed is not None and filed < origin:
-            ask("filing_on", "Hồ sơ đã nộp đủ vào ngày nào sau khi được xác nhận?")
-    elif data.employer_confirmation_on is not None:
-        ask("employer_unable_to_pay", "Giấy xác nhận này có thuộc trường hợp đơn vị không còn khả năng đóng không?")
+    origin_key, label = _filing_origin(data)
+    origin = end if origin_key == "end_on" else exact_day(
+        origin_key, data.employer_confirmation_on, "Cơ quan có thẩm quyền xác nhận đơn vị không còn khả năng đóng ngày nào?")
+    if filed is not None and filed < origin:
+        ask("filing_on", "Hồ sơ đã nộp đủ vào ngày nào sau khi được xác nhận?")
     at = _law_date(data, ctx, origin, filed)
     deadline = shift_month(origin, ctx.param("unemployment_filing", at))
     if mode == "deadline":
         ctx.value("nominal_deadline", deadline, "ngày", kind="nominal")
-        ctx.step("Cộng thời hạn theo tháng lịch. Ngày nghỉ có thể ảnh hưởng hạn chính thức.",
-                 (origin,), deadline, "unemployment_filing", value_key="nominal_deadline")
+        basis = tuple(s for s in ctx.sources if s.key == "unemployment_filing" and
+                      s.article == ("14" if origin_key == "employer_confirmation_on" else "38"))
+        ctx.step(f"Cộng thời hạn theo tháng lịch kể từ {label}. Ngày nghỉ có thể ảnh hưởng hạn chính thức.",
+                 (origin,), deadline, "unemployment_filing", value_key="nominal_deadline", citations=basis)
         return
 
     rule = ctx.param("unemployment_qualifying", at)
@@ -184,4 +218,5 @@ def _calculate(data, ctx):
 
 
 def calculate(data: UnemploymentInput, policy=POLICY):
-    return run(data, policy, "end_on", _calculate)
+    event = "as_of" if data.mode in RULE_MODES else "end_on"
+    return run(data, policy, event, _calculate)

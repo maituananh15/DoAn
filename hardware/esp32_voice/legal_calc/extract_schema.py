@@ -1,4 +1,4 @@
-"""Hợp đồng trích được sinh từ tham số data của chính 12 hàm calculate."""
+"""Hợp đồng trích được sinh từ tham số data của các hàm calculate."""
 from dataclasses import MISSING, fields, is_dataclass
 from datetime import date
 from decimal import Decimal
@@ -6,13 +6,13 @@ from functools import lru_cache
 from types import UnionType
 from typing import get_args, get_origin, get_type_hints
 
-from . import (contributions, health_coverage, lump_sum, maternity, pension,
+from . import (contributions, health_coverage, lump_sum, maternity, occupational_injury, pension,
                pension_shortfall, recovery, retirement_age, sickness, social_pension,
                survivor, unemployment)
 from .dates import DateRange
 
 _MODULES = (retirement_age, pension, pension_shortfall, lump_sum, contributions, unemployment,
-            health_coverage, sickness, maternity, recovery, survivor, social_pension)
+            health_coverage, sickness, maternity, recovery, survivor, social_pension, occupational_injury)
 CALCULATORS = {m.__name__.split('.')[-1]: m.calculate for m in _MODULES}
 INPUTS = {name: get_type_hints(fn)['data'] for name, fn in CALCULATORS.items()}
 
@@ -21,10 +21,12 @@ _MODES = {
     'retirement_age': ('schedule', 'retirement_month', 'eligibility'),
     'pension': ('rate', 'amount', 'projection', 'adjustment'),
     'pension_shortfall': ('shortfall', 'options', 'amount'),
-    'lump_sum': ('amount', 'eligibility'), 'contributions': ('rate', 'amount', 'gross'),
-    'unemployment': ('eligibility', 'deadline', 'duration', 'amount'),
-    'health_coverage': ('group', 'rate', 'amount'), 'sickness': ('limit', 'rate', 'amount'),
-    'maternity': ('leave', 'eligibility', 'amount', 'grant', 'all'), 'recovery': ('limit', 'amount'),
+    'lump_sum': ('amount', 'eligibility', 'year_factors'),
+    'contributions': ('rate', 'amount', 'gross', 'duration', 'base_salary', 'household_share'),
+    'unemployment': ('eligibility', 'deadline', 'duration', 'amount') + unemployment.RULE_MODES,
+    'health_coverage': ('group', 'rate', 'amount', 'route_rate'), 'sickness': ('limit', 'rate', 'amount', 'daily'),
+    'maternity': ('leave', 'eligibility', 'amount', 'grant', 'all', 'daily', 'monthly', 'estimate', 'start_window'),
+    'recovery': ('limit', 'amount'), 'occupational_injury': ('benefit_type', 'amount'),
     'social_pension': ('eligibility', 'amount', 'local'),
 }
 _REGIMES = ('compulsory', 'voluntary', 'mixed')
@@ -35,7 +37,8 @@ _CODES = {
     'region': ('I', 'II', 'III', 'IV'), 'last_region': ('I', 'II', 'III', 'IV'),
     'role': ('mother', 'father'), 'elected_parent': ('mother', 'father'),
     'party': ('employee', 'employer', 'both'), 'covered_funds': ('social', 'health', 'unemployment', 'risk'),
-    'claim': ('funeral', 'monthly', 'lump_sum'), 'claim_reason': lump_sum.CLAIM_REASONS,
+    'claim': ('funeral', 'monthly', 'lump_sum', 'recipient_limit', 'funeral_factor', 'monthly_rates'),
+    'claim_reason': lump_sum.CLAIM_REASONS,
     'filing_state': ('filed', 'not_filed', 'transferred'),
     'after': ('sickness', 'maternity'), 'tier': ('primary', 'basic', 'deep'),
     'route': ('registered', 'referred', 'emergency', 'temporary_residence', 'self'),
@@ -43,6 +46,14 @@ _CODES = {
 }
 _KINDS = {'contributions': contributions.CONTRIBUTION_KINDS, 'sickness': sickness.SICKNESS_KINDS,
           'maternity': maternity.FETAL_LOSS_KINDS}
+
+# Các đích có thể trả riêng một đại lượng luật định mà không kết luận quyền hưởng cá nhân.
+RULE_TARGETS = {
+    'unemployment': unemployment.RULE_MODES, 'maternity': ('start_window',),
+    'survivor': ('recipient_limit', 'funeral_factor', 'monthly_rates'), 'lump_sum': ('year_factors',),
+    'health_coverage': ('route_rate',), 'contributions': ('duration', 'base_salary', 'household_share'),
+    'sickness': ('limit',), 'occupational_injury': ('benefit_type',),
+}
 
 
 def codes_for(key, op=None):
@@ -103,6 +114,7 @@ def value_schema(key, hint, op=None):
 
 # Các Input phân biệt đơn vị qua tên trường. Đây là đơn vị nhập, không phải tham số luật.
 _MONEY_FIELDS = {
+    'arrears_amount', 'after_increase_pension',
     'adjusted_average', 'avg_compulsory', 'avg_voluntary', 'avg_insured_wage', 'avg_last_six',
     'chosen_income', 'copay_ytd', 'eligible_cost', 'existing_social_allowance', 'income_vnd',
     'insured_wage', 'insured_wages', 'june_pension', 'last_pension_contribution', 'paid_amount',
@@ -117,6 +129,8 @@ _MONTH_FIELDS = {
 
 
 def unit_for(key):
+    if key == 'fund_years':
+        return 'contribution_years'
     if key == 'household_rank':
         return 'ordinal'
     if key in _MONEY_FIELDS:

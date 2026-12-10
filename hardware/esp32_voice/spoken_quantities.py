@@ -42,6 +42,7 @@ _DURATION = re.compile(
     rf'(?:\s+(?P<half>rưỡi)|(?:\s+và)?\s+(?P<extra>\d+)\s*tháng\b)?'
     rf'|(?P<months>{_AMOUNT})\s*tháng\b(?:\s+tuổi\b)?)')
 _UNITS = {
+    'contribution_years': r'năm',
     'years': r'tuổi', 'days': r'ngày(?:\s+(?:công|làm việc))?', 'weeks': r'tuần',
     'percent': r'%|phần trăm', 'points': r'điểm', 'count': r'con|bé|người|lần|thai',
 }

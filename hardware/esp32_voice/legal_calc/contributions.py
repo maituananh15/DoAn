@@ -31,6 +31,8 @@ class ContributionInput(CalcInput):
     joint_fiscal_year: bool | None = None
     months: int | None = None
     paid_on: EventDate | None = None  # Một lần nộp đã khóa mức cho các tháng này.
+    arrears_amount: int | None = None  # Tiền gốc của một khoản BHXH bắt buộc hoặc BHTN.
+    overdue_days: int | None = None  # Số ngày khoản đó chịu tỷ lệ trong kỳ xét.
 
 
 def _social_base(data, ctx):
@@ -160,6 +162,18 @@ def _payroll(data, ctx):
 
 
 def _voluntary(data, ctx):
+    if data.mode == "duration":
+        limit = ctx.param("voluntary_support_limit")
+        ctx.value("support_limit_months", limit, "tháng", kind="maximum")
+        ctx.step("Thời gian hỗ trợ tính trên tổng thời gian tham gia được hỗ trợ.", (), limit,
+                 "voluntary_support_limit", value_key="support_limit_months")
+        if data.used_support_months is not None:
+            used = number("used_support_months", data.used_support_months, "Đã được hỗ trợ bao nhiêu tháng?")
+            remaining = max(0, limit - used)
+            ctx.value("support_remaining_months", remaining, "tháng")
+            ctx.step("Trừ số tháng đã được hỗ trợ khỏi thời gian hỗ trợ tối đa.", (limit, used),
+                     remaining, "voluntary_support_limit", value_key="support_remaining_months")
+        return
     rate = ctx.param("voluntary_rate")
     ctx.value("voluntary_rate", rate, "%")
     ctx.step(f"Mức đóng bằng {spoken(rate)} phần trăm thu nhập đã chọn.", (), rate, "voluntary_rate", value_key="voluntary_rate")
@@ -200,11 +214,20 @@ def _household(data, ctx):
                               "Các thành viên có cùng tham gia trong năm tài chính không?")
     covered = DateRange.of(data.period)
     at = period("paid_on", data.paid_on, "Hộ đã đóng vào tháng nào?") if data.paid_on else covered
+    def member_share(rule):
+        factors = rule["factors"]
+        return factors[min(rank, len(factors)) - 1] if joint else factors[0]
+
+    if data.mode == "household_share":
+        factor = member_share(ctx.param("household_health", at))
+        ctx.value("household_share", factor, "% mức đóng của người thứ nhất", kind="statutory")
+        ctx.step("Xác định mức đóng tương đối theo thứ tự tham gia của thành viên trong năm tài chính.",
+                 (rank, joint), factor, "household_health", value_key="household_share")
+        return
+
     def effective_rate(day):
         rule = ctx.param("household_health", day)
-        factors = rule["factors"]
-        factor = factors[min(rank, len(factors)) - 1] if joint else factors[0]
-        return percent(rule["rate"], factor)
+        return percent(rule["rate"], member_share(rule))
 
     if data.mode == "rate":
         rate = effective_rate(at)
@@ -242,18 +265,45 @@ def _household(data, ctx):
     ctx.value("household_premium", premium, "đồng/kỳ")
 
 
-CONTRIBUTION_KINDS = ("payroll", "manager", "commune", "voluntary", "household")
+CONTRIBUTION_KINDS = ("payroll", "manager", "commune", "voluntary", "household", "late_payment", "evasion")
+
+
+def _arrears(data, ctx):
+    if data.covered_funds is not None and (
+            not isinstance(data.covered_funds, (list, tuple)) or not data.covered_funds
+            or any(f not in ("social", "unemployment") for f in data.covered_funds)):
+        outside("Khoản nộp thêm này áp dụng cho BHXH bắt buộc và BHTN.")
+    key = "arrears_late" if data.kind == "late_payment" else "arrears_evasion"
+    rule = ctx.parameter(key)
+    if data.party not in (None, "employer", "both"):
+        outside("Khoản nộp thêm do người sử dụng lao động chậm đóng hoặc trốn đóng phải nộp.")
+    rate = rule.value
+    ctx.value("daily_rate", rate, "%/ngày")
+    ctx.step("Áp dụng tỷ lệ nộp thêm mỗi ngày trên số tiền gốc của từng khoản.",
+             (), rate, key, value_key="daily_rate")
+    if data.mode == "amount":
+        principal = number("arrears_amount", data.arrears_amount, "Tiền gốc của khoản chậm hoặc trốn đóng là bao nhiêu đồng?")
+        days = number("overdue_days", data.overdue_days, "Khoản tiền này bị tính nộp thêm bao nhiêu ngày?")
+        amount = percent(principal, rate) * days
+        ctx.value("surcharge", amount, "đồng")
+        ctx.step("Nhân tiền gốc với tỷ lệ mỗi ngày và số ngày của chính khoản đó.",
+                 (principal, rate, days), amount, key, value_key="surcharge")
 
 
 def _calculate(data, ctx):
+    if data.mode == "base_salary":
+        ctx.policy_value("base_salary", "base_salary", "đồng/tháng", "Tra lương cơ sở theo kỳ áp dụng.")
+        return
     kind = data.kind
     if kind is None:
         ask("kind", "Bạn đóng theo bảng lương, tự nguyện hay hộ gia đình?")
     if kind not in CONTRIBUTION_KINDS:
         outside("Cần xác định diện tham gia trước khi tính số tiền đóng.")
-    modes = ("amount", "rate", "gross") if kind == "voluntary" else ("amount", "rate")
+    modes = ("amount", "rate") + {"voluntary": ("gross", "duration"), "household": ("household_share",)}.get(kind, ())
     choice("mode", data.mode, modes, "Bạn cần tỷ lệ hay số tiền đóng?")
-    if kind == "voluntary":
+    if kind in ("late_payment", "evasion"):
+        _arrears(data, ctx)
+    elif kind == "voluntary":
         _voluntary(data, ctx)
     elif kind == "household":
         _household(data, ctx)

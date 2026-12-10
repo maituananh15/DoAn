@@ -4,6 +4,9 @@ import re
 
 # Mỗi mẫu gọi tên chính điều kiện của ô. Một số cách nói diễn đạt điều ngược lại.
 _POSITIVE = {
+    'ordinary_exhausted': r'(?:dùng |hưởng )?hết (?:hạn|thời hạn|số ngày) (?:hưởng |nghỉ )?(?:ốm đau )?(?:thông )?thường',
+    'first_assessment': r'giám định (?:mức suy giảm )?lần đầu',
+    'employer_failed_to_insure': r'(?:công ty|doanh nghiệp|người sử dụng lao động|đơn vị) (?:đã )?không đóng',
     'official_incomplete': r'hồ sơ (?:gốc |chính thức )?(?:chỉ (?:có|ghi) năm sinh|thiếu (?:ngày|tháng) sinh)',
     'elect_normal': r'chọn (?:lộ trình|tuổi nghỉ hưu) (?:chung|bình thường)',
     'start_before_reform': r'đóng bắt buộc theo nhóm (?:được )?áp sàn trước',
@@ -100,6 +103,9 @@ def confirms_flag(key, value, text, span, pending):
                     (short[1] in ('có', 'đúng', 'rồi')) == value)
 
     start, end, clause = _clause(text, span)
+    if key == 'employer_failed_to_insure' and (not re.search(r'thuộc (?:đối tượng|diện) (?:tham gia )?(?:bắt buộc|phải đóng)', text)
+                                               or re.search(r'không thuộc (?:đối tượng|diện)', text)):
+        return False
     if _UNCERTAIN.search(clause) or (text[end:end + 1] == '?' and re.search(r'\b(?:không|chưa)$', clause)):
         return False
     if key == 'active_card' and not re.search(r'\b(?:thẻ|bảo hiểm y tế)\b', clause):

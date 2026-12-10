@@ -229,10 +229,20 @@ def _benefit_rate(data, ctx, groups, rule, five_year_route, at):
 def _calculate(data, ctx):
     if data.mode in ("payer", "card_procedure", "direct_payment", "requested_service"):
         outside("Cần tra cứu thủ tục, người đóng hoặc thanh toán riêng cho tình huống này.")
-    mode = choice("mode", data.mode, ("group", "rate", "amount"), "Bạn hỏi mức theo nhóm hay lượt khám cụ thể?")
+    mode = choice("mode", data.mode, ("group", "rate", "amount", "route_rate"), "Bạn hỏi mức theo nhóm hay lượt khám cụ thể?")
     if not flag("active_card", data.active_card, "Thẻ của người khám có hiệu lực vào ngày khám không?"):
         ctx.param("health_card_validity")
         ineligible("Cần xét tư cách tham gia và hiệu lực thẻ tại ngày khám.")
+    if mode == "route_rate":
+        if data.route == "self" and data.tier == "basic" and data.inpatient is True:
+            factor = ctx.param("health_self_full")
+        else:
+            factor, _ = _route(data, ctx)
+        ctx.value("route_rate", factor, "% mức hưởng trên thẻ", kind="statutory")
+        ctx.step("Áp dụng hệ số của tuyến khám trên mức hưởng BHYT của người bệnh.",
+                 (data.route, data.tier, data.inpatient), factor, *dict.fromkeys(s.key for s in ctx.sources),
+                 value_key="route_rate")
+        return
     at = _group_date(data, ctx)
     groups, rule = _groups(data, ctx, at)
     if mode == "group":

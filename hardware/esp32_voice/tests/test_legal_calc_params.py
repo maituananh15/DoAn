@@ -1,6 +1,7 @@
 """Đối chiếu bản ghi chính sách với chính văn qua bộ đọc của RAG."""
 import os
 import re
+import subprocess
 import sys
 import unicodedata
 import unittest
@@ -8,6 +9,7 @@ from dataclasses import replace
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from xml.etree import ElementTree
 from zipfile import ZipFile
@@ -23,7 +25,7 @@ from legal_calc.retirement_age import RetirementInput, calculate
 RAG = Path(__file__).resolve().parents[3] / "rag_system"
 sys.path.insert(0, str(RAG))
 with patch.dict(os.environ, {"GEMINI_API_KEY": "test-only"}):
-    from createDB import read_file
+    from createDB import LIBREOFFICE_BIN, read_file
 
 
 def normalize(text):
@@ -38,6 +40,16 @@ def articles(path, footnote=None):
         raise ValueError(path)
     if footnote is None:
         text = read_file(str(source))
+        if source.suffix == ".doc" and not re.search(r"(?m)^Điều\s+\d+\.", text):
+            # Bản DOC có thể đánh số Điều bằng danh sách tự động. Xuất TXT để giữ số cùng tiêu đề.
+            with TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                profile = (directory / "profile").as_uri()
+                subprocess.run([LIBREOFFICE_BIN, "-env:UserInstallation=" + profile, "--headless",
+                                "--convert-to", "txt:Text (encoded):UTF8", "--outdir", tmp, str(source)],
+                               check=True, capture_output=True, timeout=60)
+                exported = (directory / source.with_suffix(".txt").name).read_text(encoding="utf-8-sig")
+                text = "\n".join(line.strip() for line in exported.splitlines())
     else:
         word = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
         with ZipFile(source) as doc:
@@ -84,7 +96,7 @@ class PolicyTests(unittest.TestCase):
                     self.assertTrue(matches(source), source)
 
     def test_inventory_and_declared_gaps(self):
-        self.assertEqual(len(POLICY.rows), 146)
+        self.assertEqual(len(POLICY.rows), 151)
         expected = {"base_before_july", "min_wage_2025", "buyback_interest_2026",
                     "rural_poverty_2026", "local_social_extra", "local_voluntary_extra",
                     "health_special_2026"}
@@ -113,6 +125,7 @@ class PolicyTests(unittest.TestCase):
         # Luật 74 Điều 54.1, Luật 41 Điều 140.1, TT 12 Điều 20.1,
         # NĐ 176 Điều 8.1 và lời dẫn Luật 51/2024 trong VBHN 40.
         starts = {
+            date(2016, 7, 1): ("injury_classification",),
             date(2026, 1, 1): ("unemployment_transition",),
             date(2025, 1, 1): ("health_groups_legacy", "health_group_full", "health_group_lower"),
             date(2025, 7, 1): ("pension_start_month", "health_full_percent", "health_card_validity",

@@ -46,6 +46,10 @@ _DATE_ROLES = {
 _DATE_ROLE = re.compile('|'.join(rf'(?P<{k}>\b(?:{v})\b)' for k, v in _DATE_ROLES.items() if k != 'birth'))
 _PAYMENT_LABEL = re.compile(r'\b(?:bảo lưu|bắt buộc|tự nguyện|tổng (?:cộng|thời gian đóng))\b')
 _WAGE_FIELDS = {'insured_wage', 'salary_basis', 'unemployment_wage'}
+_INJURY_FUND = re.compile(r'\b(?:đóng|tham gia) (?:vào )?quỹ (?:bảo hiểm )?(?:tai nạn lao động|tnlđ|bệnh nghề nghiệp|bnn)\b')
+_INJURY_WAGE_PERIOD = re.compile(r'\btháng (?:liền (?:kề )?trước|(?:ngay )?trước tháng|(?:đầu|trở lại) (?:tiên |sau )?tham gia)\b')
+_OTHER_INJURY_WAGE_PERIOD = re.compile(r'\b(?:hiện nay|hiện tại|bây giờ|sau (?:khi |tháng )?(?:bị |xảy ra )?'
+                                      r'(?:tai nạn|mắc bệnh nghề nghiệp))\b')
 _PAYMENT_FIELDS = {'total_months', 'compulsory_months', 'voluntary_months', 'total_bb', 'unapplied_months'}
 _REGIONS = ('i', 'ii', 'iii', 'iv')
 _REGION = re.compile(r'\b(?:vùng|khu vực)\s+(i{1,3}|iv|[1-4]|một|hai|ba|bốn|tư)\b')
@@ -106,7 +110,7 @@ _KIND_WORDS = {
                  'long': r'dài ngày|điều trị tiếp', 'child': r'chăm con|con (?:bị )?ốm'},
     'contributions': {'payroll': r'tiền lương|lương (?:đóng|tháng)|người lao động',
                       'manager': r'quản lý', 'commune': 'cấp xã', 'voluntary': 'tự nguyện',
-                      'household': 'hộ gia đình'},
+                      'household': 'hộ gia đình', 'late_payment': 'chậm đóng', 'evasion': 'trốn đóng'},
 }
 
 
@@ -131,6 +135,13 @@ def valid_person(person):
 
 def _words(quote):
     return re.compile(r'(?<!\w)' + re.escape(quote) + r'(?!\w)')
+
+
+def nonmonthly_amount(before, after):
+    period = r'(?:năm|quý|tuần|ngày)\b'
+    return (re.match(r'\s*(?:đồng|vnd)?\s*(?:/\s*|(?:mỗi|một|hằng|hàng|theo|cả|từng) )' + period, after)
+            or re.search(r'\b(?:lương|thu nhập|mức hưởng)(?: (?:đóng|bình quân|cả|hằng|hàng|theo))* ' + period, before)
+            or re.search(r'\b(?:mỗi|hằng|hàng|theo|cả|từng) ' + period, before))
 
 
 class Transcript:
@@ -271,9 +282,9 @@ class Excerpt:
         answering_slot = bool(pending and pending.missing_key == key)
         standalone = answering_slot and self.transcript.short_answer(m.start, m.end)
         if key in _WAGE_FIELDS | {'avg_insured_wage', 'insured_wages', 'avg_last_six', 'adjusted_average',
-                                   'avg_compulsory', 'avg_voluntary', 'chosen_income', 'june_pension'}:
-            if (re.match(r'\s*(?:đồng|vnd)?\s*(?:/|mỗi |một |hằng |hàng |theo )(?:năm|quý|tuần|ngày)\b', after)
-                    or re.search(r'\b(?:lương|thu nhập)(?: (?:đóng|bình quân|cả|hằng|hàng|theo))* (?:năm|quý|tuần|ngày)\b', before)):
+                                   'avg_compulsory', 'avg_voluntary', 'chosen_income', 'june_pension',
+                                   'after_increase_pension'}:
+            if nonmonthly_amount(before, after):
                 return False
         if key in _WAGE_FIELDS and not standalone and m not in self.transcript.mentions('wage'):
             return False
@@ -309,6 +320,25 @@ class Excerpt:
             june = re.search(r'\btháng (?:0?6|sáu)(?:[/ -](?:năm )?2026)\b', clause)
             if not june or re.search(r'\bsau (?:khi )?(?:tăng|điều chỉnh)\b', clause):
                 return False
+        if key == 'after_increase_pension' and not standalone:
+            if not re.search(r'\bsau (?:khi )?(?:tăng|điều chỉnh)\b', before) or 'tăng thêm' in before:
+                return False
+        if key == 'arrears_amount' and not standalone:
+            if not re.search(r'(?:chậm|trốn) đóng|tiền gốc', clause) or re.search(r'tiền (?:lãi|phạt)', clause):
+                return False
+        if key == 'overdue_days' and not standalone and not re.search(r'(?:chậm|trốn) đóng', clause):
+            return False
+        if key == 'fund_years' and not standalone:
+            if not _INJURY_FUND.search(clause) or re.match(r'\s+(?:và )?\d+\s*tháng\b', after):
+                return False
+            if m.value >= 1 and re.search(r'mới tham gia quỹ[^.!?;]*ngay tháng (?:bị|xảy ra) tai nạn', text):
+                return False
+        if self.transcript.op == 'occupational_injury' and key == 'insured_wage' and not standalone:
+            candidates = set(self.transcript.mentions('wage'))
+            if len(candidates) > 1 or _OTHER_INJURY_WAGE_PERIOD.search(text):
+                in_clause = [w for w in candidates if m.start - len(before) <= w.start < m.end + len(after)]
+                if len(in_clause) != 1 or not _INJURY_WAGE_PERIOD.search(clause):
+                    return False
         if key.startswith('avg_') or key == 'adjusted_average':
             if not answering_slot and not re.search(
                     r'bình quân|trung bình|(?:6|sáu) tháng cuối', clause):
