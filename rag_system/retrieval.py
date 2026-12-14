@@ -108,8 +108,10 @@ try:
 
     from fastembed import SparseTextEmbedding
 
+    # Phải trùng cấu hình lúc lập chỉ mục (createDB.SPARSE_OPTIONS).
     _sparse_model = SparseTextEmbedding(
-        model_name="Qdrant/bm25"
+        model_name="Qdrant/bm25",
+        disable_stemmer=True,
     )
 
     SPARSE_AVAILABLE = True

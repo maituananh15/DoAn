@@ -295,6 +295,7 @@ def main(argv=None):
         )
         sparse_model = createDB.SparseTextEmbedding(
             model_name=createDB.SPARSE_MODEL, specific_model_path=str(args.bm25_path),
+            **createDB.SPARSE_OPTIONS,
         )
         report['apply'] = apply_chunks(client, chunks, origins, args.legacy, args.target,
                                        args.resume, dense_model, sparse_model)

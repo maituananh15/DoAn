@@ -49,6 +49,9 @@ DENSE_MODEL = os.getenv("DENSE_EMBED_MODEL", config.DENSE_EMBED_MODEL)
 
 # Sparse retrieval
 SPARSE_MODEL = "Qdrant/bm25"
+# Mặc định Qdrant/bm25 dùng từ dừng và bộ cắt hậu tố tiếng Anh: "y" (y tế), "an" (an sinh),
+# "so", "do", "a" (điểm a) bị xóa. Tắt bộ cắt hậu tố thì fastembed bỏ luôn danh sách từ dừng.
+SPARSE_OPTIONS = {"disable_stemmer": True}
 
 # Chunking
 MIN_CHUNK_CHARS = 40
@@ -1778,7 +1781,8 @@ def main():
             f"{SPARSE_MODEL}"
         )
         sparse_model = SparseTextEmbedding(
-            model_name=SPARSE_MODEL
+            model_name=SPARSE_MODEL,
+            **SPARSE_OPTIONS,
         )
     else:
         log.warning(

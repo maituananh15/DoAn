@@ -74,7 +74,8 @@ def main(argv=None):
             dense = createDB.SentenceTransformer(createDB.DENSE_MODEL, device=createDB.embedding_device(),
                                                  local_files_only=True)
             sparse = createDB.SparseTextEmbedding(model_name=createDB.SPARSE_MODEL,
-                                                  specific_model_path=str(BM25_PATH))
+                                                  specific_model_path=str(BM25_PATH),
+                                                  **createDB.SPARSE_OPTIONS)
             createDB.embed_chunks(plan['pending'], dense, sparse)
             points = [createDB.build_point(chunk, True) for chunk in plan['pending']]
             upload(client, args.collection, points)
