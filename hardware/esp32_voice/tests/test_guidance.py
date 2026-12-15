@@ -80,6 +80,35 @@ class GuidanceTests(unittest.TestCase):
         self.assertFalse(is_refusal(PERSONAL_NOTE))
 
 
+class AmountNoteTests(unittest.TestCase):
+    """Số tiền mô hình tự tính cho ca riêng phải kèm lời nhắc đối chiếu."""
+    ASK = 'Lương đóng bảo hiểm của tôi là 10 triệu, tôi nghỉ ốm 5 ngày thì được bao nhiêu tiền?'
+
+    def test_computed_amount_gets_note_before_closing_question(self):
+        from guidance import AMOUNT_NOTE
+        answer, _ = flow(self.ASK, 'Theo khoản 2 Điều 45, bạn nhận 1.562.500 đồng. Bạn có muốn biết thêm gì không?')
+        self.assertEqual(answer, 'Theo khoản 2 Điều 45, bạn nhận 1.562.500 đồng. ' + AMOUNT_NOTE
+                         + ' Bạn có muốn biết thêm gì không?')
+
+    def test_question_for_someone_else_gets_note(self):
+        from guidance import AMOUNT_NOTE
+        for text in ('Mẹ mất ở tháng thứ 8 hưởng lương hưu, lương hưu 4,8 triệu. Tiền tuất là bao nhiêu?',
+                     'Lớp nghề có 31 ngày thực học thì nhận mấy đồng tiền ăn?'):
+            self.assertIn(AMOUNT_NOTE, flow(text, 'Số tiền là 1.550.000 đồng.')[0], text)
+
+    def test_no_note_without_new_amount(self):
+        from guidance import AMOUNT_NOTE
+        for text in ('Theo khoản 2 Điều 45, mức hưởng bằng 75%.',
+                     'Lương của bạn là 10 triệu đồng, mức hưởng bằng 75%.',
+                     REFUSAL_TEXT):
+            self.assertNotIn(AMOUNT_NOTE, flow(self.ASK, text)[0], text)
+
+    def test_general_lookup_has_no_note(self):
+        from guidance import AMOUNT_NOTE
+        for text in ('Mức tham chiếu hiện nay là bao nhiêu?', 'Mức tham chiếu năm 2026 là bao nhiêu?'):
+            self.assertNotIn(AMOUNT_NOTE, flow(text, 'Mức tham chiếu là 2.530.000 đồng mỗi tháng.')[0], text)
+
+
 if __name__ == '__main__':
     unittest.main()
 

@@ -4,7 +4,7 @@ import json
 import logging
 import re
 import threading
-from guidance import APP_REPLY, app_reply, has_app_words, personal_note
+from guidance import APP_REPLY, amount_note, app_reply, has_app_words, personal_note
 from intents import match_intent
 from persona import normalized
 from legal_validity import question_date, use_as_of
@@ -150,6 +150,11 @@ def wrap_answerer(process, bank=None, log=None, memory=None):
         note = personal_note(question) or (APP_REPLY if has_app_words(question) and is_refusal(result) else None)
         if note and not (use_calc and memory is not None and memory.calc_pending(session)):
             result = _with_note(REFUSAL_TEXT if is_refusal(result) else result, note)
+        elif not is_refusal(result):
+            # Kết quả của bộ tính đã đối chiếu tham số luật nên không cần lời nhắc này.
+            choice = getattr(engine, 'calc_choice', None)
+            if not (choice and choice[0] == 'calculator') and (money := amount_note(question, result, follow_up)):
+                result = _with_note(result, money)
         entry = {'tier': 'ai', 'question': question, 'answer': result}
         plan = getattr(engine, 'request_plan', getattr(engine, 'last_plan', None))
         if plan is not None:

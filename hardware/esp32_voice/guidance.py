@@ -2,6 +2,8 @@
 import re
 
 from persona import normalized
+from question_text import asks_quantity, needs_reasoning
+from spoken_quantities import money_mentions, normalize
 
 # Không có "tài khoản": "nhận tiền qua tài khoản ngân hàng" là câu chính sách.
 # Gồm các cách gõ sai tên VssID gặp trên cổng hỏi đáp BHXH.
@@ -30,6 +32,8 @@ CONTACT_NOTE = ('Emily chưa có số điện thoại của từng cơ quan bả
                 'để được hỗ trợ và hỏi nơi liên hệ gần bạn.')
 PERSONAL_NOTE = ('Để biết tình trạng hồ sơ của riêng bạn, bạn liên hệ cơ quan BHXH nơi nộp hồ sơ '
                  'hoặc gọi 1900 9068.')
+# Phép tính trong lời đáp do mô hình làm và có lúc sai: người nghe cần đối chiếu trước khi làm hồ sơ.
+AMOUNT_NOTE = 'Số tiền này chỉ để tham khảo, bạn nhớ đối chiếu với cơ quan bảo hiểm xã hội.'
 
 
 def _has(words, keys):
@@ -55,3 +59,15 @@ def personal_note(text: str) -> str | None:
 
 def has_app_words(text: str) -> bool:
     return _has(normalized(text), APP_WORDS)
+
+
+def amount_note(question: str, answer: str, follow_up: bool = False) -> str | None:
+    """Lời nhắc khi người hỏi nêu dữ kiện để tính và lời đáp có số tiền người hỏi không nêu."""
+    # Năm ban hành hay năm đang hỏi ("năm 2026") không phải dữ kiện để tính.
+    given_facts = re.sub(r'\b(?:19|20)\d{2}\b', '', question)
+    if not (needs_reasoning(given_facts) or re.search(r'\d+\s*ngày', given_facts, re.I)
+            or (follow_up and asks_quantity(question))):
+        return None
+    given = {mention.value for mention in money_mentions(normalize(question))}
+    stated = {mention.value for mention in money_mentions(normalize(answer))}
+    return AMOUNT_NOTE if stated - given else None
