@@ -211,10 +211,37 @@ class SurvivorTests(unittest.TestCase):
                      '90 ngày', 'Điều 91'):
             self.assertIn(part, fact)
 
+    def test_reference_follows_death_month(self):
+        for when in ('tháng 6/2026', 'ngày 30/6/2026', 'tháng sáu năm hai nghìn không trăm hai mươi sáu',
+                     'trước tháng 7/2026', 'năm 2026', 'tháng 6'):
+            with self.subTest(when=when):
+                fact = survivor_fact(f'Bố tôi đang hưởng lương hưu mất {when}, trợ cấp mai táng bao nhiêu?')
+                self.assertIn('10 lần mức tham chiếu', fact)
+                self.assertNotIn('25.300.000 đồng', fact)
+        earlier = survivor_fact('Bố tôi đang hưởng lương hưu mất tháng 6/2026. Tôi nghe mức tham chiếu hiện nay 2.530.000 đồng, mai táng bao nhiêu?')
+        self.assertNotIn('25.300.000 đồng', earlier)
+        fact = survivor_fact('Bố tôi đang hưởng lương hưu mất ngày 01/7/2026, tiền mai táng là bao nhiêu?')
+        self.assertIn('25.300.000 đồng', fact)
+
     def test_reference_level_given_by_asker(self):
-        fact = survivor_fact('Người đang hưởng lương hưu mất, giả sử mức tham chiếu tháng mất 2500000 đồng thì trợ cấp mai '
-                             'táng bao nhiêu?')
-        self.assertIn('25.000.000 đồng', fact)
+        for month in ('tháng mất', 'th mất'):
+            with self.subTest(month=month):
+                fact = survivor_fact(f'Người đang hưởng lương hưu mất, giả sử mức tham chiếu {month} '
+                                     '2500000 đồng thì trợ cấp mai táng bao nhiêu?')
+                self.assertIn('25.000.000 đồng', fact)
+                self.assertIn('như người hỏi giả định', fact)
+
+    def test_new_reference_after_comma_does_not_price_previous_month(self):
+        question = ('Bố đang hưởng lương hưu mất tháng 6/2026. Nếu mức tham chiếu là 2.530.000 đồng, '
+                    'áp dụng từ tháng 7/2026, mai táng được bao nhiêu?')
+        self.assertNotIn('25.300.000 đồng', survivor_fact(question))
+
+    def test_monthly_award_uses_following_year(self):
+        question = ('Bố đang hưởng lương hưu mất ngày 31/12/2026. Giả sử mức tham chiếu tháng mất là '
+                    '2.000.000 đồng. Tiền tuất kỳ đầu cho con còn mẹ nuôi là bao nhiêu?')
+        fact = survivor_fact(question)
+        for value in ('20.000.000 đồng', 'tháng 1/2027', '1.265.000 đồng'):
+            self.assertIn(value, fact)
 
     def test_other_wording(self):
         self.assertIsNotNone(survivor_fact('mẹ tôi đang lãnh lương hưu vừa qua đời thì gia đình được hưởng gì'))

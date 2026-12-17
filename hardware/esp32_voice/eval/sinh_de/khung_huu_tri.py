@@ -24,8 +24,8 @@ def ty_le_huu(gioi, nam_dong):
 def tuoi_huu_thang(gioi, nam):
     # KB Bộ-luật-45-2019-QH14, Điều 169 khoản 2: từ 2021 nam 60t3,
     # nữ 55t4; mỗi năm tăng 3/4 tháng, tối đa 62/60 tuổi.
-    # Kho không có bản NĐ 135/2020: chỉ tính mốc đủ tuổi theo Điều 169,
-    # không suy diễn ngày hưởng lương hưu hay trường hợp nghề đặc biệt.
+    # Chỉ tính mốc đủ tuổi theo Điều 169; ngày hưởng lương hưu và nghề đặc biệt
+    # theo các phụ lục NĐ 135/2020 (có trong kho từ 10/12/2026) không suy diễn ở đây.
     if nam < 2021 or gioi not in ('nam', 'nữ'):
         raise ValueError('Ngoài phạm vi lộ trình')
     base, step, cap = (720, 3, 744) if gioi == 'nam' else (660, 4, 720)

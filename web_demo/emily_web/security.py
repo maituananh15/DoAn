@@ -8,7 +8,7 @@ from flask import abort, current_app, g, redirect, request, session, url_for
 
 
 CSRF_ERROR = "Phiên làm việc đã hết hạn, hãy tải lại trang."
-_PUBLIC_ENDPOINTS = {"auth.login", "auth.register", "static"}
+_PUBLIC_ENDPOINTS = {"auth.login", "static"}
 _UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
@@ -18,6 +18,10 @@ def current_account() -> dict | None:
         account = None
         if account_id is not None:
             account = current_app.extensions["emily_store"].get_account(account_id)
+            # Phiên tạo trước lần đổi mật khẩu gần nhất, hoặc của tài khoản không có quyền quản trị, không còn hiệu lực.
+            if account is not None and (not account["is_admin"]
+                                        or session.get("session_version", 0) != account["session_version"]):
+                account = None
             if account is None:
                 session.clear()
         g.emily_account = account
@@ -32,12 +36,12 @@ def safe_next(value) -> str:
         or "\\" in value
         or any(ord(char) < 32 or ord(char) == 127 for char in value)
     ):
-        return "/chat"
+        return "/"
     try:
         parts = urlsplit(value)
     except ValueError:
-        return "/chat"
-    return value if not parts.scheme and not parts.netloc else "/chat"
+        return "/"
+    return value if not parts.scheme and not parts.netloc else "/"
 
 
 def csrf_token() -> str:

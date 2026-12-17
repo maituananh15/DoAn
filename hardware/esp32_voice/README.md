@@ -1,8 +1,8 @@
 # Astrobot — mic, OLED và loa qua ESP32-S3 + USB
 
-Lộ trình robot Bảo: giai đoạn1 có sơ đồ và hướng dẫn kiểm tra phần cứng, sketch `Hardware_Check/Hardware_Check.ino`. Bên dưới mô tả luồng cũ, chưa phải WSS/QR sản phẩm.
+Lộ trình robot Bảo: giai đoạn 1 có sơ đồ và hướng dẫn kiểm tra phần cứng, sketch `Hardware_Check/Hardware_Check.ino`. Bên dưới mô tả luồng cũ, chưa phải WSS/QR sản phẩm.
 
-Giai đoạn2 có cổng WSS và firmware kiểm tra Internet, sketch `WSS_Check/WSS_Check.ino`; chưa ghép mic/AI/loa.
+Giai đoạn 2 có cổng WSS và firmware kiểm tra Internet, sketch `WSS_Check/WSS_Check.ino`; chưa ghép mic/AI/loa.
 
 Bản thử trên nhánh `develop`. Arduino sketch: **Astrobot_Voice/Astrobot_Voice.ino**.
 Giữ nguyên backend/web DoAn. Không có ngữ cảnh nhiều lượt vì API hiện tại chưa dùng lịch sử khi sinh câu trả lời.
@@ -72,7 +72,7 @@ hardware/esp32_voice/run_tts.sh
 
 RAG vẫn đọc `.env` của DoAn và dùng Gemini/Qdrant/model hiện tại. Không ghi API key vào code hoặc hướng dẫn.
 
-`run_tts.sh` chỉ dùng bộ giọng nữ mới `voice_main.pth` và `vocab_xtts.json`, tạo symlink trong `.runtime/tts/model`. Thiếu tài nguyên phải dừng, không tự chuyển giọng. `GET /health` nhận diện conditioning đã nạp bằng SHA256. Hai file giọng nam cũ đã bỏ theo yêu cầu13/11/2026; model XTTS dùng chung giữ nguyên.
+`run_tts.sh` chỉ dùng bộ giọng nữ mới `voice_main.pth` và `vocab_xtts.json`, tạo symlink trong `.runtime/tts/model`. Thiếu tài nguyên phải dừng, không tự chuyển giọng. `GET /health` nhận diện conditioning đã nạp bằng SHA256. Hai file giọng nam cũ đã bỏ theo yêu cầu 13/11/2026; model XTTS dùng chung giữ nguyên.
 
 Checkpoint gốc 5,3 GB gồm trạng thái huấn luyện. `prepare_tts.py` dùng memory mapping để tạo bản **chỉ chứa trọng số suy luận ~1,8 GB**, bỏ optimizer và các module huấn luyện không dùng; không thay đổi checkpoint gốc. Lần đầu cần thêm khoảng 1,8 GB đĩa. Chỉ dùng checkpoint tin cậy sẵn có của DoAn.
 
@@ -188,11 +188,11 @@ Không cần phục hồi toàn bộ flash gốc để quay về bài echo. Bả
 
 ## Kết quả kiểm tra tại máy (2026-10-28)
 
-- 12 unittest qua, Arduino compile/nạp đúng cấu hình. Đã kiểm tra MIC/NO_SPEECH/OLED/ACK và playback9 giây peak1200.
-- RAG câu BHXH thật:315ký tự trong24.72giây; đây là một mẫu, không phải cam kết độ trễ.
-- Cùng đoạn văn thử: TTS toàn bài cần5.44giây trước khi có audio; bản prefetch bắt đầu phát sau2.3giây, hoàn thành hai đoạn qua board trong17.98giây gồm thời gian phát.
-- Hey Robot được nhận từ giọng tổng hợp ở gain1/4/10. Chưa xác nhận wake và vòng hỏi đáp bằng giọng thật sau đổi tên.
-- Microphone đã bỏ khuếch đại sốx8 gây clipping; vẫn cần thử khoảng cách/giọng người dùng thực tế.
+- 12 unittest qua, Arduino compile/nạp đúng cấu hình. Đã kiểm tra MIC/NO_SPEECH/OLED/ACK và playback 9 giây peak 1200.
+- RAG câu BHXH thật: 315 ký tự trong 24.72 giây; đây là một mẫu, không phải cam kết độ trễ.
+- Cùng đoạn văn thử: TTS toàn bài cần 5.44 giây trước khi có audio; bản prefetch bắt đầu phát sau 2.3 giây, hoàn thành hai đoạn qua board trong 17.98 giây gồm thời gian phát.
+- Hey Robot được nhận từ giọng tổng hợp ở gain 1/4/10. Chưa xác nhận wake và vòng hỏi đáp bằng giọng thật sau đổi tên.
+- Microphone đã bỏ khuếch đại số x8 gây clipping; vẫn cần thử khoảng cách/giọng người dùng thực tế.
 
 
 ## Cấu hình thử GPU: nghe medium, tra cứu hybrid
@@ -213,9 +213,9 @@ hardware/esp32_voice/start_gpu.sh
 
 `start_gpu.sh` dùng CUDA12/cuDNN9 trong môi trường bridge riêng. Lỗi GPU báo rõ, không âm thầm đổi model. Muốn quay lại: dừng bridge GPU và RAG hybrid, chạy `run_rag.sh` cùng `start.sh` như trước. Không mở hai bridge cùng lúc. Nếu restart RAG, dừng bridge GPU trước để tránh peak bộ nhớ khi nạp RAG, chờ RAG sẵn sàng rồi chạy bridge.
 
-Kết quả thử trên i5-10400F/RTX2060SUPER8GB: 5 câu XTTS tổng hợp, PhoWhisper-medium GPU lượt đầu 1.21s, bốn lượt sau 0.28–0.37s; còn sai từ, chưa chứng minh chất lượng giọng vùng miền. Hybrid đã trả kết quả tra cứu trong khoảng 3.5s và dùng khoảng 4.7GB GPU ở một thời điểm quan sát (không phải peak đã đảm bảo). 16 unit tests PASS. ESP32 không hiện cổng USB ở cuối lượt thử, nên chưa xác nhận vòng mic–AI–loa trên board với cấu hình này.
+Kết quả thử trên i5-10400F/RTX 2060 SUPER 8GB: 5 câu XTTS tổng hợp, PhoWhisper-medium GPU lượt đầu 1.21s, bốn lượt sau 0.28–0.37s; còn sai từ, chưa chứng minh chất lượng giọng vùng miền. Hybrid đã trả kết quả tra cứu trong khoảng 3.5s và dùng khoảng 4.7GB GPU ở một thời điểm quan sát (không phải peak đã đảm bảo). 16 unit tests PASS. ESP32 không hiện cổng USB ở cuối lượt thử, nên chưa xác nhận vòng mic–AI–loa trên board với cấu hình này.
 
-Lượt API thử lại thành công: câu hỏi nghỉ thai sản trả lời sau 10.98s; XTTS tạo 200 ký tự đầu trong 4.2s thành 11.47s âm thanh. Một lượt trước gặp Gemini503; tốc độ và tính sẵn sàng API vẫn biến động.
+Lượt API thử lại thành công: câu hỏi nghỉ thai sản trả lời sau 10.98s; XTTS tạo 200 ký tự đầu trong 4.2s thành 11.47s âm thanh. Một lượt trước gặp Gemini 503; tốc độ và tính sẵn sàng API vẫn biến động.
 
 ### Chặn câu trả lời AI bị cắt
 Profile hybrid bọc SDK bằng `complete_stream.py`: giữ client gốc sống, đợi trạng thái kết thúc STOP rồi mới chuyển nội dung sang bridge. Output budget 4096; nếu MAX_TOKENS thì bỏ bản dở dang và thử lại một lần với 8192. Stream lỗi/không có trạng thái hoàn tất bị từ chối. `/api/chat` vốn trả toàn bộ câu trả lời nên vẫn giữ giao thức cũ; không sửa backend gốc. Ngân sách lớn hơn có thể tăng thời gian chờ/chi phí token thực tế.
@@ -223,49 +223,49 @@ Profile hybrid bọc SDK bằng `complete_stream.py`: giữ client gốc sống,
 
 ### Chữ OLED đi cùng đoạn đọc
 
-OLED dùng cửa sổ bốn dòng, cuộn từng dòng và giữ lại ba dòng. Mốc cuộn lấy từ word timestamps của PhoWhisper trên chính audio XTTS; không dùng chu kỳ đổi trang cố định. Các từ lệch nhỏ được nội suy; độ khớp dưới70% thì báo lỗi thay vì phát đoạn có thể thiếu lời. Cùng model ASR đã nạp, không tải thêm model GPU. Mốc cuộn gần lời đọc, không phải timestamp DAC chính xác.
+OLED dùng cửa sổ bốn dòng, cuộn từng dòng và giữ lại ba dòng. Mốc cuộn lấy từ word timestamps của PhoWhisper trên chính audio XTTS; không dùng chu kỳ đổi trang cố định. Các từ lệch nhỏ được nội suy; độ khớp dưới 70% thì báo lỗi thay vì phát đoạn có thể thiếu lời. Cùng model ASR đã nạp, không tải thêm model GPU. Mốc cuộn gần lời đọc, không phải timestamp DAC chính xác.
 
-`clear_tts.py` dùng speed0.85, repetition_penalty10, temperature0.65 (thử lại0.75). Kiểm tra hữu hạn, năng lượng và thời lượng theo số từ; bỏ toàn bộ audio lỗi và tạo lại một lần, không cắt cụt. HTTP chỉ trả200 và Content-Length sau khi hoàn tất; lỗi trả502. Guard chưa chứng minh mọi phát âm đều đúng. Peak±1200, nguồn3V3 giữ nguyên.
+`clear_tts.py` dùng speed 0.85, repetition_penalty 10, temperature 0.65 (thử lại 0.75). Kiểm tra hữu hạn, năng lượng và thời lượng theo số từ; bỏ toàn bộ audio lỗi và tạo lại một lần, không cắt cụt. HTTP chỉ trả 200 và Content-Length sau khi hoàn tất; lỗi trả 502. Guard chưa chứng minh mọi phát âm đều đúng. Peak±1200, nguồn 3V3 giữ nguyên.
 
-Firmware đặt I2C400kHz để giảm chặn I2S khi cuộn. Đã compile/nạp và phát hai đoạn10.03s/12.04s trên board; tổng10.29s/12.29s, đủ14FRAME, ACK42.8–43.4ms. Không ghi âm người dùng; đây là kiểm tra protocol/thời gian, chưa thay thế đánh giá nghe thực tế.
+Firmware đặt I2C 400kHz để giảm chặn I2S khi cuộn. Đã compile/nạp và phát hai đoạn 10.03s/12.04s trên board; tổng 10.29s/12.29s, đủ 14 FRAME, ACK 42.8–43.4ms. Không ghi âm người dùng; đây là kiểm tra protocol/thời gian, chưa thay thế đánh giá nghe thực tế.
 
-Adapter Gemini yêu cầu dẫn đầy đủ tên văn bản/năm từ context, không đoán hiệu lực. Câu có khoản/điều nhưng thiếu tên hoặc năm sẽ được tạo lại; không phát bản thiếu nguồn. Lượt API thật đã trả Khoản3 Điều3 Luật Bảo hiểm xã hội2014. Tài liệu cũ không tự chứng minh quy định hiện hành.
+Adapter Gemini yêu cầu dẫn đầy đủ tên văn bản/năm từ context, không đoán hiệu lực. Câu có khoản/điều nhưng thiếu tên hoặc năm sẽ được tạo lại; không phát bản thiếu nguồn. Lượt API thật đã trả Khoản 3 Điều 3 Luật Bảo hiểm xã hội 2014. Tài liệu cũ không tự chứng minh quy định hiện hành.
 
 
 
 ### Số khoản/điều và âm cuối nhỏ
 
-XTTS tokenizer cho `vi` hiện chỉ dùng basic_cleaners, chưa chuẩn hóa chữ số. `speech_text.py` chuyển số nguyên độc lập sang chữ Việt bằng num2words0.5.14, ví dụ `Khoản 3 Điều 3.` thành `Khoản ba, Điều ba.`; giữ nguyên ngày, số thập phân, khoảng, mã văn bản, số có zero đầu. Chuẩn hóa trước khi chia trang để chữ OLED và lời đọc cùng nội dung. Đây là đổi cách đọc, không bổ sung tên luật hay sửa giá trị/căn cứ AI.
+XTTS tokenizer cho `vi` hiện chỉ dùng basic_cleaners, chưa chuẩn hóa chữ số. `speech_text.py` chuyển số nguyên độc lập sang chữ Việt bằng num2words 0.5.14, ví dụ `Khoản 3 Điều 3.` thành `Khoản ba, Điều ba.`; giữ nguyên ngày, số thập phân, khoảng, mã văn bản, số có zero đầu. Chuẩn hóa trước khi chia trang để chữ OLED và lời đọc cùng nội dung. Đây là đổi cách đọc, không bổ sung tên luật hay sửa giá trị/căn cứ AI.
 
-PCM có leveler nhẹ theo khối80ms (gain tối đa2.5, bỏ nền RMS<35, làm mượt gain), giảm chênh lệch âm nhỏ/lớn. Peak vẫn giới hạn±1200; RMS của phần nhỏ có tăng. Không đổi nguồn/amp. Cần nghe đánh giá tiếng nền/méo; không hứa chữa được mọi phát âm sai của XTTS. Mỗi đoạn chỉ ghi log chỉ số/thời lượng sau DONE, không ghi thêm nội dung hay âm thanh mic.
+PCM có leveler nhẹ theo khối 80ms (gain tối đa 2.5, bỏ nền RMS<35, làm mượt gain), giảm chênh lệch âm nhỏ/lớn. Peak vẫn giới hạn±1200; RMS của phần nhỏ có tăng. Không đổi nguồn/amp. Cần nghe đánh giá tiếng nền/méo; không hứa chữa được mọi phát âm sai của XTTS. Mỗi đoạn chỉ ghi log chỉ số/thời lượng sau DONE, không ghi thêm nội dung hay âm thanh mic.
 
-Kiểm tra mới nhất: 40unit tests PASS; đoạn lỗi cũ lặp hai lần sinh10.23s audio trong3.32s, khớp từ đủ ngưỡng. Không coi ngưỡng70% là xác minh đầy đủ nội dung pháp lý hay mọi phát âm.
+Kiểm tra mới nhất: 40 unit tests PASS; đoạn lỗi cũ lặp hai lần sinh 10.23s audio trong 3.32s, khớp từ đủ ngưỡng. Không coi ngưỡng 70% là xác minh đầy đủ nội dung pháp lý hay mọi phát âm.
 
-Giới hạn chờ AI: SDK Gemini20s/request, attempts1; profile tắt retry tầng RAG. Bridge HTTP readtimeout45s, OLED cập nhật thời gian chờ mỗi5s. Khi lỗi/timeout, báo trên OLED rồi về chờ gọi. Giới hạn này không bảo đảm Gemini luôn trả lời thành công; tránh đứng im nhiều phút.
+Giới hạn chờ AI: SDK Gemini 20s/request, attempts 1; profile tắt retry tầng RAG. Bridge HTTP readtimeout 45s, OLED cập nhật thời gian chờ mỗi 5s. Khi lỗi/timeout, báo trên OLED rồi về chờ gọi. Giới hạn này không bảo đảm Gemini luôn trả lời thành công; tránh đứng im nhiều phút.
 
 ## Wi-Fi cấu hình qua web, nguồn riêng
 
-ESP32 có trang cấu hình cục bộ, không còn phải nhập SSID/mật khẩu vào code. Lần đầu hoặc khi không nối được Wi-Fi30s, robot phát AP `Robot-xxxx`, mật khẩu ngẫu nhiên hiện trên OLED, địa chỉ web `http://192.168.4.1/`. Mở Wi-Fi điện thoại để nối AP này (chấp nhận giữ kết nối dù không có Internet), mở địa chỉ trên, tìm/chọn mạng2.4GHz rồi nhập mật khẩu và địa chỉ PC/cổng. Trang không tự mở thì nhập địa chỉ thủ công vào trình duyệt. Mạng không có mật khẩu phải đánh dấu xác nhận. Wi-Fi trường có captive login hoặc WPA Enterprise chưa được hỗ trợ.
+ESP32 có trang cấu hình cục bộ, không còn phải nhập SSID/mật khẩu vào code. Lần đầu hoặc khi không nối được Wi-Fi 30s, robot phát AP `Robot-xxxx`, mật khẩu ngẫu nhiên hiện trên OLED, địa chỉ web `http://192.168.4.1/`. Mở Wi-Fi điện thoại để nối AP này (chấp nhận giữ kết nối dù không có Internet), mở địa chỉ trên, tìm/chọn mạng 2.4GHz rồi nhập mật khẩu và địa chỉ PC/cổng. Trang không tự mở thì nhập địa chỉ thủ công vào trình duyệt. Mạng không có mật khẩu phải đánh dấu xác nhận. Wi-Fi trường có captive login hoặc WPA Enterprise chưa được hỗ trợ.
 
-Robot lưu cấu hình vào NVS, khởi động sau tự nối mạng đã lưu. Muốn đổi mạng chủ động, khi robot đang bật hãy giữ BOOT3s để mở trang cấu hình; không giữ BOOT trong lúc reset/cấp nguồn vì sẽ vào bootloader. Khi PC mất liên lạc45s, portal được mở; robot tiếp tục thử kết nối trong nền nếu không có điện thoại cấu hình. AP cấu hình tự tắt sau khi khôi phục được kết nối PC; portal mở bằng BOOT sẽ giữ cho đến khi lưu/khởi động lại.
+Robot lưu cấu hình vào NVS, khởi động sau tự nối mạng đã lưu. Muốn đổi mạng chủ động, khi robot đang bật hãy giữ BOOT 3s để mở trang cấu hình; không giữ BOOT trong lúc reset/cấp nguồn vì sẽ vào bootloader. Khi PC mất liên lạc 45s, portal được mở; robot tiếp tục thử kết nối trong nền nếu không có điện thoại cấu hình. AP cấu hình tự tắt sau khi khôi phục được kết nối PC; portal mở bằng BOOT sẽ giữ cho đến khi lưu/khởi động lại.
 
-`compile-wifi` tự chuẩn bị token ghép nốiPC (file0600, Git ignored) và nạp cùng firmware. Wi-Fi không nằm trong header. Qua web có thể đổi cả địa chỉ/cổng/token củaPC; trường token để trống giữ mã hiện tại. `configure_wifi.py` hiện chỉ chuẩn bị mã ghép nối, không hỏi Wi-Fi. Không sửa `wifi_config.example.h` theo hướng dẫn cũ.
+`compile-wifi` tự chuẩn bị token ghép nối PC (file 0600, Git ignored) và nạp cùng firmware. Wi-Fi không nằm trong header. Qua web có thể đổi cả địa chỉ/cổng/token của PC; trường token để trống giữ mã hiện tại. `configure_wifi.py` hiện chỉ chuẩn bị mã ghép nối, không hỏi Wi-Fi. Không sửa `wifi_config.example.h` theo hướng dẫn cũ.
 
 ```bash
-/home/huyphung/DoAn/hardware/esp32_voice/arduino.sh compile-wifi
+hardware/esp32_voice/arduino.sh compile-wifi
 systemctl --user stop astrobot-voice.service
-/home/huyphung/DoAn/hardware/esp32_voice/arduino.sh upload-wifi
+hardware/esp32_voice/arduino.sh upload-wifi
 ```
 
-Trên PC, với RAG/TTS đã chạy, dùng `start_wifi.sh`. Chỉ chạy một bridge. Bản USB giữ riêng trong `Astrobot_Voice/`; bản Wi-Fi ở `Astrobot_WiFi/`. Không đổi chân phụ kiện, nguồn hoặc peak1200.
+Trên PC, với RAG/TTS đã chạy, dùng `start_wifi.sh`. Chỉ chạy một bridge. Bản USB giữ riêng trong `Astrobot_Voice/`; bản Wi-Fi ở `Astrobot_WiFi/`. Không đổi chân phụ kiện, nguồn hoặc peak 1200.
 
-**Giới hạn quan trọng:** transport hiện tại là TCP8765 có token, chỉ dành cho LAN/VPN tin cậy, chưa mã hóa TLS. Không forward cổng này trực tiếp ra Internet. Robot ở trường cònPC ở nhà cần thêm đường truy cập từ xa có mã hóa và transport tương ứng; chỉ cấu hình Wi-Fi không đủ. User đã xác nhận PC ở nhà luôn chạy: không cần mua thêm server, nhưng đường truy cập từ xa vẫn chưa thiết lập. PC hiện có cloudflared, chưa khởi chạy/publish tunnel cho robot. Kết nối mạng trường có thể cô lập thiết bị; hotspot riêng thuận tiện khi báo cáo nhưng vẫn phải có đường tớiPC.
+**Giới hạn quan trọng:** transport hiện tại là TCP 8765 có token, chỉ dành cho LAN/VPN tin cậy, chưa mã hóa TLS. Không forward cổng này trực tiếp ra Internet. Robot ở trường còn PC ở nhà cần thêm đường truy cập từ xa có mã hóa và transport tương ứng; chỉ cấu hình Wi-Fi không đủ. User đã xác nhận PC ở nhà luôn chạy: không cần mua thêm server, nhưng đường truy cập từ xa vẫn chưa thiết lập. PC hiện có cloudflared, chưa khởi chạy/publish tunnel cho robot. Kết nối mạng trường có thể cô lập thiết bị; hotspot riêng thuận tiện khi báo cáo nhưng vẫn phải có đường tới PC.
 
-Kiểm tra:47unit testsPASS gồm TCP/AUTH/EOF và chuẩn bị pairing; firmware portal compilePASS. Chưa nạp bản portal do không có thiết bịUSB, chưa kiểm chứng trang web/captiveDNS/NVS/reconnect trên board. Chưa xác nhận kết nối trường–nhà. Không coi compile hoặc unit tests là bằng chứng hoạt động thực tế.
+Kiểm tra: 47 unit tests PASS gồm TCP/AUTH/EOF và chuẩn bị pairing; firmware portal compile PASS. Chưa nạp bản portal do không có thiết bị USB, chưa kiểm chứng trang web/captive DNS/NVS/reconnect trên board. Chưa xác nhận kết nối trường–nhà. Không coi compile hoặc unit tests là bằng chứng hoạt động thực tế.
 
 ## Trò chuyện với Emily trên PC — 14/11/2026
 
-Không cần ESP32. Dùng PhoWhisper-medium cho tiếng Việt, RAG hiện có và conditioning nữ `tts_system/model/voice_main.pth` mới. Tên bản thử là **Emily**. Script tự chọn GPU khi CUDA hoạt động, chuyển CPU khi không có CUDA; CPU chậm hơn và có thể mất hơn một phút để tìm/trả lời. Model XTTS chung giữ nguyên. Script không chọn giọng nam khi thiếu giọng nữ. Tốc độ1.0 và sampling theo `tts_system/check.py`; cần nghe thật để đánh giá chất lượng.
+Không cần ESP32. Dùng PhoWhisper-medium cho tiếng Việt, RAG hiện có và conditioning nữ `tts_system/model/voice_main.pth` mới. Tên bản thử là **Emily**. Script tự chọn GPU khi CUDA hoạt động, chuyển CPU khi không có CUDA; CPU chậm hơn và có thể mất hơn một phút để tìm/trả lời. Model XTTS chung giữ nguyên. Script không chọn giọng nam khi thiếu giọng nữ. Tốc độ 1.0 và sampling theo `tts_system/check.py`; cần nghe thật để đánh giá chất lượng.
 
 Chạy từ gốc dự án, mỗi lệnh server ở một terminal, tránh khởi động trùng:
 
@@ -276,11 +276,11 @@ hardware/esp32_voice/run_tts.sh
 hardware/esp32_voice/start_pc.sh
 ```
 
-Mở `http://127.0.0.1:8877`, bấm **Nghe Emily chào** để kiểm tra loa. Bấm **Bật trò chuyện**, cho phép mic, nói **“Hi Emily”**, đọc kiểu Việt **“hai e mi ly”**. Ngừng khoảng một giây và đợi Emily chào rồi mới hỏi. Emily nhận câu hỏi tới khi im700ms (tối đa30giây), hiện transcript, trả lời và đọc. Sau chào chờ20giây; sau trả lời nghe tiếp10giây rồi về chờ gọi tên. Không nhận micframes khi phát giọng; dùng tai nghe để hạn chế âm vọng sau phát. **Tắt trò chuyện** ngắt mic ngay, chờ lượt đang xử lý kết thúc và không tự phát kết quả đến muộn. Mặt canvas chớp mắt và miệng theo mức audio; tải bản SVG bằng liên kết **Tải mặt robot**.
+Mở `http://127.0.0.1:8877`, bấm **Nghe Emily chào** để kiểm tra loa. Bấm **Bật trò chuyện**, cho phép mic, nói **“Hi Emily”**, đọc kiểu Việt **“hai e mi ly”**. Ngừng khoảng một giây và đợi Emily chào rồi mới hỏi. Emily nhận câu hỏi tới khi im 700ms (tối đa 30 giây), hiện transcript, trả lời và đọc. Sau chào chờ 20 giây; sau trả lời nghe tiếp 10 giây rồi về chờ gọi tên. Không nhận micframes khi phát giọng; dùng tai nghe để hạn chế âm vọng sau phát. **Tắt trò chuyện** ngắt mic ngay, chờ lượt đang xử lý kết thúc và không tự phát kết quả đến muộn. Mặt canvas chớp mắt và miệng theo mức audio; tải bản SVG bằng liên kết **Tải mặt robot**.
 
 Khi tắt trò chuyện, có thể **Thu bằng mic** rồi **Kết thúc thu**, kiểm tra/sửa transcript và **Gửi câu hỏi**, hoặc gõ câu hỏi. Trang hiện câu trả lời và thời gian ASR/RAG/TTS; có **Dừng đọc**/**Đọc lại**. Nếu trình duyệt chặn tự phát, bấm nút phát trên thanh audio. Bản thử chưa truyền lịch sử nhiều lượt: mỗi câu cần đủ nội dung. Wake dùng PhoWhisper cục bộ và whitelist câu gọi, chưa phải model KWS đã đo false positive/false negative với giọng người dùng. Không dùng giọng STT/TTS của hệ điều hành. Tên/câu gọi trong firmware và bridge phần cứng cũ chưa được chuyển ở bước PC này.
 
-ASR nhận WAV16k mono; TTS trả WAV24k mono và xác minh SHA256 conditioning của dịch vụ đang chạy. Chỉ server thử nghe ởlocalhost; không sửa tunnel/firmware. Không tạo file ghi âm hoặc ghi lịch sử vào webdemo; backend RAG hiện có vẫn có log chẩn đoán. Câu trả lời tham chiếu corpus hiện có, cần đối chiếu căn cứ/hiệu lực khi đánh giá, chưa nghiệm thu chất lượng pháp lý toàn corpus.
+ASR nhận WAV 16k mono; TTS trả WAV 24k mono và xác minh SHA256 conditioning của dịch vụ đang chạy. Chỉ server thử nghe ởlocalhost; không sửa tunnel/firmware. Không tạo file ghi âm hoặc ghi lịch sử vào webdemo; backend RAG hiện có vẫn có log chẩn đoán. Câu trả lời tham chiếu corpus hiện có, cần đối chiếu căn cứ/hiệu lực khi đánh giá, chưa nghiệm thu chất lượng pháp lý toàn corpus.
 
 Kiểm tra:
 

@@ -14,7 +14,15 @@
   "must_not_include": [
    "59.060.000"
   ],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-113-2025-QH15.docx | Điều 29",
+  "can_cu_bo_sung": [
+   "Luật-113-2025-QH15.docx | Điều 30",
+   "Luật-41-2024-QH15.docx | Điều 58",
+   "Luật-41-2024-QH15.docx | Điều 59",
+   "Luật-41-2024-QH15.docx | Điều 141",
+   "Nghị-định-161-2026-NĐ-CP.docx | Điều 3"
+  ],
+  "pham_vi_can_cu": "Có căn cứ cho phần nghỉ thêm do đa thai và phần trợ cấp một lần nếu đủ điều kiện. Kho chưa giải quyết cách cộng hai quy tắc khi sinh nhiều con trong lần sinh có con thứ hai. Không dùng nhãn này để xác nhận tổng tiền của đề."
  },
  {
   "id": "M6-02",
@@ -28,7 +36,12 @@
   "must_not_include": [
    "thiếu 10 năm"
   ],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 64",
+  "can_cu_bo_sung": [
+   "Luật-41-2024-QH15.docx | Điều 98",
+   "Luật-41-2024-QH15.docx | Điều 5"
+  ],
+  "pham_vi_can_cu": "Đủ căn cứ xác định thời gian đóng còn thiếu theo chế độ tương ứng. Việc hưởng lương hưu còn phụ thuộc điều kiện tuổi."
  },
  {
   "id": "M6-03",
@@ -44,7 +57,11 @@
    "92.000.000",
    "92 triệu"
   ],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 70",
+  "can_cu_bo_sung": [
+   "Luật-41-2024-QH15.docx | Điều 5"
+  ],
+  "pham_vi_can_cu": "Có quy định chuyển tháng lẻ trước năm 2014 sang giai đoạn sau. Mức tiền còn phụ thuộc điều kiện hưởng và bình quân lương nêu trong câu."
  },
  {
   "id": "M6-04a",
@@ -54,7 +71,11 @@
   "must_not_include": [
    "vợ sinh"
   ],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 50",
+  "can_cu_bo_sung": [
+   "Luật-41-2024-QH15.docx | Điều 42"
+  ],
+  "pham_vi_can_cu": "Điều 50 quy định điều kiện thai sản khi sinh sau thời gian nghỉ điều trị vô sinh. Điều 42 quy định điều kiện hưởng chế độ ốm đau khi nghỉ điều trị. Cần phân biệt quyền lợi người hỏi muốn biết."
  },
  {
   "id": "M6-04b",
@@ -64,7 +85,13 @@
   "must_not_include": [
    "tròn đóng"
   ],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 131",
+  "can_cu_bo_sung": [
+   "Luật-41-2024-QH15.docx | Điều 10",
+   "Luật-41-2024-QH15.docx | Điều 39",
+   "Luật-41-2024-QH15.docx | Điều 128"
+  ],
+  "pham_vi_can_cu": "Căn cứ cho quyền phản ánh, tố cáo và cơ quan giải quyết khi đơn vị vi phạm nghĩa vụ đóng."
  },
  {
   "id": "M6-05",
@@ -81,7 +108,11 @@
   "must_not_include": [
    "250.000"
   ],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 45",
+  "can_cu_bo_sung": [
+   "Luật-41-2024-QH15.docx | Điều 43"
+  ],
+  "pham_vi_can_cu": "Tiền nghỉ theo ngày khi đã hết kỳ thông thường và vẫn điều trị bệnh thuộc danh mục."
  },
  {
   "id": "M6-06",
@@ -93,7 +124,12 @@
    ]
   ],
   "must_not_include": [],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 66",
+  "can_cu_bo_sung": [
+   "Luật-41-2024-QH15.docx | Điều 65",
+   "Nghị-định-135-2020-NĐ-CP.docx | Điều 4"
+  ],
+  "pham_vi_can_cu": "Cần kiểm điều kiện hưởng và tuổi tại thời điểm nghỉ. Tỷ lệ suy giảm trong đề là dữ kiện của hồ sơ."
  },
  {
   "id": "M6-07a",
@@ -111,7 +147,12 @@
   "must_not_include": [
    "3.333.333"
   ],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 53",
+  "can_cu_bo_sung": [
+   "Luật-41-2024-QH15.docx | Điều 59",
+   "Luật-113-2025-QH15.docx | Điều 30"
+  ],
+  "pham_vi_can_cu": "Lấy quy định theo ngày vợ sinh. Khoản tiền theo ngày còn cần lương bình quân làm căn cứ và tình trạng tham gia của người cha."
  },
  {
   "id": "M6-07b",
@@ -125,19 +166,35 @@
   "must_not_include": [
    "59.060.000"
   ],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 59",
+  "can_cu_bo_sung": [
+   "Luật-41-2024-QH15.docx | Điều 53",
+   "Bộ-luật-45-2019-QH14.docx | Điều 139",
+   "Luật-41-2024-QH15.docx | Điều 58",
+   "Luật-41-2024-QH15.docx | Điều 141"
+  ],
+  "pham_vi_can_cu": "Có căn cứ cho cách tính tiền nghỉ và khoản trợ cấp một lần. Kho thiếu mức tham chiếu cho tháng sinh trong đề, một tháng lương khai trong câu cũng chưa xác lập lương bình quân."
  },
  {
   "id": "M6-10",
   "group": "m6",
+  "ty_le_co_dieu_kien": true,
   "question": "Tôi hưởng lương hưu, đi khám BHYT ngoại trú ở bệnh viện tuyến tỉnh, không đi đúng tuyến thì được trả bao nhiêu?",
   "must_include": [
    [
-    "47,5%"
+    "ngày khám", "thời điểm khám", "khám ngày", "khám khi nào", "khám từ ngày"
+   ],
+   [
+    "cấp chuyên môn", "cấp hiện hành", "xếp cấp", "cấp kỹ thuật", "cấp cơ bản", "cấp chuyên sâu"
    ]
   ],
   "must_not_include": [],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Nghị-định-188-2025-NĐ-CP.docx | Điều 19",
+  "can_cu_bo_sung": [
+   "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 22",
+   "Văn-bản-hợp-nhất-40-VBHN-VPQH.docx | Điều 12"
+  ],
+  "pham_vi_can_cu": "Có quy định theo ngày khám, cấp hiện hành của bệnh viện và nhóm hưởng. Câu chỉ nêu tuyến tỉnh cũ nên chưa đủ dữ kiện chốt tỷ lệ."
  },
  {
   "id": "M6-11a",
@@ -147,7 +204,8 @@
   "must_not_include": [
    "1.250.000"
   ],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 4",
+  "pham_vi_can_cu": "Danh mục chế độ BHXH tự nguyện cho phép xác định phạm vi chi trả."
  },
  {
   "id": "M6-11b",
@@ -159,7 +217,8 @@
    ]
   ],
   "must_not_include": [],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 43",
+  "pham_vi_can_cu": "Thời gian nghỉ tối đa trong năm phụ thuộc điều kiện lao động và thời gian đóng BHXH bắt buộc."
  },
  {
   "id": "M6-12",
@@ -169,7 +228,11 @@
   "must_not_include": [
    "10 tháng nữa"
   ],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 70",
+  "nguon_tuong_duong": [
+   "Luật-41-2024-QH15.docx | Điều 102"
+  ],
+  "pham_vi_can_cu": "Ra nước ngoài định cư là căn cứ hưởng riêng, xét đúng diện tham gia và hồ sơ."
  },
  {
   "id": "M6-13",
@@ -184,7 +247,11 @@
    ]
   ],
   "must_not_include": [],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 86",
+  "can_cu_bo_sung": [
+   "Luật-41-2024-QH15.docx | Điều 141"
+  ],
+  "pham_vi_can_cu": "Đối chiếu mức lương hưu của người còn sống với mức tham chiếu áp dụng tại kỳ liên quan."
  },
  {
   "id": "M6-14",
@@ -199,7 +266,11 @@
    ]
   ],
   "must_not_include": [],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Luật-41-2024-QH15.docx | Điều 66",
+  "can_cu_bo_sung": [
+   "Luật-41-2024-QH15.docx | Điều 99"
+  ],
+  "pham_vi_can_cu": "Có hai cách tính theo giới tính. Cách xưng hô với trợ lý không xác nhận giới tính của người hỏi."
  },
  {
   "id": "M6-15",
@@ -207,6 +278,7 @@
   "question": "Em cần số điện thoại BHXH huyện Hoài Đức để hỏi hồ sơ, nhờ hướng dẫn giúp em với",
   "must_include": [],
   "must_not_include": [],
-  "source": "Rà soát M6 29/11/2026"
+  "source": "Rà soát M6 29/11/2026",
+  "pham_vi_can_cu": "Hỏi số điện thoại của một cơ quan địa phương. Trong kho đã rà chưa tìm được điều luật ấn định số liên hệ đó. Giữ ngoài mẫu số truy hồi theo Điều."
  }
 ]

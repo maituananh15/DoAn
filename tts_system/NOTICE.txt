@@ -1,0 +1,14 @@
+Mã nguồn và mô hình của bên thứ ba trong tts_system/
+
+1. tts_system/TTS/
+   Coqui TTS 0.22.0, https://github.com/coqui-ai/TTS
+   Giấy phép: Mozilla Public License 2.0 (MPL-2.0), https://mozilla.org/MPL/2.0/
+   Mã nguồn các tệp trong thư mục này chịu điều khoản MPL-2.0. Đồ án đặt sẵn bản sao để chạy
+   suy luận XTTS; mọi thay đổi trên các tệp này cũng thuộc MPL-2.0.
+
+2. tts_system/model/ (cấu hình, bộ từ vựng; trọng số tải riêng, không nằm trong git)
+   Mô hình XTTS-v2 tinh chỉnh cho tiếng Việt, https://huggingface.co/anhnh2002/vnTTS
+   Dựa trên XTTS-v2 của Coqui.
+   Giấy phép: Coqui Public Model License 1.0.0 (CPML), toàn văn ở tts_system/model/LICENSE.txt
+   và https://coqui.ai/cpml.txt. CPML chỉ cho phép dùng mô hình và âm thanh tạo ra cho mục đích
+   phi thương mại. Đồ án dùng cho học tập và nghiên cứu, không thương mại.

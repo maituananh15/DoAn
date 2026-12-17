@@ -1,4 +1,4 @@
-"""Lưu tài khoản, hội thoại và liên kết robot trong SQLite."""
+"""Lưu tài khoản quản trị, robot và các lượt tư vấn trong SQLite (cổng robot ghi, trang quản trị đọc)."""
 
 from __future__ import annotations
 
@@ -20,15 +20,6 @@ _DUMMY_HASH_LOCK = Lock()
 _INVALID_CODE = "Mã không đúng hoặc đã hết hạn."
 
 
-class PairedDevice(str):
-    """Mã robot vừa liên kết; moved cho biết robot được chuyển từ tài khoản khác sang."""
-
-    moved = False
-_OWNERSHIP = """
-    ((c.source = 'web' AND c.account_id = ?)
-     OR (c.source = 'robot' AND c.owner_id = ?))
-"""
-_CONVERSATION_COLUMNS = "c.id, c.title, c.source, c.device_id, c.created_at, c.updated_at"
 _SCHEMA = (
     """CREATE TABLE IF NOT EXISTS accounts (
         id INTEGER PRIMARY KEY,
@@ -81,6 +72,13 @@ _SCHEMA = (
         account_id INTEGER NOT NULL REFERENCES accounts(id),
         at REAL NOT NULL
     )""",
+    """CREATE TABLE IF NOT EXISTS robot_errors (
+        id INTEGER PRIMARY KEY,
+        device_id TEXT NOT NULL REFERENCES devices(device_id),
+        question TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        created_at REAL NOT NULL
+    )""",
     "CREATE INDEX IF NOT EXISTS idx_messages_conversation_time ON messages(conversation_id, created_at)",
     "CREATE INDEX IF NOT EXISTS idx_conversations_account ON conversations(account_id)",
     "CREATE INDEX IF NOT EXISTS idx_conversations_device ON conversations(device_id)",
@@ -91,7 +89,17 @@ _SCHEMA = (
 )
 
 
-def _fold(value: str | None) -> str:
+# Mọi lượt hỏi của robot: lượt đã trả lời (messages) và lượt hỏng (robot_errors).
+# Hội thoại của web người dùng trước đây vẫn nằm trong tệp dữ liệu nhưng không đưa vào đây.
+_TURNS = """
+    SELECT m.id, c.id AS conversation_id, c.device_id, m.question, m.answer, m.duration_ms, m.status, m.created_at
+    FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE c.source = 'robot'
+    UNION ALL
+    SELECT id, NULL, device_id, question, reason, NULL, 'loi', created_at FROM robot_errors
+"""
+
+
+def fold(value: str | None) -> str:
     decomposed = unicodedata.normalize("NFD", value or "")
     return "".join(char for char in decomposed if not unicodedata.combining(char)).replace("đ", "d").replace("Đ", "d").casefold()
 
@@ -151,6 +159,11 @@ class EmilyStore:
             for statement in _SCHEMA:
                 conn.execute(statement)
             self._add_robot_owner(conn)
+            self._add_column(conn, "accounts", "session_version", "INTEGER NOT NULL DEFAULT 0")
+            # Tài khoản của web người dùng trước đây không có quyền quản trị.
+            self._add_column(conn, "accounts", "is_admin", "INTEGER NOT NULL DEFAULT 0")
+            self._add_column(conn, "messages", "duration_ms", "INTEGER")
+            self._add_column(conn, "messages", "status", "TEXT")
 
     @staticmethod
     def _add_robot_owner(conn) -> None:
@@ -164,6 +177,11 @@ class EmilyStore:
                           (SELECT d.account_id FROM devices d WHERE d.device_id = conversations.device_id)
                         WHERE source = 'robot'""")
 
+    @staticmethod
+    def _add_column(conn, table: str, name: str, kind: str) -> None:
+        if name not in {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+
     @contextmanager
     def _connection(self, *, write: bool = False):
         conn = sqlite3.connect(self.path, timeout=5)
@@ -172,14 +190,14 @@ class EmilyStore:
             conn.execute("PRAGMA foreign_keys=ON")
             conn.execute("PRAGMA busy_timeout=5000")
             conn.execute("PRAGMA journal_mode=WAL")
-            conn.create_function("fold", 1, _fold, deterministic=True)
+            conn.create_function("fold", 1, fold, deterministic=True)
             conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             with conn:
                 yield conn
         finally:
             conn.close()
 
-    def create_account(self, username: str, display_name: str, password: str, *, now=None) -> int:
+    def create_admin(self, username: str, display_name: str, password: str, *, now=None) -> int:
         from werkzeug.security import generate_password_hash
 
         username = username.strip().lower()
@@ -193,30 +211,38 @@ class EmilyStore:
         with self._connection(write=True) as conn:
             if conn.execute("SELECT 1 FROM accounts WHERE username = ?", (username,)).fetchone():
                 raise ValueError("Tên đăng nhập đã tồn tại.")
-            cursor = conn.execute(
-                "INSERT INTO accounts(username, display_name, password_hash, created_at) VALUES (?, ?, ?, ?)",
+            return conn.execute(
+                "INSERT INTO accounts(username, display_name, password_hash, created_at, is_admin) VALUES (?, ?, ?, ?, 1)",
                 (username, display_name, password_hash, _epoch(now)),
-            )
-            return cursor.lastrowid
+            ).lastrowid
+
+    def grant_admin(self, username: str) -> bool:
+        """Cấp quyền quản trị cho tài khoản đã có; False khi không có tài khoản đó."""
+        with self._connection(write=True) as conn:
+            return conn.execute("UPDATE accounts SET is_admin = 1 WHERE username = ?",
+                                (username.strip().lower(),)).rowcount == 1
 
     def get_account(self, account_id: int) -> dict | None:
         with self._connection() as conn:
             row = conn.execute(
-                "SELECT id, username, display_name, created_at FROM accounts WHERE id = ?", (account_id,)
+                "SELECT id, username, display_name, created_at, session_version, is_admin FROM accounts WHERE id = ?",
+                (account_id,)
             ).fetchone()
             return dict(row) if row else None
-
-    def set_display_name(self, account_id: int, display_name: str) -> None:
-        if not isinstance(display_name, str) or not 1 <= len(display_name.strip()) <= 50:
-            raise ValueError("Tên hiển thị phải có từ 1 đến 50 ký tự.")
-        with self._connection(write=True) as conn:
-            conn.execute("UPDATE accounts SET display_name = ? WHERE id = ?", (display_name.strip(), account_id))
 
     def check_login(self, username: str, password: str, now=None) -> int | None:
         from werkzeug.security import check_password_hash
 
         username = username.strip().lower()
         at = _epoch(now)
+        with self._connection() as conn:
+            lock = conn.execute("SELECT locked_until FROM login_locks WHERE username = ?", (username,)).fetchone()
+            account = conn.execute("SELECT id, password_hash FROM accounts WHERE username = ? AND is_admin = 1",
+                                   (username,)).fetchone()
+        if lock and at < lock["locked_until"]:
+            raise LockedOut(lock["locked_until"])
+        # scrypt chạy ngoài giao dịch ghi để không chặn các thao tác ghi khác.
+        valid = check_password_hash(account["password_hash"] if account else _dummy_hash(), password)
         locked_until = None
         with self._connection(write=True) as conn:
             lock = conn.execute("SELECT locked_until FROM login_locks WHERE username = ?", (username,)).fetchone()
@@ -225,8 +251,6 @@ class EmilyStore:
                     raise LockedOut(lock["locked_until"])
                 conn.execute("DELETE FROM login_locks WHERE username = ?", (username,))
                 conn.execute("DELETE FROM login_failures WHERE username = ?", (username,))
-            account = conn.execute("SELECT id, password_hash FROM accounts WHERE username = ?", (username,)).fetchone()
-            valid = check_password_hash(account["password_hash"] if account else _dummy_hash(), password)
             if account and valid:
                 conn.execute("DELETE FROM login_failures WHERE username = ?", (username,))
                 return account["id"]
@@ -247,110 +271,56 @@ class EmilyStore:
     def change_password(self, account_id: int, old: str, new: str) -> bool:
         from werkzeug.security import check_password_hash, generate_password_hash
 
-        with self._connection(write=True) as conn:
+        with self._connection() as conn:
             account = conn.execute("SELECT password_hash FROM accounts WHERE id = ?", (account_id,)).fetchone()
-            if not account or not check_password_hash(account["password_hash"], old):
-                return False
-            _validate_password(new)
-            conn.execute("UPDATE accounts SET password_hash = ? WHERE id = ?",
-                         (generate_password_hash(new, method="scrypt"), account_id))
-            return True
+        if not account or not check_password_hash(account["password_hash"], old):
+            return False
+        _validate_password(new)
+        new_hash = generate_password_hash(new, method="scrypt")
+        with self._connection(write=True) as conn:
+            # Chỉ ghi nếu mật khẩu chưa bị đổi ở yêu cầu khác trong lúc kiểm tra.
+            cursor = conn.execute(
+                """UPDATE accounts SET password_hash = ?, session_version = session_version + 1
+                   WHERE id = ? AND password_hash = ?""",
+                (new_hash, account_id, account["password_hash"]),
+            )
+            return cursor.rowcount == 1
 
     @staticmethod
     def _ensure_device(conn, device_id: str) -> None:
         conn.execute("INSERT INTO devices(device_id, name) VALUES (?, 'Emily') ON CONFLICT(device_id) DO NOTHING", (device_id,))
 
     @staticmethod
-    def _insert_conversation(conn, account_id, source, title, device_id, at) -> int:
-        cursor = conn.execute(
-            """INSERT INTO conversations(account_id, source, title, device_id, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?)""",
-            (account_id, source, title[:80], device_id, at, at),
-        )
-        return cursor.lastrowid
-
-    def new_conversation(self, account_id: int | None, source: str, title: str, device_id=None, *, now=None) -> int:
-        if source not in ("web", "robot"):
-            raise ValueError("Nguồn hội thoại không hợp lệ.")
-        if source == "web" and account_id is None:
-            raise ValueError("Cuộc trò chuyện web phải thuộc một tài khoản.")
-        if source == "robot" and not device_id:
-            raise ValueError("Cuộc trò chuyện robot phải có mã robot.")
-        with self._connection(write=True) as conn:
-            if source == "robot":
-                account_id = None
-                self._ensure_device(conn, device_id)
-            return self._insert_conversation(conn, account_id, source, title, device_id, _epoch(now))
+    def _insert_conversation(conn, device_id, owner_id, title, at) -> int:
+        return conn.execute(
+            """INSERT INTO conversations(source, title, device_id, owner_id, created_at, updated_at)
+               VALUES ('robot', ?, ?, ?, ?, ?)""",
+            (title[:80], device_id, owner_id, at, at),
+        ).lastrowid
 
     @staticmethod
-    def _append_message(conn, conversation_id, question, answer, sources, at) -> int:
+    def _append_message(conn, conversation_id, question, answer, sources, at, duration_ms, status) -> int:
         if sources is None:
             sources = []
         if not isinstance(sources, list):
             raise ValueError("Danh sách căn cứ không hợp lệ.")
-        sources_json = json.dumps(sources, ensure_ascii=False)
-        conn.execute(
-            """UPDATE conversations SET
-               title = CASE WHEN EXISTS (SELECT 1 FROM messages WHERE conversation_id = ?)
-                       THEN title ELSE ? END,
-               updated_at = ? WHERE id = ?""",
-            (conversation_id, question[:80], at, conversation_id),
-        )
-        cursor = conn.execute(
-            "INSERT INTO messages(conversation_id, question, answer, sources_json, created_at) VALUES (?, ?, ?, ?, ?)",
-            (conversation_id, question, answer, sources_json, at),
-        )
-        return cursor.lastrowid
+        conn.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (at, conversation_id))
+        return conn.execute(
+            """INSERT INTO messages(conversation_id, question, answer, sources_json, created_at, duration_ms, status)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (conversation_id, question, answer, json.dumps(sources, ensure_ascii=False), at, duration_ms, status),
+        ).lastrowid
 
-    def add_message(self, conversation_id: int, question: str, answer: str, sources: list, *, now=None) -> int:
-        with self._connection(write=True) as conn:
-            if not conn.execute("SELECT 1 FROM conversations WHERE id = ? AND source = 'web'", (conversation_id,)).fetchone():
-                raise ValueError("Không tìm thấy cuộc trò chuyện web.")
-            return self._append_message(conn, conversation_id, question, answer, sources, _epoch(now))
-
-    def list_conversations(self, account_id: int, query='', source=None, day_from=None, day_to=None) -> list[dict]:
-        if source not in (None, "web", "robot"):
-            raise ValueError("Nguồn hội thoại không hợp lệ.")
-        sql = "SELECT " + _CONVERSATION_COLUMNS + """,
-            (SELECT COUNT(*) FROM messages totals WHERE totals.conversation_id = c.id) AS message_count
-            FROM conversations c LEFT JOIN devices d ON d.device_id = c.device_id
-            WHERE """ + _OWNERSHIP
-        params = [account_id, account_id]
-        if source is not None:
-            sql += " AND c.source = ?"
-            params.append(source)
-        message_filters = ["m.conversation_id = c.id"]
-        query = query.strip()
-        if query:
-            message_filters.append("(instr(fold(m.question), fold(?)) > 0 OR instr(fold(m.answer), fold(?)) > 0)")
-            params.extend((query, query))
-        if day_from is not None:
-            message_filters.append("m.created_at >= ?")
-            params.append(_day_start(day_from))
-        if day_to is not None:
-            message_filters.append("m.created_at < ?")
-            params.append(_day_start(day_to + timedelta(days=1)))
-        if len(message_filters) > 1:
-            # Từ khoá và ngày cùng áp dụng lên một tin nhắn trong EXISTS.
-            sql += " AND EXISTS (SELECT 1 FROM messages m WHERE " + " AND ".join(message_filters) + ")"
-        sql += " ORDER BY c.updated_at DESC, c.id DESC"
+    def get_conversation(self, conversation_id: int) -> dict | None:
         with self._connection() as conn:
-            return [dict(row) for row in conn.execute(sql, params).fetchall()]
-
-    def get_conversation(self, account_id: int, conversation_id: int) -> dict | None:
-        with self._connection() as conn:
-            row = conn.execute(
-                "SELECT " + _CONVERSATION_COLUMNS + """ FROM conversations c
-                    LEFT JOIN devices d ON d.device_id = c.device_id
-                    WHERE c.id = ? AND """ + _OWNERSHIP,
-                (conversation_id, account_id, account_id),
-            ).fetchone()
+            row = conn.execute("""SELECT id, title, device_id, created_at, updated_at FROM conversations
+                                  WHERE id = ? AND source = 'robot'""", (conversation_id,)).fetchone()
             if row is None:
                 return None
             result = dict(row)
             result["messages"] = []
             for message in conn.execute(
-                """SELECT id, question, answer, sources_json, created_at FROM messages
+                """SELECT id, question, answer, sources_json, duration_ms, status, created_at FROM messages
                    WHERE conversation_id = ? ORDER BY created_at, id""", (conversation_id,)
             ):
                 item = dict(message)
@@ -358,31 +328,78 @@ class EmilyStore:
                 result["messages"].append(item)
             return result
 
-    def questions_today(self, account_id: int, now=None) -> int:
-        day = datetime.fromtimestamp(_epoch(now), _VN).date()
+    def list_turns(self, query="", device_id=None, status=None, day_from=None, day_to=None,
+                   limit=50, offset=0) -> tuple[list[dict], int]:
+        """Các lượt hỏi robot, mới nhất trước, kèm tổng số lượt khớp bộ lọc."""
+        filters, params = [], []
+        query = query.strip()
+        if query:
+            filters.append("(instr(fold(question), fold(?)) > 0 OR instr(fold(answer), fold(?)) > 0)")
+            params.extend((query, query))
+        if device_id is not None:
+            filters.append("device_id = ?")
+            params.append(device_id)
+        if status is not None:
+            filters.append("status = ?")
+            params.append(status)
+        if day_from is not None:
+            filters.append("created_at >= ?")
+            params.append(_day_start(day_from))
+        if day_to is not None:
+            filters.append("created_at < ?")
+            params.append(_day_start(day_to + timedelta(days=1)))
+        source = f"FROM ({_TURNS})" + (" WHERE " + " AND ".join(filters) if filters else "")
         with self._connection() as conn:
-            return conn.execute(
-                """SELECT COUNT(*) FROM messages m JOIN conversations c ON c.id = m.conversation_id
-                   WHERE c.source = 'web' AND c.account_id = ? AND m.created_at >= ? AND m.created_at < ?""",
-                (account_id, _day_start(day), _day_start(day + timedelta(days=1))),
-            ).fetchone()[0]
+            total = conn.execute("SELECT COUNT(*) " + source, params).fetchone()[0]
+            rows = conn.execute("SELECT * " + source + " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+                                (*params, limit, offset))
+            return [dict(row) for row in rows], total
 
-    def record_robot_turn(self, device_id: str, conversation_id: int | None, question: str, answer: str, sources: list, *, now=None) -> int:
+    def overview(self, now=None) -> dict:
+        """Số liệu hôm nay và 7 ngày gần nhất (tính cả hôm nay, giờ Việt Nam)."""
+        today = datetime.fromtimestamp(_epoch(now), _VN).date()
+        with self._connection() as conn:
+            row = conn.execute(
+                f"""SELECT COUNT(*) AS week, COALESCE(SUM(created_at >= ?), 0) AS today,
+                           COALESCE(SUM(status = 'tu_choi'), 0) AS refused, COALESCE(SUM(status = 'loi'), 0) AS errors,
+                           AVG(duration_ms) AS avg_ms
+                    FROM ({_TURNS}) WHERE created_at >= ?""",
+                (_day_start(today), _day_start(today - timedelta(days=6)))).fetchone()
+            problems = conn.execute(
+                f"""SELECT * FROM ({_TURNS}) WHERE status IN ('tu_choi', 'loi') AND created_at >= ?
+                    ORDER BY created_at DESC, id DESC LIMIT 5""", (_day_start(today - timedelta(days=6)),))
+            return {**dict(row), "problems": [dict(problem) for problem in problems]}
+
+    def record_robot_turn(self, device_id: str, conversation_id: int | None, question: str, answer: str, sources: list,
+                          *, now=None, duration_ms=None, status="tra_loi") -> int:
         at = _epoch(now)
         with self._connection(write=True) as conn:
             self._ensure_device(conn, device_id)
             owner = conn.execute("SELECT account_id FROM devices WHERE device_id = ?", (device_id,)).fetchone()[0]
             if conversation_id is None:
-                conversation_id = self._insert_conversation(conn, None, "robot", question, device_id, at)
-                conn.execute("UPDATE conversations SET owner_id = ? WHERE id = ?", (owner, conversation_id))
+                conversation_id = self._insert_conversation(conn, device_id, owner, question, at)
             elif not conn.execute(
                 "SELECT 1 FROM conversations WHERE id = ? AND source = 'robot' AND device_id = ? AND owner_id IS ?",
                 (conversation_id, device_id, owner),
             ).fetchone():
                 # Robot vừa đổi chủ: gateway sẽ mở cuộc trò chuyện mới cho chủ mới.
                 raise ValueError("Cuộc trò chuyện không thuộc robot này.")
-            self._append_message(conn, conversation_id, question, answer, sources, at)
+            self._append_message(conn, conversation_id, question, answer, sources, at, duration_ms, status)
             return conversation_id
+
+    def record_robot_error(self, device_id: str, question: str, reason: str, *, now=None) -> None:
+        with self._connection(write=True) as conn:
+            self._ensure_device(conn, device_id)
+            conn.execute("INSERT INTO robot_errors(device_id, question, reason, created_at) VALUES (?, ?, ?, ?)",
+                         (device_id, question, reason, _epoch(now)))
+
+    def fill_missing_status(self, classify) -> None:
+        """Phân loại các lượt ghi trước khi có cột status."""
+        with self._connection(write=True) as conn:
+            rows = conn.execute("""SELECT m.id, m.answer FROM messages m JOIN conversations c ON c.id = m.conversation_id
+                                   WHERE c.source = 'robot' AND m.status IS NULL""").fetchall()
+            conn.executemany("UPDATE messages SET status = ? WHERE id = ?",
+                             [(classify(row["answer"]), row["id"]) for row in rows])
 
     def touch_device(self, device_id: str, now=None) -> None:
         with self._connection(write=True) as conn:
@@ -415,36 +432,34 @@ class EmilyStore:
             if isinstance(code, str) and re.fullmatch(r"[0-9]{6}", code.strip()):
                 code = code.strip()
                 row = conn.execute(
-                    """SELECT p.device_id, d.account_id FROM pair_codes p
-                       JOIN devices d ON d.device_id = p.device_id
-                       WHERE p.code = ? AND p.used_at IS NULL AND p.expires_at > ?""", (code, at)
+                    "SELECT device_id FROM pair_codes WHERE code = ? AND used_at IS NULL AND expires_at > ?", (code, at)
                 ).fetchone()
             if row is None:
                 conn.execute("DELETE FROM pair_failures WHERE account_id = ? AND at <= ?", (account_id, at - 600))
                 conn.execute("INSERT INTO pair_failures(account_id, at) VALUES (?, ?)", (account_id, at))
             else:
                 # Mã chỉ hiện trên màn hình robot: nhập đúng là đang cầm robot, nên được chuyển robot
-                # từ tài khoản khác sang (lịch sử cũ ở lại tài khoản cũ).
+                # từ tài khoản khác sang.
                 conn.execute("UPDATE pair_codes SET used_at = ? WHERE code = ?", (at, code))
                 conn.execute("UPDATE devices SET account_id = ?, linked_at = ? WHERE device_id = ?", (account_id, at, row["device_id"]))
                 # Lượt hỏi lúc robot chưa thuộc ai (dùng thử trước khi liên kết) về chủ mới.
                 conn.execute("UPDATE conversations SET owner_id = ? WHERE source = 'robot' AND device_id = ? AND owner_id IS NULL",
                              (account_id, row["device_id"]))
                 conn.execute("DELETE FROM pair_failures WHERE account_id = ?", (account_id,))
-                device = PairedDevice(row["device_id"])
-                device.moved = row["account_id"] is not None and row["account_id"] != account_id
-                return device
+                return row["device_id"]
         # Thoát giao dịch để commit lần nhập sai trước khi trả lỗi.
         raise ValueError(_INVALID_CODE)
 
-    def list_devices(self, account_id: int) -> list[dict]:
+    def list_robots(self) -> list[dict]:
         with self._connection() as conn:
             return [dict(row) for row in conn.execute(
-                "SELECT device_id, name, linked_at, last_seen FROM devices WHERE account_id = ? ORDER BY linked_at DESC, device_id",
-                (account_id,),
-            )]
+                f"""SELECT d.device_id, d.last_seen, d.linked_at, d.account_id, a.display_name AS owner_name,
+                           COUNT(t.id) AS turns, COALESCE(SUM(t.status = 'loi'), 0) AS errors
+                    FROM devices d LEFT JOIN accounts a ON a.id = d.account_id
+                    LEFT JOIN ({_TURNS}) t ON t.device_id = d.device_id
+                    GROUP BY d.device_id ORDER BY d.device_id""")]
 
-    def unlink_device(self, account_id: int, device_id: str, *, now=None) -> bool:
+    def unlink_device(self, device_id: str) -> bool:
         with self._connection(write=True) as conn:
-            cursor = conn.execute("UPDATE devices SET account_id = NULL, linked_at = NULL WHERE account_id = ? AND device_id = ?", (account_id, device_id))
-            return cursor.rowcount == 1
+            return conn.execute("""UPDATE devices SET account_id = NULL, linked_at = NULL
+                                   WHERE device_id = ? AND account_id IS NOT NULL""", (device_id,)).rowcount == 1

@@ -5,7 +5,7 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from queue import Empty, Queue
-from threading import Lock
+from threading import BoundedSemaphore, Lock
 
 from persona import GREETING
 from functools import partial
@@ -26,6 +26,9 @@ FRAME_BYTES = 320 * 2
 # R3 (29/11): nghe + hỏi RAG + đọc mọi đoạn đo thật đã sát 20 giây; quá hạn thì bỏ câu trả lời đúng.
 # Câu đệm vẫn phát ở giây thứ 5 nên người nghe biết robot đang tìm.
 AI_TIMEOUT_S = 40
+# Lý do ghi vào nhật ký lượt hỏng của trang quản trị.
+TIMEOUT_REASON = f'Quá {AI_TIMEOUT_S} giây chưa có câu trả lời'
+ERROR_REASON = 'Dịch vụ trả lời bị lỗi'
 # Giới hạn audioBegin của firmware Emily: 60 giây PCM 24000 Hz, 16 bit.
 MAX_SAY_BYTES = 24000 * 2 * 60
 # Đọc xong một đoạn mà đoạn sau chưa có sau chừng này giây (TTS treo): thôi trả lời, nghe tiếp.
@@ -33,6 +36,25 @@ CHUNK_GAP_S = 20
 BYTES_PER_SECOND = 16000 * 2
 # Dưới 0,2 giây tiếng nói (10 khung 20 ms) là tiếng động ngắn, không phải câu hỏi: bỏ qua, nghe tiếp.
 MIN_VOICED_FRAMES = 10
+
+
+class _TurnExecutor(ThreadPoolExecutor):
+    """Cho lượt kế chạy khi một yêu cầu cũ còn treo. Báo bận ngay khi cả hai chỗ đều đang dùng."""
+
+    def __init__(self):
+        super().__init__(max_workers=2)
+        self._slots = BoundedSemaphore(2)
+
+    def submit(self, fn, /, *args, **kwargs):
+        if not self._slots.acquire(blocking=False):
+            raise RuntimeError('Cả hai lượt xử lý giọng nói đều đang bận.')
+        try:
+            future = super().submit(fn, *args, **kwargs)
+        except BaseException:
+            self._slots.release()
+            raise
+        future.add_done_callback(lambda _: self._slots.release())
+        return future
 
 
 class Conversation:
@@ -47,8 +69,8 @@ class Conversation:
         # Loa robot nhỏ, firmware cắt cứng ở ±EMILY_PEAK: co cả câu xuống trước khi gửi để khỏi bị xén gây rè.
         self.level = level
         self._unclear = 0
-        self._executor = executor if executor is not None else ThreadPoolExecutor(max_workers=1)
-        # Control audio must still run while the single AI worker is blocked.
+        self._executor = executor if executor is not None else _TurnExecutor()
+        # Lời nhắc và thông báo hết giờ có worker riêng.
         self._audio_executor = executor if executor is not None else ThreadPoolExecutor(max_workers=1)
         self._inputs = Queue()
         self._results = Queue()
@@ -64,6 +86,8 @@ class Conversation:
         self._prompt_job = None
         self._ai_job = None
         self._ai_future = None
+        # Câu đã nghe được của lượt đang xử lý, để ghi lại nếu lượt này hỏng.
+        self._question = ''
         # Các đoạn câu trả lời đã đọc xong, chờ phát: (sau khi phát, âm thanh, bản ghi lịch sử).
         self._parts = deque()
         # Đã phát đoạn đầu: hết hạn 40 giây và không phát câu đệm nữa.
@@ -260,34 +284,49 @@ class Conversation:
         self._mic_changed(False)
         self._state_changed('thinking')
         self._thinking_since = self.clock()
+        self._question = ''
         self._filler_requested = False
         self._parts.clear()
         self._streaming = False
         self._gap_since = None
         self._ai_job = job = self._new_job()
         self._ai_future = self._submit(self._executor, 'answer', job, self._answer, pcm, job,
-                                       self._unclear >= 1)
+                                       self._unclear >= 1, self._thinking_since)
 
-    def _answer(self, pcm, job, give_up=False):
-        transcript = self.ai.transcribe(pcm)
-        text = transcript.get('text', '').strip()
-        if transcript.get('needs_repeat') or not text:
-            if give_up:
-                return ('not_heard', self.ai.tts(NOT_HEARD), None)
-            return ('repeat', self.ai.tts(REPEAT), None)
-        reply = self.ai.chat(text)
-        chunks = reply.get('chunks') or [reply['answer']]
-        record = {'question': reply.get('question', text),
-                  'answer': reply['answer'], 'sources': reply.get('sources', [])}
-        # Phát dần: đọc xong đoạn nào gửi đoạn đó, đoạn sau tạo trong lúc robot đang nói.
-        # Mỗi đoạn là một lần phát; firmware giới hạn 60 giây cho mỗi lần.
-        for chunk in chunks[:-1]:
+    def _answer(self, pcm, job, give_up=False, since=None):
+        # Đến đoạn đầu tiên, mọi lần gọi HTTP chỉ chờ trong phần còn lại của AI_TIMEOUT_S; tác vụ đã bị
+        # hủy (hết giờ, người dùng ngắt) dừng ngay sau bước đang chạy để nhả worker cho câu kế tiếp.
+        budget = AI_TIMEOUT_S - (self.clock() - since) if since is not None else AI_TIMEOUT_S
+        with self.ai.until(max(0.0, budget)):
+            transcript = self.ai.transcribe(pcm)
             if job != self._ai_job:
                 return None
-            self._results.put(('part', job, ('more', self.ai.tts(chunk)[:MAX_SAY_BYTES], record),
+            text = transcript.get('text', '').strip()
+            if transcript.get('needs_repeat') or not text:
+                if give_up:
+                    return ('not_heard', self.ai.tts(NOT_HEARD), None)
+                return ('repeat', self.ai.tts(REPEAT), None)
+            self._question = text
+            reply = self.ai.chat(text)
+            if job != self._ai_job:
+                return None
+            chunks = reply.get('chunks') or [reply['answer']]
+            record = {'question': reply.get('question', text),
+                      'answer': reply['answer'], 'sources': reply.get('sources', [])}
+            first = self.ai.tts(chunks[0])[:MAX_SAY_BYTES]
+        if len(chunks) == 1:
+            return ('answer', first, record)
+        # Phát dần: đọc xong đoạn nào gửi đoạn đó, đoạn sau tạo trong lúc robot đang nói.
+        # Mỗi đoạn là một lần phát; firmware giới hạn 60 giây cho mỗi lần.
+        self._results.put(('part', job, ('more', first, record), None, self.clock()))
+        for chunk in chunks[1:-1]:
+            if job != self._ai_job:
+                return None
+            self._results.put(('part', job, ('more', self.ai.tts(chunk)[:MAX_SAY_BYTES], None),
                                None, self.clock()))
-            record = None
-        return ('answer', self.ai.tts(chunks[-1])[:MAX_SAY_BYTES], record)
+        if job != self._ai_job:
+            return None
+        return ('answer', self.ai.tts(chunks[-1])[:MAX_SAY_BYTES], None)
 
     def _deliver_answer(self):
         after, pcm, record = self._parts.popleft()
@@ -296,9 +335,17 @@ class Conversation:
         if record is not None:
             self.history.append({**record, 'device_id': self.device_id,
                                  'time': datetime.now().astimezone().isoformat(),
-                                 'session_start': self._session_start})
+                                 'session_start': self._session_start,
+                                 'duration_ms': round((self.clock() - self._thinking_since) * 1000)})
             self._session_start = False
         self._say(pcm, after)
+
+    def _turn_failed(self, reason, prompt, after):
+        report = getattr(self.history, 'failed', None)
+        if report is not None:
+            report({'device_id': self.device_id, 'question': self._question, 'reason': reason})
+        self._cancel_ai()
+        self._prompt(prompt, after)
 
     def _cancel_ai(self):
         # Invalidate before cancelling: cancellation itself can enqueue a result.
@@ -317,8 +364,7 @@ class Conversation:
         if self._ai_job is not None and not self._streaming:
             elapsed = now - self._thinking_since
             if elapsed >= AI_TIMEOUT_S - 1e-9:
-                self._cancel_ai()
-                self._prompt(TIMEOUT, 'timeout')
+                self._turn_failed(TIMEOUT_REASON, TIMEOUT, 'timeout')
             elif elapsed >= 5 - 1e-9 and not self._filler_requested:
                 self._filler_requested = True
                 self._submit(self._audio_executor, 'filler', self._ai_job, self.ai.filler)
@@ -361,16 +407,14 @@ class Conversation:
         elif kind in ('answer', 'part', 'filler') and job == self._ai_job:
             # Judge the worker's finish time, even if tick itself was delayed.
             if not self._streaming and completed_at - self._thinking_since >= AI_TIMEOUT_S - 1e-9:
-                self._cancel_ai()
-                self._prompt(TIMEOUT, 'timeout')
+                self._turn_failed(TIMEOUT_REASON, TIMEOUT, 'timeout')
             elif error is not None and self._streaming:
                 # Robot đang đọc câu trả lời: không chen câu báo lỗi, dừng sau đoạn đang đọc.
                 self._ai_job = self._ai_future = None
                 if self._playing is None:
                     self._listen(10)
             elif error is not None:
-                self._cancel_ai()
-                self._prompt(ERROR, 'error')
+                self._turn_failed(ERROR_REASON, ERROR, 'error')
             elif kind == 'filler':
                 if result is not None and not self._streaming:
                     self._say(result, 'filler')

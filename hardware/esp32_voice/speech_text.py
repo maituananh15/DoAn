@@ -54,7 +54,7 @@ def read_number(n):
 
 def _read_fraction(digits):
     """Phần sau dấu phẩy: "03" đọc từng chữ số ("không ba"), "5" đọc như số ("năm")."""
-    if digits.startswith('0'):
+    if digits.startswith('0') or len(digits) > 3 * len(UNITS):
         return ' '.join(DIGITS[int(d)] for d in digits)
     return read_number(int(digits))
 
@@ -195,16 +195,20 @@ def split_citation_lead(text):
 
 
 # Nhãn khối dữ liệu nội bộ ("[DỮ KIỆN TÍNH SẴN THEO LUẬT]", "[BẢNG]") không phải lời để đọc.
-_LABEL = r'\[[A-ZĐ\u00C0-\u1EF9 ]{3,}\]'
+# Chỉ bỏ nhãn có tiền tố nội bộ; cụm chữ hoa khác trong ngoặc ("[GIẤY KHAI SINH]") là lời, đọc chữ thường.
+_LABEL = r'\[(?:BẢNG|NGỮ CẢNH|CÂU HỎI|DỮ KIỆN|KHÔNG LIÊN QUAN)[A-ZĐ\u00C0-\u1EF9 ]*\]'
+_CAPS_BRACKET = r'\[([A-ZĐ\u00C0-\u1EF9][A-ZĐ\u00C0-\u1EF9 ]{2,})\]'
 
 
 def _drop_labels(text):
     text = re.sub(r'(^|[.?!]\s+)(?:Theo|Căn cứ)\s+' + _LABEL + r'\s*,\s*(\w)',
                   lambda m: m.group(1) + m.group(2).upper(), text)
-    return re.sub(r'\s*' + _LABEL, '', text)
+    text = re.sub(r'\s*' + _LABEL + r'\s*', ' ', text).strip()
+    text = re.sub(r' +([.,;:?!])', r'\1', text)
+    return re.sub(_CAPS_BRACKET, lambda m: m.group(1).lower(), text)
 
 
-def normalize_speech(text):
+def normalize_speech(text, *, round_approximate=False):
     text = _drop_labels(text)
     text = split_citation_lead(text)
     # Nghỉ ngắn giữa số khoản/điều và nhãn dẫn chiếu kế tiếp.
@@ -239,9 +243,14 @@ def normalize_speech(text):
     # Tổng đài 1900/1800 đọc từng chữ số, không đọc như số đếm (R1 29/11).
     text = re.sub(_START + r'(1[89]00)\s?(\d{4})(?![\w/:-]|[.,]\d)',
                   lambda m: ', '.join(' '.join(DIGITS[int(d)] for d in group) for group in m.groups()), text)
-    text = re.sub(r'\bkhoảng\s+(\d{1,3}(?:\.\d{3}){2,})(?![\w/:-]|[.,]\d)', _round_thousand, text)
+    if round_approximate:
+        text = re.sub(r'\bkhoảng\s+(\d{1,3}(?:\.\d{3}){2,})(?![\w/:-]|[.,]\d)', _round_thousand, text)
     # Gemini giữ chữ số (viết số bằng chữ hay sai chính tả); các dạng không mơ hồ được đọc ở đây.
     start = r'(?<![\w.,/:-])'
+    # Số thập phân viết dấu chấm kiểu Anh ("10.5%", "5.5 triệu"): 1-2 chữ số sau dấu chấm, trước % hoặc đơn vị lớn.
+    # "5.000" (nhóm nghìn) và "khoản 5.2" (đã đọc "chấm" ở trên) không khớp.
+    text = re.sub(start + r'(\d+)\.(\d{1,2})(?=\s?%|\s+(?:triệu|tỷ|nghìn)\b)', r'\1,\2', text)
+    text = re.sub(start + r'(\d+(?:,\d+)?)\s+%', r'\1%', text)
     text = re.sub(start + r'(\d+),(\d+)%',
                   lambda m: f'{read_number(int(m.group(1)))} phẩy {_read_fraction(m.group(2))} phần trăm', text)
     text = re.sub(start + r'(\d+)%', lambda m: f'{read_number(int(m.group(1)))} phần trăm', text)

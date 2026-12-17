@@ -1,60 +1,32 @@
-═════
+# Thư viện cho emily-rag (rag_system, hardware/esp32_voice/rag_hybrid.py) và emily-tts (XTTS).
+# Phiên bản ghim theo môi trường đang chạy thật: .runtime/rag-venv và .runtime/tts-venv, Python 3.10.
 #
-# Cài đặt:
 #   pip install -r requirements.txt
 #
-# Yêu cầu hệ thống (Ubuntu):
-#   sudo apt install libreoffice portaudio19-dev flac
-#   Docker: docker run -d -p 6333:6333 qdrant/qdrant
-# ════════════════════════════════════════════════════════════════
+# Yêu cầu hệ thống (Ubuntu): libreoffice (đọc .doc khi nạp kho), Qdrant chạy bằng Docker:
+#   docker run -d -p 6333:6333 qdrant/qdrant
 
+# Kho vector, embedding, BM25, reranker
+qdrant-client==1.19.1
+sentence-transformers==3.4.1
+transformers==4.46.3
+fastembed==0.8.1
+numpy==1.26.4
+torch==2.14.0
 
-# ─── VECTOR DATABASE ─────────────────────────────────────────────
-qdrant-client>=1.9.0
+# Gemini
+google-genai==2.25.0
+python-dotenv==1.2.3
 
+# Đọc văn bản luật
+python-docx==1.2.0
 
-# ─── EMBEDDING & RERANKING ───────────────────────────────────────
-sentence-transformers>=3.0.0
+# TTS: mã Coqui TTS 0.22.0 đặt sẵn trong tts_system/TTS (xem tts_system/NOTICE.txt)
+torchaudio==2.11.0
+coqpit==0.0.17
+trainer==0.0.36
 
-# BM25 sparse embedding (hybrid search)
-fastembed>=0.3.0
+requests==2.34.2
 
-
-# ─── LLM — GOOGLE GEMINI ─────────────────────────────────────────
-# SDK mới (bắt buộc — google-generativeai đã deprecated)
-google-genai>=1.0.0
-
-
-# ─── DOCUMENT READING ────────────────────────────────────────────
-python-docx>=1.1.0
-
-
-# ─── TTS — XTTS ──────────────────────────────────────────────────
-# Coqui TTS (XTTS model tiếng Việt)
-TTS>=0.22.0
-
-# Deep learning backend
-torch>=2.0.0
-torchaudio>=2.0.0
-
-
-# ─── AUDIO — CLIENT ──────────────────────────────────────────────
-# Phát audio ra loa
-sounddevice>=0.4.6
-numpy>=1.24.0
-
-# Speech-to-Text (Google STT)
-SpeechRecognition>=3.10.0
-
-# Backend cho SpeechRecognition trên Linux
-pyaudio>=0.2.14
-
-
-# ─── HTTP & NETWORKING ───────────────────────────────────────────
-requests>=2.31.0
-
-
-# ─── STANDARD LIBRARY (không cần cài) ───────────────────────────
-# json, re, logging, time, os, uuid, math, statistics
-# dataclasses, typing, pathlib, subprocess, tempfile, shutil
-# http.server, socket
+# rag_system/client.py (máy khách thu âm cũ, không dùng trong triển khai robot) cần thêm:
+#   sounddevice, SpeechRecognition, pyaudio; apt install portaudio19-dev flac

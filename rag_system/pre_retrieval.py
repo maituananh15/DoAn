@@ -21,6 +21,7 @@ Cách dùng nhanh:
     # result.sub_queries    → retrieve song song nếu expansion
 """
 
+import os
 import re
 import logging
 import time
@@ -34,7 +35,7 @@ log = logging.getLogger(__name__)
 # ─── CONFIG ──────────────────────────────────────────────────────────────────
 
 # Có thể override khi khởi tạo PreRetrieval
-DEFAULT_LLM_MODEL   = "gemini-2.5-flash-lite"   # hoặc bất kỳ model nào bạn dùng
+DEFAULT_LLM_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 HYDE_MAX_TOKENS     = 220
 EXPANSION_MAX_TOKENS= 160
 LLM_TEMPERATURE     = 0.2             # thấp để output ổn định

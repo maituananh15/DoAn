@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Văn bản luật{% endblock %}
+{% block content %}
+<h1>Văn bản luật</h1>
+{% if kho is none %}
+<p class="notice notice-error" role="alert">Chưa đọc được kho văn bản. Kiểm tra dịch vụ tra cứu và Qdrant ở trang Tổng quan.</p>
+{% else %}
+<p class="muted">Kho có {{ kho.documents|length }} văn bản, {{ kho.total_chunks|so }} đoạn đã lập chỉ mục.</p>
+<form class="row" method="get" action="{{ url_for('quan_tri.documents') }}">
+    <div class="field grow"><label for="q">Tìm theo tên hoặc số hiệu</label><input id="q" name="q" type="search" maxlength="200" value="{{ query }}"></div>
+    <button type="submit">Tìm</button>
+</form>
+{% if documents %}
+<div class="table-scroll">
+<table>
+    <thead><tr><th scope="col">Văn bản</th><th scope="col">Có hiệu lực từ</th><th scope="col">Tình trạng</th><th scope="col" class="number">Số đoạn</th></tr></thead>
+    <tbody>
+        {% for document in documents %}
+        <tr>
+            <td>{{ document.name }}</td>
+            <td>{{ document.start|ngay if document.start else '—' }}</td>
+            <td><span class="state {{ {'Đang áp dụng': 'state-ok', 'Hết hiệu lực': 'state-bad', 'Dự thảo': 'state-bad', 'Chưa có hiệu lực': 'state-warn'}.get(document.validity, 'state-unknown') }}">{{ document.validity }}</span></td>
+            <td class="number">{{ document.chunks|so }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">Không có văn bản nào khớp “{{ query }}”.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

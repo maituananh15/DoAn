@@ -121,12 +121,14 @@ class PCAI:
         return {'text': spoken_numbers(fix_terms(result.text)), 'needs_repeat': result.needs_repeat,
                 'avg_logprob': result.avg_logprob, 'no_speech_prob': result.no_speech_prob}
 
-    def chat(self, text):
+    def chat(self, text, *, turn_deadline_ns=None):
         intro = introduction(text)
         if intro:
             return {'answer': intro, 'chunks': speech_chunks(intro), 'sources': [], 'question': text}
-        response = requests.post(self.rag_url, json={'text': text, 'session': f'robot-{self.session}'},
-                                 timeout=(5, self.rag_timeout))
+        payload = {'text': text, 'session': f'robot-{self.session}'}
+        if turn_deadline_ns is not None:
+            payload['turn_deadline_ns'] = turn_deadline_ns
+        response = requests.post(self.rag_url, json=payload, timeout=(5, self.rag_timeout))
         if response.status_code >= 500:
             try: error = response.json().get('error', '')
             except ValueError: error = ''
@@ -139,7 +141,8 @@ class PCAI:
             raise ValueError('AI chưa trả nội dung câu trả lời.')
         if answer.strip().startswith('Xin lỗi, hệ thống đang gặp sự cố khi tạo câu trả lời.'):
             raise BackendError('AI chưa tạo được câu trả lời do lỗi hoặc timeout. Hãy thử lại; đây chưa phải kết quả tư vấn.')
-        return {'answer': answer, 'chunks': speech_chunks(answer), 'sources': data.get('sources', []),
+        chunks = speech_chunks(answer, exact_amounts=data.get('exact_amounts') is True)
+        return {'answer': answer, 'chunks': chunks, 'sources': data.get('sources', []),
                 'question': text}
 
     def wake(self, data):
@@ -253,6 +256,12 @@ def make_server(service, port=8877):
             host = self.headers.get('Host', '')
             return host in hosts and self.headers.get('Origin', 'http://' + host) == 'http://' + host
 
+        def _send_pending(self, pending):
+            code, data, *rest = pending
+            content_type = rest[0] if rest else 'application/json'
+            headers = rest[1] if len(rest) > 1 else {}
+            self.reply(code, data, content_type, **headers)
+
         def reply(self, code, data, content_type='application/json', **headers):
             if content_type == 'application/json':
                 data = json.dumps(data, ensure_ascii=False).encode('utf-8')
@@ -289,11 +298,12 @@ def make_server(service, port=8877):
                 self.reply(403, {'error': 'Không chấp nhận yêu cầu từ trang khác.'}); return
             if self.path not in ('/api/transcribe', '/api/chat', '/api/tts', '/api/wake'):
                 self.reply(404, {'error': 'Không tìm thấy.'}); return
-            # R3 (29/11): đọc dùng khoá riêng; chat chậm không được chặn câu báo chậm của robot.
-            lock = self.server.tts_lock if self.path == '/api/tts' else self.server.work_lock
+            lock = self.server.locks[self.path]
             if not lock.acquire(blocking=False):
                 self.reply(429, {'error': 'AI đang xử lý lượt trước. Hãy đợi rồi thử lại.'}); return
             started = time.monotonic()
+            # Phản hồi gửi sau khi nhả khoá: client hỏi tiếp ngay sau câu lỗi không bị 429 oan.
+            pending = (500, {'error': 'Xử lý chưa hoàn tất. Hãy thử lại hoặc xem log dịch vụ.'})
             try:
                 length = int(self.headers.get('Content-Length', '0'))
                 if not 0 < length <= MAX_BODY:
@@ -313,29 +323,36 @@ def make_server(service, port=8877):
                         raise ValueError(f'Hãy nhập nội dung từ 1 đến {limit} ký tự.')
                     if self.path == '/api/tts':
                         audio = service.speak(text.strip())
-                        self.reply(200, audio, 'audio/wav', **{'X-Elapsed-Seconds': f'{time.monotonic()-started:.3f}'})
+                        pending = (200, audio, 'audio/wav', {'X-Elapsed-Seconds': f'{time.monotonic()-started:.3f}'})
                         return
-                    result = service.chat(text.strip())
+                    if 'turn_deadline_ns' in data:
+                        if type(data['turn_deadline_ns']) is not int:
+                            raise ValueError('Hạn chót của lượt không hợp lệ.')
+                        result = service.chat(text.strip(), turn_deadline_ns=data['turn_deadline_ns'])
+                    else:
+                        result = service.chat(text.strip())
                 result['elapsed_seconds'] = round(time.monotonic() - started, 3)
-                self.reply(200, result)
+                pending = (200, result)
             except requests.RequestException:
-                self.reply(502, {'error': 'Dịch vụ AI/giọng nói chưa phản hồi. Có thể thử lại; câu trả lời đã hiện vẫn được giữ.'})
+                pending = (502, {'error': 'Dịch vụ AI/giọng nói chưa phản hồi. Có thể thử lại; câu trả lời đã hiện vẫn được giữ.'})
             except BackendError as exc:
-                self.reply(502, {'error': str(exc)})
+                pending = (502, {'error': str(exc)})
             except (ValueError, UnicodeError) as exc:
-                self.reply(400, {'error': str(exc)})
+                pending = (400, {'error': str(exc)})
             except Exception as exc:
                 logging.error('PC test failed: %s', type(exc).__name__)
-                self.reply(500, {'error': 'Xử lý chưa hoàn tất. Hãy thử lại hoặc xem log dịch vụ.'})
             finally:
                 lock.release()
+                self._send_pending(pending)
 
         def log_message(self, *args): pass
 
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     server.service = service
-    server.work_lock = threading.Lock()
-    server.tts_lock = threading.Lock()
+    # Đánh thức và chép lời dùng cùng bộ nhận dạng. Hai lượt chat có thể cùng chờ RAG.
+    asr_lock = threading.Lock()
+    server.locks = {'/api/wake': asr_lock, '/api/transcribe': asr_lock,
+                    '/api/chat': threading.BoundedSemaphore(2), '/api/tts': threading.Lock()}
     return server
 
 

@@ -1,3 +1,5 @@
-Flask>=3.0,<4.0
-requests>=2.31,<3.0
-gunicorn>=22,<24
+# Ghim theo .venv gốc của dự án (emily-web chạy bằng gunicorn trong môi trường này).
+Flask==3.1.3
+Werkzeug==3.1.9
+requests==2.34.2
+gunicorn==23.0.0

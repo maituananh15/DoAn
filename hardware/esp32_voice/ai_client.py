@@ -1,6 +1,8 @@
 """HTTP client for the local speech and AI service."""
 import io
+import threading
 import time
+from contextlib import contextmanager
 import wave
 
 import requests
@@ -55,13 +57,40 @@ def _output_pcm(data):
 
 
 class AIClient:
-    def __init__(self, base='http://127.0.0.1:8877', session=None, retry_delay=0.5):
+    def __init__(self, base='http://127.0.0.1:8877', session=None, retry_delay=0.5, clock=time.monotonic):
         self.base = base.rstrip('/')
         self.session = session if session is not None else requests.Session()
         self.retry_delay = retry_delay
+        self.clock = clock
+        # Hạn chót riêng cho từng luồng: lượt trả lời của robot chỉ chờ HTTP trong phần thời gian còn lại.
+        self._deadline = threading.local()
+
+    @contextmanager
+    def until(self, seconds):
+        """Mọi lần gọi trong khối này kết thúc trước ``seconds`` giây kể từ bây giờ."""
+        previous = getattr(self._deadline, 'at', None)
+        previous_ns = getattr(self._deadline, 'wall_ns', None)
+        self._deadline.at = self.clock() + seconds
+        self._deadline.wall_ns = time.time_ns() + int(seconds * 1_000_000_000)
+        try:
+            yield
+        finally:
+            self._deadline.at = previous
+            self._deadline.wall_ns = previous_ns
+
+    def _bounded(self, timeout):
+        at = getattr(self._deadline, 'at', None)
+        if at is None:
+            return timeout
+        remaining = at - self.clock()
+        if remaining <= 0:
+            raise AIUnavailable('AI chưa trả lời kịp trong thời gian cho phép.')
+        connect, read = timeout
+        return (min(connect, remaining), min(read, remaining))
 
     def _request(self, method, path, timeout, **kwargs):
         for attempt in range(3):
+            timeout = self._bounded(timeout)
             try:
                 response = self.session.request(
                     method, self.base + path, timeout=timeout, **kwargs)
@@ -97,7 +126,11 @@ class AIClient:
         return response.json()
 
     def chat(self, text: str) -> dict:
-        return self._request('POST', '/api/chat', (5, 160), json={'text': text}).json()
+        payload = {'text': text}
+        deadline = getattr(self._deadline, 'wall_ns', None)
+        if deadline is not None:
+            payload['turn_deadline_ns'] = deadline
+        return self._request('POST', '/api/chat', (5, 160), json=payload).json()
 
     def tts(self, text: str) -> bytes:
         response = self._request('POST', '/api/tts', (5, 70), json={'text': text})

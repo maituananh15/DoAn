@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+deploy_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 result=0
 
 health_check() {
     local code
     case "$1" in
         rag)
-            /home/huyphung/DoAn/deploy/wait-port.py 127.0.0.1 4040 1 >/dev/null 2>&1
+            "$deploy_dir/wait-port.py" 127.0.0.1 4040 1 >/dev/null 2>&1
             ;;
         tts)
             curl --noproxy '*' -fsS -m 5 http://127.0.0.1:3636/health >/dev/null 2>&1

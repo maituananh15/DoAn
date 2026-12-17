@@ -38,18 +38,23 @@ class DatabaseGuardTests(unittest.TestCase):
         self.assertTrue(qdrant_ping(NS(get_collections=lambda: [])))
 
 
+GPU_CANDIDATE_MULT = 4
+GPU_RERANK_BATCH = 8
+
+
 class RuntimeProfileTests(unittest.TestCase):
     def test_cpu_only_machine_uses_light_laptop_profile(self):
         from backend_guard import choose_profile
         profile = choose_profile(cuda_available=False, override='')
-        self.assertEqual(profile, {'name': 'laptop', 'top_k': 5, 'candidate_mult': 2,
-                                   'article_expansion': False, 'rerank_max_length': 512})
+        self.assertEqual(profile, {'name': 'laptop', 'retrieve_top_k': 16, 'candidate_mult': 2,
+                                   'article_expansion': False, 'rerank_max_length': 512, 'rerank_batch': 8})
 
     def test_gpu_machine_keeps_full_retrieval(self):
         from backend_guard import choose_profile
         profile = choose_profile(cuda_available=True, override='')
-        self.assertEqual(profile, {'name': 'gpu', 'top_k': 8, 'candidate_mult': 4,
-                                   'article_expansion': True, 'rerank_max_length': 1024})
+        self.assertEqual(profile, {'name': 'gpu', 'retrieve_top_k': 16, 'candidate_mult': GPU_CANDIDATE_MULT,
+                                   'article_expansion': True, 'rerank_max_length': 1024,
+                                   'rerank_batch': GPU_RERANK_BATCH})
 
     def test_explicit_override_wins_over_detection(self):
         from backend_guard import choose_profile

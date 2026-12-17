@@ -166,17 +166,38 @@ def spoken_numbers(text):
     while index < len(tokens):
         # Dừng cụm số ở dấu câu: "năm mươi, hai" là hai ý.
         stop = next((i + 1 for i in range(index, len(tokens)) if cores[i] != tokens[i].lower()), len(tokens))
-        parsed = _parse_number(cores[:stop], index)
+        # Sau cả chữ số viết sẵn, "năm" vẫn là đơn vị của số trước nó.
+        year_unit = (index > 0 and cores[index] == 'năm'
+                     and re.fullmatch(r'\d+(?:[,.]\d+)?', tokens[index - 1]))
+        parsed = None if year_unit else _parse_number(cores[:stop], index)
         if parsed is None:
             out.append(tokens[index])
             index += 1
             continue
         value, end, as_million = parsed
         tail = tokens[end - 1][len(cores[end - 1]):]
-        out.append(_format(value, as_million) + tail)
+        if cores[end - 1] in ('nghìn', 'ngàn') and value < 1_000_000:
+            written = f'{value // 1000} {cores[end - 1]}'
+        else:
+            written = _format(value, as_million)
+        out.append(written + tail)
         index = end
         # "hai năm năm tháng": đơn vị ngay sau số giữ nguyên chữ, không đọc lại thành số 5.
         if not tail and end < stop and cores[end] in _UNITS:
             out.append(tokens[end])
             index = end + 1
     return re.sub(r'(\d) phần trăm\b', r'\1%', ' '.join(out))
+
+
+def spoken_integer(text):
+    """Đọc trọn một số đếm khi bên gọi đã xác định ô (ngày, tháng, số con...)."""
+    words = text.lower().split()
+    if len(words) == 1:
+        if words[0].isdecimal():
+            return int(words[0])
+        if words[0] in _DIGITS:
+            return _DIGITS[words[0]]
+    parsed = _parse_number(words + ['đồng'], 0)
+    if parsed and parsed[1] == len(words):
+        return parsed[0]
+    return None

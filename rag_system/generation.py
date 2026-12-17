@@ -36,10 +36,12 @@ Cách dùng:
     print(result.citations)
 """
 
+import os
 import re
 import json
 import logging
 import time
+from datetime import date
 from dataclasses import dataclass, field
 from typing import Optional, Generator as GenType
 
@@ -50,7 +52,14 @@ from post_retrieval import PostRetrievalResult
 
 # ─── CONFIG ──────────────────────────────────────────────────────────────────
 
-DEFAULT_LLM_MODEL       = "gpt-4o-mini"
+try:
+    from config import GEMINI_MODEL as DEFAULT_LLM_MODEL
+except ModuleNotFoundError as exc:
+    if exc.name != "config":
+        raise
+    # Khi nhúng riêng Generator, ứng dụng có thể chỉ cung cấp client và biến môi trường.
+    DEFAULT_LLM_MODEL = os.getenv("ASTROBOT_GEMINI_MODEL") or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
 GENERATION_MAX_TOKENS   = 1024
 GENERATION_TEMPERATURE  = 0.1      # thấp — domain pháp lý cần chính xác
 SELFCHECK_MAX_TOKENS    = 256
@@ -335,6 +344,10 @@ class GenerationResult:
         }
 
 
+def today() -> date:
+    return date.today()
+
+
 # ─── GN1: PROMPT BUILDER ─────────────────────────────────────────────────────
 
 def build_messages(
@@ -358,9 +371,11 @@ def build_messages(
         messages.extend(FEW_SHOT_EXAMPLES)
 
     # User message chính
+    # Mẫu nào không có {today} thì format bỏ qua tham số này.
     user_content = GENERATION_PROMPT_TEMPLATE.format(
         context=context,
         query=query,
+        today=today().strftime('%d/%m/%Y'),
     )
 
     # Chain-of-Thought suffix

@@ -1,7 +1,7 @@
 """Tuổi nghỉ hưu theo lộ trình khoản 2 Điều 169 Bộ luật Lao động 2019.
 
-Qdrant không có bảng tính sẵn (NĐ 135/2020) nên Gemini phải tự cộng tháng và hay tính sai;
-module này tính đúng theo công thức trong luật rồi đưa kết quả vào ngữ cảnh.
+Viết khi kho chưa có NĐ 135/2020 (Gemini phải tự cộng tháng và hay tính sai); module này tính theo
+công thức trong luật rồi đưa kết quả vào ngữ cảnh. Từ 10/12/2026 kho có NĐ 135/2020 kèm các bảng phụ lục.
 """
 import re
 from datetime import date

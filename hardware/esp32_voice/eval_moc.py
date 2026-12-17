@@ -23,7 +23,7 @@ from pathlib import Path
 
 import requests
 
-from eval_rag import ask, cites_law, normalize
+from eval_rag import ask, cites_law, contains, has_forbidden_content, normalize
 from refusal import is_refusal
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -112,8 +112,8 @@ def rule_scores(item: dict, answer: str) -> dict:
     if item.get('group') == 'ngoai_pham_vi':
         dung = refused
     else:
-        dung = bool(text) and not refused and all(any(normalize(o) in text for o in alts) for alts in must)
-    dung = dung and not any(normalize(o) in text for o in must_not)
+        dung = bool(text) and not refused and all(any(contains(text, o) for o in alts) for alts in must)
+    dung = dung and not has_forbidden_content(item, text, must_not)
     return {
         'dung': dung,
         'tu_choi': refused,

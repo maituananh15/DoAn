@@ -1,0 +1,10 @@
+{% macro state(running) %}<span class="state {{ 'state-ok' if running else ('state-bad' if running is sameas false else 'state-unknown') }}">{{ 'Đang chạy' if running else ('Không chạy' if running is sameas false else 'Chưa rõ') }}</span>{% endmacro %}
+
+{% macro robot_state(online) %}<span class="state {{ 'state-ok' if online else 'state-bad' }}">{{ 'Đang kết nối' if online else 'Mất kết nối' }}</span>{% endmacro %}
+
+{% macro turn_state(status) %}<span class="state {{ {'tra_loi': 'state-ok', 'tu_choi': 'state-warn', 'loi': 'state-bad'}.get(status, 'state-unknown') }}">{{ status|trang_thai }}</span>{% endmacro %}
+
+{% macro question(turn) %}
+{% if turn.conversation_id %}<a href="{{ url_for('quan_tri.conversation', conversation_id=turn.conversation_id) }}#luot-{{ turn.id }}">{{ turn.question }}</a>
+{% else %}{{ turn.question or 'Không nghe được câu hỏi' }}<span class="reason">{{ turn.answer }}</span>{% endif %}
+{% endmacro %}

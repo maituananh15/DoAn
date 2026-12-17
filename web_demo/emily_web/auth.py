@@ -1,4 +1,4 @@
-"""Đăng ký, đăng nhập và kết thúc phiên Emily."""
+"""Đăng nhập và kết thúc phiên quản trị."""
 
 import math
 import time
@@ -15,6 +15,7 @@ auth = Blueprint("auth", __name__)
 def _start_session(account_id):
     session.clear()
     session["account_id"] = account_id
+    session["session_version"] = current_app.extensions["emily_store"].get_account(account_id)["session_version"]
     session.permanent = True
     csrf_token()
 
@@ -22,7 +23,7 @@ def _start_session(account_id):
 @auth.route("/dang-nhap", methods=["GET", "POST"])
 def login():
     if current_account() is not None:
-        return redirect("/chat")
+        return redirect("/")
     username = request.form.get("username", "")
     next_path = safe_next(request.form.get("next", request.args.get("next")))
     error = None
@@ -41,28 +42,6 @@ def login():
                 return redirect(next_path)
             error = "Tên đăng nhập hoặc mật khẩu không đúng."
     return render_template("dang_nhap.html", username=username, next_path=next_path, error=error)
-
-
-@auth.route("/dang-ky", methods=["GET", "POST"])
-def register():
-    if current_account() is not None:
-        return redirect("/chat")
-    username = request.form.get("username", "")
-    display_name = request.form.get("display_name", "")
-    error = None
-    if request.method == "POST":
-        password = request.form.get("password", "")
-        if password != request.form.get("password_confirm", ""):
-            error = "Hai mật khẩu không khớp."
-        else:
-            try:
-                account_id = current_app.extensions["emily_store"].create_account(username, display_name, password)
-            except ValueError as exc:
-                error = str(exc)
-            else:
-                _start_session(account_id)
-                return redirect("/chat")
-    return render_template("dang_ky.html", username=username, display_name=display_name, error=error)
 
 
 @auth.post("/dang-xuat")

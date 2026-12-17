@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_chung.html" import robot_state %}
+{% block title %}Robot{% endblock %}
+{% block content %}
+<h1>Robot</h1>
+{% if robots %}
+<div class="table-scroll">
+<table>
+    <thead><tr><th scope="col">Mã robot</th><th scope="col">Trạng thái</th><th scope="col">Lần cuối kết nối</th><th scope="col">Lượt hỏi</th><th scope="col">Lượt lỗi</th><th scope="col">Người quản lý</th></tr></thead>
+    <tbody>
+        {% for robot in robots %}
+        <tr>
+            <td><a href="{{ url_for('quan_tri.history', robot=robot.device_id) }}">{{ robot.device_id }}</a></td>
+            <td>{{ robot_state(robot.online) }}</td>
+            <td>{{ robot.last_seen|gio_vn if robot.last_seen else 'Chưa có' }}</td>
+            <td>{{ robot.turns|so }}</td>
+            <td>{{ robot.errors|so }}</td>
+            <td>{% if robot.account_id %}{{ robot.owner_name }}
+                <form class="inline" method="post" action="{{ url_for('quan_tri.unlink_robot', device_id=robot.device_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="link-button" type="submit" aria-label="Gỡ liên kết robot {{ robot.device_id }}">Gỡ liên kết</button>
+                </form>{% else %}Chưa liên kết{% endif %}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">Chưa có robot nào kết nối. Bật robot và nối Wi-Fi, robot sẽ tự xuất hiện ở đây.</p>
+{% endif %}
+<section class="narrow" aria-labelledby="lien-ket">
+    <h2 id="lien-ket">Liên kết robot</h2>
+    <p class="muted">Giữ cùng lúc hai nút âm lượng trong 3 giây để robot hiện mã 6 số, rồi nhập mã đó trong vòng 5 phút.</p>
+    <form class="row" method="post" action="{{ url_for('quan_tri.link_robot') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="code">Mã trên màn hình robot</label><input id="code" name="code" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required></div>
+        <button type="submit">Liên kết</button>
+    </form>
+</section>
+{% endblock %}

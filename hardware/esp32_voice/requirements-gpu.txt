@@ -1,3 +1,4 @@
-nvidia-cublas-cu12>=12,<13
-nvidia-cudnn-cu12>=9,<10
-nvidia-cuda-nvrtc-cu12>=12,<13
+# Thư viện CUDA cho faster-whisper trên GPU, ghim theo hardware/esp32_voice/.venv.
+nvidia-cublas-cu12==12.9.2.10
+nvidia-cudnn-cu12==9.27.0.42
+nvidia-cuda-nvrtc-cu12==12.9.86

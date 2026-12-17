@@ -4,16 +4,16 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-WorkingDirectory=/home/huyphung/DoAn/rag_system
+WorkingDirectory=@REPO@/rag_system
 # Kho dựng lại 26/11/2026 chỉ từ rag_system/db_bhxh; không trộn dữ liệu kho cũ.
 Environment=COLLECTION_NAME=BHXH
 Environment=DENSE_EMBED_MODEL=truro7/vn-law-embedding
-# Bộ mới chưa có metadata hiệu lực đã xác minh; không áp nhãn ước tính của kho cũ.
+# Bộ lọc hiệu lực tắt; lý do ghi ở hardware/esp32_voice/rag_hybrid.py.
 Environment=ASTROBOT_VALIDITY_FILTER=0
 # Số đoạn ngữ cảnh gửi Gemini (đè FINAL_TOP_K=3 trong .env; 3 đoạn hay rơi mất Điều luật đúng).
 Environment=FINAL_TOP_K=5
-ExecStartPre=/home/huyphung/DoAn/deploy/wait-port.py 127.0.0.1 6333 180
-ExecStart=/home/huyphung/DoAn/hardware/esp32_voice/run_rag_hybrid.sh
+ExecStartPre=@REPO@/deploy/wait-port.py 127.0.0.1 6333 180
+ExecStart=@REPO@/hardware/esp32_voice/run_rag_hybrid.sh
 TimeoutStartSec=300
 Restart=on-failure
 # Máy thiếu bộ nhớ thì systemd-oomd ngắt ứng dụng khác trước, chỉ ngắt Emily khi không còn lựa chọn.

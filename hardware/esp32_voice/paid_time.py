@@ -5,41 +5,53 @@ không bị hiểu là thời gian đóng (rà soát 28/11/2026).
 """
 import re
 
+from spoken_quantities import duration_mentions, has_duration, normalize
+
 _PAY = re.compile(r'\b(?:đóng|tham gia)\b', re.I)
-# "6 tháng cuối / gần nhất / liền kề" là kỳ tính lương bình quân, không phải thời gian đóng.
-_DURATION = re.compile(
-    r'(?<!tháng )(?<![\d/])(\d+)(?:[,.](\d+))?\s*năm(\s+rưỡi)?(?:\s*(?:và\s*)?(\d+)\s*tháng)?'
-    r'|(?<![\d/])(\d+)\s*tháng(?!\s*(?:cuối|gần|liền))', re.I)
-WINDOW = 45
-# "tròn 25 năm bảo hiểm xã hội", "có 20 năm BHXH": thời gian đóng nói không kèm chữ "đóng" (tầng A 29/11).
-# "14,5 năm BHXH", "14 năm rưỡi bảo hiểm xã hội": đọc trọn số thập phân, không bắt đầu giữa số (M6 lỗi 2).
-_YEARS_OF_INSURANCE = re.compile(r'(?<![\d/.,])(?<!thêm )(?<!còn )(\d{1,2})(?:[,.](\d))?\s*năm(\s+rưỡi)?\s+'
-                                 r'(?:đóng(?!\s+(?:tiếp|thêm|nữa|góp))|(?:đóng\s+)?(?:bảo hiểm xã hội|bhxh)\b)', re.I)
-_THRESHOLD = re.compile(r'\btừ\s+(?:đủ\s+)?$|hợp đồng', re.I)
-_AT_LEAST = re.compile(r'\s*trở lên', re.I)
+_INSURANCE = re.compile(r'\s+(?:đóng(?!\s+(?:tiếp|thêm|nữa|góp))|(?:bảo hiểm xã hội|bhxh)\b)')
+_THRESHOLD = re.compile(r'\btừ\s+(?:đủ\s+)?$|hợp đồng')
+_BREAK = re.compile(r'[?!;]|\.(?!\d)|,(?!\d|\s*(?:tổng(?: cộng)?|cộng (?:lại|dồn))\b)|'
+                    r'\b(?:thì|nhưng|nghỉ|ngừng đóng|thôi việc|tiền lương|ký hợp đồng)\b')
+
+
+def paid_durations(text):
+    """Các thời lượng gắn với việc đóng trong cùng mệnh đề đã chuẩn hóa."""
+    mentions = list(duration_mentions(text))
+    for pay in _PAY.finditer(text):
+        if re.search(r'\b(?:lương|mức|căn cứ|(?:không|chưa|chẳng)(?: hề| từng)*)\s*$', text[:pay.start()]):
+            continue
+        for item in mentions:
+            if item.start < pay.end():
+                continue
+            between = text[pay.end():item.start]
+            if _BREAK.search(between) or _THRESHOLD.search(between) or has_duration(between):
+                break
+            yield item
+            break
+    for item in mentions:
+        if (re.search(r'\bnăm\b', text[item.start:item.end]) and _INSURANCE.match(text, item.end)
+                and not re.search(r'\b(?:thêm|còn|thiếu)\s*$', text[:item.start])):
+            yield item
 
 
 def paid_months(text: str) -> int | None:
-    """Số tháng đã đóng nêu trong câu; None nếu không có khoảng thời gian gắn với chữ "đóng"."""
-    for pay in _PAY.finditer(text):
-        # Cửa sổ chỉ giới hạn chỗ BẮT ĐẦU cụm; cụm được đọc trọn ("14 năm 11 tháng" không bị cắt còn 14 năm).
-        match = _DURATION.search(text, pay.end())
-        if not match or match.start() - pay.end() > WINDOW:
-            continue
-        # "từ (đủ) 12 tháng trở lên", "hợp đồng 12 tháng" là ngưỡng luật / loại hợp đồng, không phải đã đóng (tầng A 29/11).
-        if _THRESHOLD.search(text[pay.end():match.start()]) or _AT_LEAST.match(text, match.end()):
-            continue
-        years, fraction, half, extra, months = match.groups()
-        if months:
-            return int(months)
-        total = int(years) * 12 + int(extra or 0)
-        if fraction:
-            total += round(float('0.' + fraction) * 12)
-        elif half:
-            total += 6
-        return total
-    match = _YEARS_OF_INSURANCE.search(text)
-    if not match:
-        return None
-    years, tenth, half = match.groups()
-    return int(years) * 12 + (round(int(tenth) * 1.2) if tenth else 6 if half else 0)
+    """Thời gian thực đóng. Chỉ tính số tháng nguyên có căn cứ trong câu."""
+    return next((int(m.value) for m in paid_durations(normalize(text))
+                 if m.value == m.value.to_integral_value()), None)
+
+
+_SCHEME = r'bảo hiểm (?:xã hội(?: bắt buộc| tự nguyện)?|thất nghiệp|y tế|tự nguyện)'
+_LEFT_SCHEME = re.compile(rf'\b({_SCHEME})(?:\s+(?:đã|đóng|đủ|được|là|trong|thêm|tổng cộng))*\s*$')
+_RIGHT_SCHEME = re.compile(rf'\s+(?:đóng\s+)?({_SCHEME})\b')
+
+
+def contribution_claims(text):
+    """Gắn từng thời lượng với loại bảo hiểm trong chính lời khai có thời lượng đó."""
+    words = normalize(text)
+    paid = set(paid_durations(words))
+    claims = set()
+    for m in duration_mentions(words):
+        scheme = _LEFT_SCHEME.search(words[:m.start]) or _RIGHT_SCHEME.match(words[m.end:])
+        if scheme or m in paid:
+            claims.add((scheme[1] if scheme else '', m.value))
+    return claims

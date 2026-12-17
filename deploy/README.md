@@ -1,6 +1,6 @@
 # Dịch vụ Emily
 
-Các unit dành cho systemd user, dùng đường dẫn cố định `/home/huyphung/DoAn`.
+Các unit dành cho systemd user. Tệp trong `systemd/` ghi `@REPO@`; `install-services.sh` điền đường dẫn thật của repo khi chép vào `~/.config/systemd/user`.
 Các cổng nội bộ dùng `127.0.0.1`:
 
 ```text
@@ -12,12 +12,13 @@ web     5050 ← tunnel app.ragbhxh.bond
 Qdrant cần chạy bằng Docker; RAG chờ cổng 6333 tối đa 180 giây rồi
 systemd thử lại nếu lỗi. Các script hiện có tự đọc môi trường/chọn GPU hoặc CPU.
 `After` chỉ đảm bảo thứ tự khởi động, không đảm bảo backend đã sẵn sàng.
-Web dùng Gunicorn `gthread`, 2 worker, 8 thread, timeout 120 giây cho lượt RAG
-có thể mất 90 giây. Access log không ghi nội dung câu hỏi gửi trong POST JSON.
+Web là trang quản trị, dùng Gunicorn `gthread`, 2 worker, 8 thread, timeout 120 giây.
+Access log có ghi từ khóa tìm kiếm trên địa chỉ trang, không ghi mật khẩu.
+Tài khoản quản trị tạo bằng lệnh `python -m emily_web.tao_quan_tri <tên>` trong `web_demo`.
 
 ## Cài và kiểm tra
 
-Chạy từ `/home/huyphung/DoAn` khi sẵn sàng triển khai:
+Chạy từ thư mục gốc của repo khi sẵn sàng triển khai:
 
 ```bash
 deploy/install-services.sh --start
@@ -117,5 +118,5 @@ dịch vụ của người dùng chạy từ 23:13:32, trước khi đăng nhậ
 
 Sau đó `emily-status.sh` toàn OK và robot kết nối lại. Lần này vẫn đăng nhập sau đó nên chưa phải thử trọn
 vẹn kiểu **không đăng nhập**. Cách thử trọn vẹn: khởi động lại PC, không đăng nhập, đợi 3 phút, từ điện thoại
-mở `https://app.ragbhxh.bond` và xem robot trực tuyến ở trang Hồ sơ.
+mở `https://app.ragbhxh.bond` và đăng nhập trang quản trị để xem robot có đang kết nối không.
 

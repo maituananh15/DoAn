@@ -41,6 +41,7 @@ query
 """
 
 import re
+import unicodedata
 import logging
 import time
 import config
@@ -107,8 +108,10 @@ try:
 
     from fastembed import SparseTextEmbedding
 
+    # Phải trùng cấu hình lúc lập chỉ mục (createDB.SPARSE_OPTIONS).
     _sparse_model = SparseTextEmbedding(
-        model_name="Qdrant/bm25"
+        model_name="Qdrant/bm25",
+        disable_stemmer=True,
     )
 
     SPARSE_AVAILABLE = True
@@ -153,6 +156,8 @@ class RetrievedChunk:
 
     # CrossEncoder score
     rerank_score: float = 0.0
+    # Điểm hợp hạng còn nhỏ cả khi đoạn đứng đầu, độc lập với độ tương đồng vector.
+    rrf_score_used: bool = False
 
 
 @dataclass
@@ -369,9 +374,12 @@ def _encode_sparse(
 
     try:
 
+        # Câu hỏi dùng query_embed: mỗi từ trọng số 1, IDF do Qdrant (modifier=idf) tính.
+        # embed() là cách mã hóa văn bản lưu kho (trọng số theo tần suất, độ dài).
+        # NFC: kho lưu chữ dựng sẵn; chữ tổ hợp (NFD) cho ra token khác, không khớp.
         result = list(
-            _sparse_model.embed(
-                [text]
+            _sparse_model.query_embed(
+                unicodedata.normalize("NFC", text)
             )
         )[0]
 
@@ -544,6 +552,7 @@ def _hybrid_search_single(
                 ),
 
                 rerank_score=0.0,
+                rrf_score_used=True,
             )
         )
 
@@ -745,8 +754,9 @@ class Reranker:
             scores
         ):
 
-            chunk.rerank_score = (
-                float(score)
+            # 0.0 là cờ "chưa rerank" ở post_retrieval: xác suất tràn về 0 (fp16) giữ ở 1e-6.
+            chunk.rerank_score = max(
+                float(score), 1e-6
             )
 
 
@@ -894,6 +904,7 @@ def expand_same_article(
     seed_chunks: list[RetrievedChunk],
     max_seed_articles: int = ARTICLE_EXPANSION_SEEDS,
     max_siblings_per_article: int = MAX_SIBLINGS_PER_ARTICLE,
+    base_filter: Optional[Filter] = None,
 ) -> list[RetrievedChunk]:
     """
     Lấy thêm chunk cùng:
@@ -1003,28 +1014,15 @@ def expand_same_article(
     ) in articles:
 
 
+        # Giữ điều kiện của lần tìm gốc (vd. lọc hiệu lực), chỉ thêm source_file + dieu.
+        same_article = [
+            FieldCondition(key="source_file", match=MatchValue(value=source_file)),
+            FieldCondition(key="dieu", match=MatchValue(value=dieu)),
+        ]
         article_filter = Filter(
-
-            must=[
-
-                FieldCondition(
-
-                    key="source_file",
-
-                    match=MatchValue(
-                        value=source_file
-                    ),
-                ),
-
-                FieldCondition(
-
-                    key="dieu",
-
-                    match=MatchValue(
-                        value=dieu
-                    ),
-                ),
-            ]
+            must=list(getattr(base_filter, "must", None) or []) + same_article,
+            must_not=getattr(base_filter, "must_not", None),
+            should=getattr(base_filter, "should", None),
         )
 
 
@@ -1374,6 +1372,7 @@ class Retriever:
                     max_siblings_per_article=(
                         MAX_SIBLINGS_PER_ARTICLE
                     ),
+                    base_filter=qdrant_filter,
                 )
             )
 

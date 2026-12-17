@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import struct
 import sys
 import threading
@@ -93,6 +94,7 @@ class AI:
                       'chunks': ['Phan mot.', 'Phan hai.'],
                       'sources': [{'id': 'luat-1'}]}
         self.errors = {}
+        self.budgets = []
 
     def fail(self, operation):
         if operation in self.errors:
@@ -107,6 +109,11 @@ class AI:
         self.transcribed.append(data)
         self.fail('transcribe')
         return self.transcript
+
+    @contextmanager
+    def until(self, seconds):
+        self.budgets.append(seconds)
+        yield
 
     def chat(self, text):
         self.chats.append(text)
@@ -226,8 +233,51 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(record, {
             'device_id': 'emily-01', 'question': 'Hoi BHXH',
             'answer': 'Phan mot. Phan hai.', 'sources': [{'id': 'luat-1'}],
-            'session_start': True})
+            'session_start': True, 'duration_ms': 0})
         self.assertEqual(self.done(turn), [('mic', True), ('state', 'listening')])
+
+    def test_history_records_wait_until_answer_starts(self):
+        self.slow_question()
+        filler = next(a[1] for a in self.tick(5) if a[0] == 'say')
+        self.executor.finish()
+        self.tick(2)
+        self.done(filler)
+        self.assertEqual(self.history[0]['duration_ms'], 7000)
+
+    def recording_failures(self):
+        class History(list):
+            def __init__(self):
+                super().__init__()
+                self.failures = []
+
+            def failed(self, entry):
+                self.failures.append(entry)
+
+        self.history = self.conversation.history = History()
+        return self.history.failures
+
+    def test_ai_error_is_reported_with_question(self):
+        failures = self.recording_failures()
+        self.listen()
+        self.ai.errors['chat'] = AIUnavailable('offline')
+        self.say(self.question(), spoken(ERROR))
+        self.assertEqual(failures, [{'device_id': 'emily-01', 'question': 'Hoi BHXH', 'reason': 'Dịch vụ trả lời bị lỗi'}])
+        self.assertEqual(self.history, [])
+
+    def test_speech_recognition_error_is_reported_without_question(self):
+        failures = self.recording_failures()
+        self.listen()
+        self.ai.errors['transcribe'] = AIUnavailable('offline')
+        self.say(self.question(), spoken(ERROR))
+        self.assertEqual([f['question'] for f in failures], [''])
+
+    def test_timeout_is_reported_once(self):
+        failures = self.recording_failures()
+        self.slow_question()
+        self.tick(AI_TIMEOUT_S)
+        self.executor.finish()
+        self.tick(1)
+        self.assertEqual([f['reason'] for f in failures], [f'Quá {AI_TIMEOUT_S} giây chưa có câu trả lời'])
 
     def test_no_speech_20s_goodbye(self):
         self.listen()
@@ -347,6 +397,20 @@ class ConversationTests(unittest.TestCase):
         self.executor.finish()
         self.assertEqual(self.tick(), [])
         self.assertEqual(len(self.history), 1)
+
+    def test_stale_job_stops_before_chat_and_tts(self):
+        # Hết giờ thì tác vụ cũ thôi gọi chat/TTS, nhả worker cho câu hỏi kế tiếp.
+        self.slow_question()
+        self.done(self.say(self.tick(AI_TIMEOUT_S), spoken(TIMEOUT)))
+        chats, tts = list(self.ai.chats), list(self.ai.tts_texts)
+        self.executor.finish()
+        self.assertEqual(self.ai.chats, chats)
+        self.assertEqual(self.ai.tts_texts, tts)
+
+    def test_answer_runs_within_robot_deadline(self):
+        self.slow_question()
+        self.executor.finish()
+        self.assertEqual(self.ai.budgets, [AI_TIMEOUT_S])
 
     def test_answer_completed_before_deadline_survives_delayed_tick(self):
         self.slow_question()
@@ -556,6 +620,43 @@ class ConversationTests(unittest.TestCase):
         self.say(self.feed(pcm(1000)), spoken('Phan mot.'))
         self.assertEqual(len(self.ai.transcribed[0]), 16000 * 2 * 15)
 
+    def test_two_stalled_turns_do_not_accumulate_queued_audio(self):
+        from conversation import Conversation
+        ai, clock = AI(), Clock()
+        entered = [threading.Event(), threading.Event()]
+        release = threading.Event()
+        calls = []
+
+        def chat(text):
+            slot = len(calls)
+            calls.append(text)
+            entered[slot].set()
+            release.wait(4)
+            return ai.reply
+
+        ai.chat = chat
+        conv = Conversation(ai, self.wake, [], clock=clock)
+        try:
+            for current in entered:
+                conv._start_answer()
+                self.assertTrue(current.wait(1))
+                clock.advance(AI_TIMEOUT_S)
+                conv._check_time(clock())
+            for _ in range(4):
+                conv._start_answer()
+                conv.tick()
+                self.assertEqual(conv._prompt_after, 'error')
+            self.assertEqual(len(ai.transcribed), 2)
+            release.set()
+            conv._executor.shutdown(wait=True)
+            conv.tick()
+            self.assertEqual(conv.history, [])
+            self.assertNotIn('Phan mot.', ai.tts_texts)
+        finally:
+            release.set()
+            conv._executor.shutdown(wait=True)
+            conv._audio_executor.shutdown(wait=True)
+
     def test_default_workers_do_not_block_filler_or_timeout(self):
         from conversation import Conversation
         entered = threading.Event()
@@ -563,9 +664,10 @@ class ConversationTests(unittest.TestCase):
         original = self.ai.chat
 
         def slow_chat(text):
-            entered.set()
-            if not release.wait(3):
-                raise AIUnavailable('test wait expired')
+            if not entered.is_set():
+                entered.set()
+                if not release.wait(3):
+                    raise AIUnavailable('test wait expired')
             return original(text)
 
         self.ai.chat = slow_chat
@@ -594,8 +696,20 @@ class ConversationTests(unittest.TestCase):
         timeout = wait_say(spoken(TIMEOUT))
         self.assertGreater(timeout, filler)
         self.done(timeout)
-        release.set()
         self.assertEqual(self.history, [])
+        self.ai.reply = {'answer': 'Lượt sau.', 'chunks': ['Lượt sau.']}
+        actions = self.question()
+        if any(action[0] == 'say' for action in actions):
+            self.say(actions, spoken('Lượt sau.'))
+        else:
+            wait_say(spoken('Lượt sau.'))
+        self.assertFalse(release.is_set())
+        release.set()
+        self.conversation._executor.shutdown(wait=True)
+        self.conversation._audio_executor.shutdown(wait=True)
+        self.tick()
+        self.assertEqual([row['answer'] for row in self.history], ['Lượt sau.'])
+        self.assertEqual(self.ai.tts_texts.count('Lượt sau.'), 1)
 
     # Robot phát đoạn đầu ngay, các đoạn sau tạo trong lúc đang nói (29/11: chờ 8–10 giây mới nói).
 

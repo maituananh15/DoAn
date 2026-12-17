@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_chung.html" import state, turn_state, question %}
+{% block title %}Tổng quan{% endblock %}
+{% block content %}
+<h1>Tổng quan</h1>
+<div id="tu-lam-moi">
+    <p class="muted">Cập nhật lúc {{ checked_at|gio_vn }}</p>
+
+    <section class="screens" aria-label="Robot">
+        {% for robot in robots %}
+        <article class="screen{% if not robot.online %} screen-off{% endif %}">
+            <svg viewBox="0 0 128 32" aria-hidden="true" focusable="false">
+                {% if robot.online %}
+                {% for height in (4, 8, 14, 10, 18, 26, 16, 22, 30, 20, 12, 24, 28, 14, 8, 18, 10, 6, 12, 4) %}
+                <rect x="{{ 5 + loop.index0 * 6 }}" y="{{ 16 - height / 2 }}" width="3" height="{{ height }}" rx="1.5"/>
+                {% endfor %}
+                {% else %}
+                <rect x="5" y="15" width="118" height="2" rx="1"/>
+                {% endif %}
+            </svg>
+            <div>
+                <h2>{{ robot.device_id }}</h2>
+                <p>{{ 'Đang kết nối' if robot.online else 'Mất kết nối' }}{% if robot.last_seen and not robot.online %} từ {{ robot.last_seen|gio_vn }}{% endif %}</p>
+            </div>
+        </article>
+        {% else %}
+        <p class="empty">Chưa có robot nào kết nối. Bật robot và nối Wi-Fi, robot sẽ tự xuất hiện ở đây.</p>
+        {% endfor %}
+    </section>
+
+    <section aria-labelledby="so-lieu">
+        <h2 id="so-lieu">7 ngày gần nhất</h2>
+        <dl class="numbers">
+            <div><dt>Lượt hỏi</dt><dd>{{ numbers.week|so }}</dd><dd class="muted">hôm nay {{ numbers.today|so }}</dd></div>
+            <div><dt>Thời gian chờ trung bình</dt><dd>{% if numbers.avg_ms is none %}<span class="no-number">Chưa có số đo</span>{% else %}{{ numbers.avg_ms|giay }}{% endif %}</dd><dd class="muted">từ lúc nghe xong câu hỏi đến lúc bắt đầu trả lời</dd></div>
+            <div><dt>Chưa trả lời được</dt><dd>{{ numbers.refused|so }}</dd><dd class="muted">thiếu căn cứ hoặc ngoài phạm vi</dd></div>
+            <div><dt>Lượt lỗi</dt><dd>{{ numbers.errors|so }}</dd><dd class="muted">dịch vụ hỏng hoặc quá giờ</dd></div>
+        </dl>
+    </section>
+
+    <div class="columns">
+        <section aria-labelledby="dich-vu">
+            <h2 id="dich-vu">Dịch vụ</h2>
+            <table>
+                <thead><tr><th scope="col">Dịch vụ</th><th scope="col">Trạng thái</th></tr></thead>
+                <tbody>
+                    {% for service in services %}
+                    <tr><td>{{ service.name }}{% if service.name == 'Kho văn bản' and kho %}<span class="reason">{{ kho.documents|length }} văn bản, {{ kho.total_chunks|so }} đoạn</span>{% endif %}</td><td>{{ state(service.running) }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+        <section aria-labelledby="can-xem">
+            <h2 id="can-xem">Lượt cần xem lại</h2>
+            {% if numbers.problems %}
+            <table>
+                <thead><tr><th scope="col">Câu hỏi</th><th scope="col">Kết quả</th></tr></thead>
+                <tbody>
+                    {% for turn in numbers.problems %}
+                    <tr><td>{{ question(turn) }}</td><td>{{ turn_state(turn.status) }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty">Không có lượt nào bị lỗi hoặc chưa trả lời được.</p>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='tu-lam-moi.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_chung.html" import turn_state %}
+{% block title %}Cuộc trò chuyện{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('quan_tri.history') }}">Quay lại lịch sử</a></p>
+<h1>Cuộc trò chuyện với {{ conversation.device_id }}</h1>
+<p class="muted">Bắt đầu lúc {{ conversation.created_at|gio_vn }}, {{ conversation.messages|length }} lượt hỏi.</p>
+{% for message in conversation.messages %}
+<article class="turn" id="luot-{{ message.id }}">
+    <h2>{{ message.question }}</h2>
+    <p class="turn-meta">{{ turn_state(message.status) }} <span>{{ message.created_at|gio_vn }}</span>{% if message.duration_ms is not none %} <span>chờ {{ message.duration_ms|giay }}</span>{% endif %}</p>
+    <p class="answer">{{ message.answer }}</p>
+    {% if message.sources %}
+    <details>
+        <summary>Căn cứ đã dùng ({{ message.sources|length }})</summary>
+        <ul>{% for source in message.sources %}<li>{{ source|can_cu }}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+</article>
+{% endfor %}
+{% endblock %}

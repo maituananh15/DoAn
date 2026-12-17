@@ -16,6 +16,7 @@ def apply(post_module):
     post_module.HISTORICAL_CHUNK_PATTERNS = list(HISTORICAL_PATTERNS)
     detect = post_module._detect_topic
     chunk_score = post_module._chunk_score
+    penalize_score = post_module.penalize_score
 
     def topic_consistency_check(query, chunks, penalty=3.0):
         query_topic = detect(query)
@@ -24,7 +25,7 @@ def apply(post_module):
         for chunk in chunks:
             chunk_topic = detect(chunk.dieu or '') or detect(chunk.raw_text or '')
             if chunk_topic is not None and chunk_topic != query_topic:
-                chunk.rerank_score -= penalty
+                chunk.rerank_score = penalize_score(chunk.rerank_score, penalty)
         chunks.sort(key=chunk_score, reverse=True)
         return chunks
 

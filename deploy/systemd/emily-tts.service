@@ -2,8 +2,8 @@
 Description=Emily TTS backend
 
 [Service]
-WorkingDirectory=/home/huyphung/DoAn/hardware/esp32_voice
-ExecStart=/home/huyphung/DoAn/hardware/esp32_voice/run_tts.sh
+WorkingDirectory=@REPO@/hardware/esp32_voice
+ExecStart=@REPO@/hardware/esp32_voice/run_tts.sh
 TimeoutStartSec=300
 Restart=on-failure
 # Máy thiếu bộ nhớ thì systemd-oomd ngắt ứng dụng khác trước, chỉ ngắt Emily khi không còn lựa chọn.

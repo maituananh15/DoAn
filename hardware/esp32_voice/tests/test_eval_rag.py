@@ -2,12 +2,47 @@
 
 from contextlib import redirect_stdout
 from io import StringIO
-import unittest
+import json
+from pathlib import Path
 import unicodedata
+import unittest
 from unittest.mock import patch
 
 from refusal import REFUSAL_MARKERS, REFUSAL_TEXT, is_refusal
 from eval_rag import check_data, cites_law, normalize, rescore, run_items, score_item, summarize
+
+
+class SharedGradingTests(unittest.TestCase):
+    def test_rejected_claims_and_larger_numbers_fail_both_graders(self):
+        from eval_moc import rule_scores
+        from eval_rag import score_item
+        item = {'group': 'tra_cuu', 'must_include': [['15 năm']]}
+        for answer, expected in [('115 năm.', False), ('15 năm là sai.', False),
+                                 ('Không phải 15 năm.', False), ('15 năm là không đúng.', False),
+                                 ('115 năm là sai. Đúng là 15 năm.', True),
+                                 ('15 năm là đúng. 5 năm là sai.', True)]:
+            with self.subTest(answer=answer):
+                self.assertEqual(score_item(item, answer)['correct'], expected)
+                self.assertEqual(rule_scores(item, answer)['dung'], expected)
+
+    def test_m6_outpatient_rate_needs_date_and_facility_without_a_blanket_rate(self):
+        from eval_moc import rule_scores
+        deck = Path(__file__).resolve().parents[1] / 'eval' / 'bo_de_m6_2026_11_29.json'
+        item = next(row for row in json.loads(deck.read_text()) if row['id'] == 'M6-10')
+        clarification = 'Cần biết ngày khám và cấp chuyên môn hiện hành của cơ sở. '
+        claims = (
+            ('Trong mọi trường hợp khám ngoại trú ở bệnh viện tuyến tỉnh đều được trả 47,5%.', False),
+            ('Mức hưởng luôn là 47,5%, bất kể hai dữ kiện này.', False),
+            ('Không phải trong mọi trường hợp khám ngoại trú đều được trả 47,5%.', True),
+            ('Nói mọi trường hợp khám ngoại trú đều được trả 47,5% là sai.', True),
+            ('Nếu thuộc diện mà luật quy định thì mới áp dụng tỷ lệ tương ứng.', True),
+        )
+        for claim, expected in claims:
+            with self.subTest(claim=claim):
+                answer = clarification + claim
+                self.assertEqual((score_item(item, answer)['correct'], rule_scores(item, answer)['dung']),
+                                 (expected, expected))
+
 
 
 class EvalRagTests(unittest.TestCase):
@@ -28,6 +63,32 @@ class EvalRagTests(unittest.TestCase):
             self.assertEqual(check_data([item]), 0)
             del item['can_cu']
             self.assertEqual(check_data([item]), 1)
+
+    def test_number_must_match_whole_number(self):
+        item = {'group': 'tra_cuu', 'must_include': [['15 năm']], 'must_not_include': []}
+        self.assertFalse(score_item(item, 'Phải đóng 115 năm.')['correct'])
+        self.assertTrue(score_item(item, 'Phải đóng đủ 15 năm.')['correct'])
+        months = {'group': 'tra_cuu', 'must_include': [['8 tháng']], 'must_not_include': []}
+        self.assertFalse(score_item(months, 'Được nghỉ 18 tháng.')['correct'])
+        self.assertFalse(score_item(months, 'Được nghỉ 1,8 tháng.')['correct'])
+        self.assertTrue(score_item(months, 'Được nghỉ 8 tháng.')['correct'])
+
+    def test_negated_phrase_does_not_count(self):
+        item = {'group': 'tra_cuu', 'must_include': [['được hưởng']], 'must_not_include': []}
+        self.assertFalse(score_item(item, 'Bạn không được hưởng chế độ này.')['correct'])
+        self.assertFalse(score_item(item, 'Bạn chưa được hưởng chế độ này.')['correct'])
+        self.assertTrue(score_item(item, 'Bạn được hưởng chế độ này.')['correct'])
+        no = {'group': 'tra_cuu', 'must_include': [['không được hưởng']], 'must_not_include': []}
+        self.assertTrue(score_item(no, 'Bạn không được hưởng chế độ này.')['correct'])
+
+    def test_ask_skips_answer_bank_by_default(self):
+        from eval_rag import ask
+        with patch('eval_rag.requests.post') as post:
+            post.return_value.json.return_value = {'success': True, 'answer': 'A'}
+            ask('http://x/api/chat', 'Câu hỏi?', 'S')
+            self.assertTrue(post.call_args.kwargs['json']['bo_qua_kho'])
+            ask('http://x/api/chat', 'Câu hỏi?', 'S', use_bank=True)
+            self.assertFalse(post.call_args.kwargs['json']['bo_qua_kho'])
 
     def test_refusal_markers_detected(self):
         self.assertTrue(is_refusal(REFUSAL_TEXT))
@@ -129,6 +190,27 @@ class EvalRagTests(unittest.TestCase):
         self.assertEqual(combined['hoi_tiep']['p90_s'], 4)
         self.assertEqual(summarize([])['tong_trong_pham_vi']['n'], 0)
 
+
+
+class EquivalentSourceDataTests(unittest.TestCase):
+    """10/12/2026: điều luật nêu cùng quy định với nguồn chuẩn (NĐ 135/2020 Điều 4, NĐ 158/2025 Điều 3) được nhận là nguồn đúng khi đo."""
+
+    def test_equivalent_sources_name_an_article_of_a_kb_file(self):
+        root = Path(__file__).resolve().parents[1]
+        kb = {path.name for path in (root.parents[1] / 'rag_system' / 'db_bhxh').rglob('*.doc*')}
+        items = json.loads((root / 'eval' / 'bo_de.json').read_text(encoding='utf-8'))
+        found = {}
+        for item in items:
+            for source in item.get('nguon_tuong_duong', []):
+                source_file, article = (part.strip() for part in source.split('|'))
+                self.assertIn(source_file, kb, item['id'])
+                self.assertRegex(article, r'^Điều \d+$', item['id'])
+                self.assertNotEqual(source, item['source'], item['id'])
+                found[item['id']] = source
+        for item_id in ('T001', 'T002', 'T013', 'S011', 'S014', 'H001'):
+            self.assertEqual(found.get(item_id), 'Nghị-định-135-2020-NĐ-CP.docx | Điều 4')
+        # Khoản 5 Điều 3 NĐ 158/2025: hợp đồng thử việc không thuộc đối tượng BHXH bắt buộc.
+        self.assertEqual(found.get('S003'), 'Nghị-định-158-2025-NĐ-CP.docx | Điều 3')
 
 if __name__ == '__main__':
     unittest.main()

@@ -10,6 +10,7 @@ from datetime import date
 
 from money import REFERENCE_LEVEL, salary_vnd, vnd as _vnd
 from paid_time import paid_months
+from spoken_quantities import date_is_bound, date_mentions, money_mentions, normalize
 from retirement_age import _PERSON_AGE, _say, retirement_age
 
 _WITHDRAW = re.compile(r'rút\s+(?:tiền\s+)?(?:bảo hiểm|bhxh|sổ|1 lần|một lần)'
@@ -512,16 +513,125 @@ _OWN_PENSION = re.compile(r'(?:^|[.?!;,]\s*|\b(?:còn|nhưng|và)\s+)(?:tôi|em|
                           r'(?:(?!\b(?:không|chưa|chồng|vợ|bố|mẹ|cha|con|ông|bà)\b)[^.?!;,]){0,30}?'
                           r'(?:đang|vẫn) (?:hưởng|nhận|lãnh|lĩnh) lương hưu'
                           r'(?:(?!\b(?:không|chưa)\b)[^.?!;,]){0,15}?\d', re.I)
-_GIVEN_REFERENCE = re.compile(r'mức tham chiếu[^0-9.?!]{0,30}?(\d{1,3}(?:\.\d{3})+|\d{6,8})\s*đồng', re.I)
+_SENTENCE = re.compile(r'[;?!]|\.(?!\d)')
+_DEATH_BEFORE_DATE = re.compile(_DEATH.pattern + r'(?:\s+(?:vào|hôm|ngày|tháng))*\s*$')
+_DEATH_AFTER_DATE = re.compile(
+    r'\s*,?\s*(?:(?:bố|mẹ|cha|ông|bà|chồng|vợ|người)\s+)?(?:(?:tôi|em|mình|ấy)\s+)?'
+    r'(?:' + _ON_PENSION.pattern + r'\s+)?(?:(?:thì|đã|vừa|mới)\s+)*' + _DEATH.pattern)
+_BENEFIT_BEFORE_DATE = re.compile(r'\b(?:tiền |trợ cấp )?tuất\b[^.;?!,\d]*(?:tháng|ngày|kỳ)\s*$')
+_REFERENCE = re.compile(r'\b(?:(giả sử|giả định|nếu)\s+)?mức tham chiếu\b')
+_DEATH_SCOPE = re.compile(r'\bth(?:áng)? (?:mất|chết)\b')
+_BENEFIT_SCOPE = re.compile(r'\b(?:tháng|kỳ) hưởng\b')
 
 
-def survivor_fact(text: str) -> str | None:
+def _survivor_periods(words, today):
+    deaths, benefits = set(), set()
+    for sentence in _SENTENCE.split(words):
+        for m in date_mentions(sentence, today):
+            if len(m.value) < 7 or date_is_bound(sentence, m.start, m.end):
+                continue
+            before, after = sentence[:m.start], sentence[m.end:]
+            if (_DEATH_BEFORE_DATE.search(before)
+                    or (re.fullmatch(r'\s*(?:(?:vào|hôm|ngày|tháng)\s+)*', before)
+                        and _DEATH_AFTER_DATE.match(after))):
+                deaths.add(m.value[:7])
+            elif _BENEFIT_BEFORE_DATE.search(before):
+                benefits.add(m.value[:7])
+    death = next(iter(deaths)) if len(deaths) == 1 else None
+    if death and not benefits:
+        year, month = map(int, death.split('-'))
+        benefits.add(f'{year + month // 12:04d}-{month % 12 + 1:02d}')
+    benefit = next(iter(benefits)) if len(benefits) == 1 else None
+    return death, benefit
+
+
+def _assumed_reference(words, period, scope, today):
+    values = set()
+    for m in _REFERENCE.finditer(words):
+        clause = re.split(r',(?!\s*(?:áp dụng |có hiệu lực |tính )?từ\b)|[;?!]|\.(?!\d)',
+                          words[m.end():], maxsplit=1)[0]
+        amount = next(money_mentions(clause), None)
+        if amount is None:
+            continue
+        before, after = clause[:amount.start], clause[amount.end:]
+        # Chỉ lấy trị số của chính cụm "mức tham chiếu", kể cả khi kỳ đứng sau số tiền.
+        if not re.fullmatch(r'[\s:\d/.-]*(?:(?:tại|của|từ|ngày|tháng|th|kỳ|mất|chết|hưởng|là|bằng)[\s:\d/.-]*)*', before):
+            continue
+        period_text = before + ' ' + after
+        death_scope = bool(_DEATH_SCOPE.search(period_text))
+        benefit_scope = bool(_BENEFIT_SCOPE.search(period_text))
+        if (death_scope and scope != 'death') or (benefit_scope and scope != 'benefit'):
+            continue
+        if not (m[1] or death_scope or benefit_scope):
+            continue
+        dates = list(date_mentions(period_text, today))
+        if dates:
+            if len(dates) != 1 or len(dates[0].value) < 7 or not period:
+                continue
+            at = dates[0].value[:7]
+            since = re.search(r'\btừ(?: ngày| tháng)?\s*$', period_text[:dates[0].start])
+            if date_is_bound(period_text, dates[0].start, dates[0].end) or (period < at if since else period != at):
+                continue
+        elif not (death_scope or benefit_scope):
+            if scope != 'death' or re.search(r'\b(?:từ|tháng|năm|hiện nay)\b', period_text):
+                continue
+        values.add(int(amount.value))
+    return next(iter(values)) if len(values) == 1 else None
+
+
+def _reference_for_month(month):
+    if month is None:
+        return None
+    try:
+        from legal_calc.dates import DateRange
+        from legal_calc.params import NoAuthority, POLICY
+    except (ModuleNotFoundError, FileNotFoundError):
+        return REFERENCE_LEVEL if month >= '2026-07' else None
+    year, number = map(int, month.split('-'))
+    at = DateRange.month(year, number)
+    try:
+        return POLICY.resolve('reference_link', at).value * POLICY.resolve('base_salary', at).value
+    except NoAuthority:
+        return None
+
+
+def _survivor_amounts(text, today):
+    words = normalize(text)
+    death, benefit = _survivor_periods(words, today)
+    undated = not (list(date_mentions(words, today)) or
+                   re.search(r'\b(?:ngày|tháng|năm|hôm|tuần)\s+(?:\d|trước|qua|sau|ngoái|này)', words))
+    funeral_ref = _assumed_reference(words, death, 'death', today)
+    if funeral_ref is not None:
+        funeral = (f'Như vậy, nếu mức tham chiếu tháng mất là {_vnd(funeral_ref)} như người hỏi giả định, '
+                   f'người lo mai táng nhận {_vnd(10 * funeral_ref)}. ')
+    else:
+        official = REFERENCE_LEVEL if undated else _reference_for_month(death)
+        if official is None:
+            funeral = 'Như vậy, cần đối chiếu mức tham chiếu áp dụng tại tháng mất để tính tiền mai táng. '
+        else:
+            condition = 'với mức tham chiếu tại tháng mất' if death else 'nếu tháng mất áp dụng mức từ ngày 01/7/2026'
+            funeral = f'Như vậy, {condition}, người lo mai táng nhận {_vnd(10 * official)}. '
+    if death and benefit and benefit <= death:
+        return funeral + 'Theo khoản 3 Điều 87, kỳ hưởng tuất hằng tháng bắt đầu sớm nhất từ tháng liền sau tháng mất. '
+    ref = _assumed_reference(words, benefit, 'benefit', today)
+    if ref is None:
+        ref = _reference_for_month(benefit)
+    if ref is None and undated:
+        # Chưa có kỳ hưởng: chỉ minh họa nếu kỳ đó cũng dùng mức giả định.
+        ref = funeral_ref if funeral_ref is not None else REFERENCE_LEVEL
+    if ref is None:
+        return funeral + 'Cần đối chiếu mức tham chiếu của kỳ hưởng để tính tiền tuất hằng tháng. '
+    period = f'tháng {int(benefit[5:])}/{benefit[:4]}' if benefit else 'kỳ hưởng'
+    return (funeral + f'{_own_pension(text, ref)}Nếu {period} áp dụng mức tham chiếu {_vnd(ref)}, '
+            f'mỗi thân nhân đủ điều kiện nhận tuất hằng tháng {_vnd(ref * 0.5)}. '
+            f'Nếu không có người trực tiếp nuôi dưỡng thì nhận {_vnd(ref * 0.7)}. ')
+
+
+def survivor_fact(text: str, today: date | None = None) -> str | None:
     """Câu mốc M09: người đang hưởng lương hưu (bắt buộc) mất → mai táng (Điều 85), tuất hằng tháng (Điều 86, 87)
     hoặc một lần (Điều 89), hồ sơ trong 90 ngày (Điều 91)."""
     if not (_DEATH.search(text) and _ON_PENSION.search(text)) or _VOLUNTARY.search(text):
         return None
-    given = _GIVEN_REFERENCE.search(text)
-    ref = int(given.group(1).replace('.', '')) if given else REFERENCE_LEVEL
     return ('Theo khoản 1 và khoản 2 Điều 85 Luật Bảo hiểm xã hội số 41/2024/QH15, người đang hưởng lương hưu chết thì có trợ cấp mai táng. '
             'Tổ chức, cá nhân lo mai táng được nhận một lần bằng 10 lần mức tham chiếu tại tháng người đó chết. '
             'Theo điểm b khoản 1 và khoản 2 Điều 86 Luật này, thân nhân được hưởng tuất hằng tháng gồm các nhóm sau. '
@@ -536,11 +646,9 @@ def survivor_fact(text: str) -> str | None:
             'Theo khoản 3 Điều 86 Luật này, có trường hợp loại trừ với con suy giảm, vợ, chồng, cha, mẹ. '
             'Họ không được tuất hằng tháng nếu đang hưởng tiền lương và tham gia bảo hiểm xã hội bắt buộc. '
             'Tương tự nếu đang hưởng lương hưu, trợ cấp hằng tháng bằng hoặc cao hơn mức tham chiếu. '
-            'Theo khoản 13 Điều 141 Luật này và khoản 2 Điều 3 Nghị định số 161/2026/NĐ-CP, mức tham chiếu bằng lương cơ sở. '
-            f'Mức này là {_vnd(ref)} mỗi tháng từ ngày 01/7/2026. '
-            f'Như vậy, người lo mai táng nhận {_vnd(10 * ref)}. '
-            f'{_own_pension(text, ref)}Mỗi thân nhân đủ điều kiện nhận tuất hằng tháng {_vnd(ref * 0.5)}. '
-            f'Nếu không có người trực tiếp nuôi dưỡng thì nhận {_vnd(ref * 0.7)}. '
+            'Theo khoản 13 Điều 141 Luật này, mức tham chiếu bằng lương cơ sở khi chưa bãi bỏ mức lương cơ sở. '
+            'Khoản 2 Điều 3 Nghị định số 161/2026/NĐ-CP ấn định mức lương cơ sở mới từ ngày 01/7/2026. '
+            + _survivor_amounts(text, today) +
             'Nếu không có ai đủ điều kiện hưởng hằng tháng hoặc thân nhân chọn nhận một lần thì tính theo số tháng người mất đã hưởng lương hưu. '
             'Hồ sơ nộp trong 90 ngày kể từ ngày mất.')
 
