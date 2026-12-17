@@ -3,39 +3,35 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Emily{% endblock %} · Emily</title>
+    <title>{% block title %}Quản trị{% endblock %} | Emily</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='emily.css') }}">
 </head>
-<body>
+<body{% if not account %} class="signed-out"{% endif %}>
     <a class="skip-link" href="#noi-dung">Đến nội dung chính</a>
-    <header class="topbar">
-        <a class="brand" href="{{ '/chat' if account else url_for('auth.login') }}">Emily</a>
-        {% if account %}
-        <nav class="navigation" aria-label="Điều hướng chính">
-            <a href="/chat"{% if request.path == '/chat' %} aria-current="page"{% endif %}>Chat</a>
-            <a href="/lich-su"{% if request.path == '/lich-su' %} aria-current="page"{% endif %}>Lịch sử</a>
-            <a href="/ho-so"{% if request.path == '/ho-so' %} aria-current="page"{% endif %}>Hồ sơ</a>
+    {% if account %}
+    <header class="sidebar">
+        <p class="brand">Emily <span>Quản trị hệ thống</span></p>
+        <nav aria-label="Điều hướng chính">
+            {% for endpoint, label in (('quan_tri.overview', 'Tổng quan'), ('quan_tri.robots', 'Robot'), ('quan_tri.documents', 'Văn bản luật'), ('quan_tri.history', 'Lịch sử tư vấn')) %}
+            <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint or (endpoint == 'quan_tri.history' and request.endpoint == 'quan_tri.conversation') %} aria-current="page"{% endif %}>{{ label }}</a>
+            {% endfor %}
         </nav>
-        <div class="account-menu">
-            <span class="display-name">{{ account.display_name }}</span>
+        <div class="account">
+            <p>{{ account.display_name }}</p>
+            <a href="{{ url_for('quan_tri.password') }}">Đổi mật khẩu</a>
             <form method="post" action="{{ url_for('auth.logout') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="button-secondary" type="submit">Đăng xuất</button>
+                <button class="link-button" type="submit">Đăng xuất</button>
             </form>
         </div>
-        {% endif %}
     </header>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-    <div class="flash-messages" role="status" aria-label="Thông báo">
-        {% for category, message in messages %}
-        <p class="flash-message {{ 'error' if category == 'loi' else 'flash-ok' }}"{% if category == 'loi' %} role="alert"{% endif %}>{{ message }}</p>
-        {% endfor %}
-    </div>
     {% endif %}
-    {% endwith %}
-    <main id="noi-dung" class="{% block layout %}page-layout{% endblock %}">
+    <main id="noi-dung">
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+        <p class="notice {{ 'notice-error' if category == 'loi' else 'notice-ok' }}" role="{{ 'alert' if category == 'loi' else 'status' }}">{{ message }}</p>
+        {% endfor %}
         {% block content %}{% endblock %}
     </main>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

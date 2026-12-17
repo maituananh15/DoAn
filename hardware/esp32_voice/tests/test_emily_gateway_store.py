@@ -45,6 +45,15 @@ class StoreFixture:
 
 
 class StoreHistoryTests(StoreFixture, unittest.TestCase):
+    def conversations(self):
+        """Các cuộc trò chuyện của robot, mỗi cuộc là danh sách câu hỏi theo thứ tự."""
+        rows, _ = self.store.list_turns(limit=1000)
+        ids = sorted({row['conversation_id'] for row in rows})
+        return [self.store.get_conversation(conversation_id) for conversation_id in ids]
+
+    def questions(self, device_id='emily-01'):
+        return [[m['question'] for m in c['messages']] for c in self.conversations() if c['device_id'] == device_id]
+
     def test_robot_turns_grouped(self):
         history = StoreHistory(self.store)
         history.append(self.entry('First', session_start=True, sources=[{'title': 'Law'}]))
@@ -52,21 +61,42 @@ class StoreHistoryTests(StoreFixture, unittest.TestCase):
         history.append(self.entry('Follow-up', sources='invalid'))
         history.append(self.entry('New wake', session_start=True))
         history.append(self.entry('Other follow-up', device_id='emily-02'))
-        self.link('emily-01')
-        self.link('emily-02')
-        conversations = self.store.list_conversations(self.owner)
-        robot = [c for c in conversations if c['device_id'] == 'emily-01']
-        other = [c for c in conversations if c['device_id'] == 'emily-02']
-        self.assertEqual(len(robot), 2)
-        self.assertEqual(len(other), 1)
-        first = next(c for c in robot if c['title'] == 'First')
-        self.assertEqual(first['message_count'], 2)
-        messages = self.store.get_conversation(self.owner, first['id'])['messages']
-        self.assertEqual([m['question'] for m in messages], ['First', 'Follow-up'])
-        self.assertEqual([m['sources'] for m in messages], [[{'title': 'Law'}], []])
-        messages = self.store.get_conversation(self.owner, other[0]['id'])['messages']
-        self.assertEqual([m['question'] for m in messages], ['Other first', 'Other follow-up'])
-        self.assertEqual(next(c for c in robot if c['title'] == 'New wake')['message_count'], 1)
+        self.assertEqual(self.questions(), [['First', 'Follow-up'], ['New wake']])
+        self.assertEqual(self.questions('emily-02'), [['Other first', 'Other follow-up']])
+        self.assertEqual([m['sources'] for m in self.conversations()[0]['messages']], [[{'title': 'Law'}], []])
+
+    def test_turn_keeps_duration_and_outcome(self):
+        history = StoreHistory(self.store)
+        history.append({**self.entry('Answered'), 'duration_ms': 4200})
+        refusal = {**self.entry('Refused'), 'answer': 'Tôi chưa tìm thấy đủ thông tin trong tài liệu.'}
+        history.append(refusal)
+        rows, _ = self.store.list_turns()
+        self.assertEqual({r['question']: (r['status'], r['duration_ms']) for r in rows},
+                         {'Answered': ('tra_loi', 4200), 'Refused': ('tu_choi', None)})
+
+    def test_failed_turn_is_recorded_outside_conversations(self):
+        history = StoreHistory(self.store)
+        history.append(self.entry('First', session_start=True))
+        history.failed({'device_id': 'emily-01', 'question': 'Broken', 'reason': 'Quá hạn'})
+        history.append(self.entry('Second'))
+        self.assertEqual([r['question'] for r in self.store.list_turns(status='loi')[0]], ['Broken'])
+        with sqlite3.connect(self.path) as conn:
+            self.assertEqual(conn.execute('SELECT COUNT(*) FROM conversations').fetchone()[0], 1)
+            self.assertEqual(conn.execute('SELECT COUNT(*) FROM messages').fetchone()[0], 2)
+
+    def test_failure_log_error_does_not_crash(self):
+        store = Mock()
+        store.record_robot_error.side_effect = sqlite3.OperationalError('private-question')
+        with self.assertLogs('store_bridge', level='WARNING') as logs:
+            StoreHistory(store).failed({'device_id': 'emily-01', 'question': 'private-question', 'reason': 'x'})
+        self.assertNotIn('private-question', '\n'.join(logs.output))
+
+    def test_old_turns_get_an_outcome(self):
+        self.store.record_robot_turn('emily-01', None, 'Old', 'Không tìm thấy quy định này.', [])
+        with sqlite3.connect(self.path) as conn:
+            conn.execute('UPDATE messages SET status = NULL')
+        StoreHistory(self.store)
+        self.assertEqual(self.store.list_turns()[0][0]['status'], 'tu_choi')
 
     def test_deleted_conversation_opens_new_one(self):
         history = StoreHistory(self.store)
@@ -76,27 +106,17 @@ class StoreHistoryTests(StoreFixture, unittest.TestCase):
             conn.execute('DELETE FROM conversations')
         history.append(self.entry('After deletion'))
         history.append(self.entry('Next'))
-        self.link('emily-01')
-        conversations = self.store.list_conversations(self.owner)
-        self.assertEqual(len(conversations), 1)
-        messages = self.store.get_conversation(self.owner, conversations[0]['id'])['messages']
-        self.assertEqual([m['question'] for m in messages], ['After deletion', 'Next'])
+        self.assertEqual(self.questions(), [['After deletion', 'Next']])
 
     def test_concurrent_turns_share_one_conversation_per_robot(self):
         history = StoreHistory(self.store)
         entries = [self.entry(str(i), device_id=f'emily-{i % 2 + 1:02d}') for i in range(24)]
         with ThreadPoolExecutor(max_workers=8) as pool:
             list(pool.map(history.append, entries))
-        self.link('emily-01')
-        self.link('emily-02')
-        conversations = self.store.list_conversations(self.owner)
-        self.assertEqual(len(conversations), 2)
-        self.assertEqual(sorted(c['message_count'] for c in conversations), [12, 12])
-        for conversation in conversations:
-            messages = self.store.get_conversation(self.owner, conversation['id'])['messages']
-            expected = [entry['question'] for entry in entries
-                        if entry['device_id'] == conversation['device_id']]
-            self.assertCountEqual([m['question'] for m in messages], expected)
+        for device_id in ('emily-01', 'emily-02'):
+            found = self.questions(device_id)
+            self.assertEqual(len(found), 1)
+            self.assertCountEqual(found[0], [e['question'] for e in entries if e['device_id'] == device_id])
 
     def test_history_store_error_does_not_crash(self):
         entry = self.entry('private-question', session_start=True)
@@ -119,9 +139,7 @@ class StoreHistoryTests(StoreFixture, unittest.TestCase):
                 self.assertLogs('store_bridge', level='WARNING'):
             history.append(self.entry('Lost new wake', session_start=True))
         history.append(self.entry('New follow-up'))
-        self.link('emily-01')
-        conversations = self.store.list_conversations(self.owner)
-        self.assertCountEqual([c['title'] for c in conversations], ['Old wake', 'New follow-up'])
+        self.assertEqual(self.questions(), [['Old wake'], ['New follow-up']])
 
 
 class GatewayStoreTests(StoreFixture, unittest.IsolatedAsyncioTestCase):
@@ -175,15 +193,15 @@ class GatewayStoreTests(StoreFixture, unittest.IsolatedAsyncioTestCase):
         self.store.touch_device('emily-01', now=1)
         async with self.client() as ws:
             session = await self.ready(ws)
-            self.assertGreater(self.store.list_devices(self.owner)[0]['last_seen'], 1)
+            self.assertGreater(self.store.list_robots()[0]['last_seen'], 1)
             self.store.touch_device('emily-01', now=2)
             await self.ping(ws, session)
-            self.assertGreater(self.store.list_devices(self.owner)[0]['last_seen'], 2)
+            self.assertGreater(self.store.list_robots()[0]['last_seen'], 2)
             self.store.touch_device('emily-01', now=3)
             await self.send(ws, session, 'ping', seq=True)
             with self.assertRaises(ConnectionClosed):
                 await self.receive(ws)
-            self.assertEqual(self.store.list_devices(self.owner)[0]['last_seen'], 3)
+            self.assertEqual(self.store.list_robots()[0]['last_seen'], 3)
 
     async def test_presence_error_keeps_connection(self):
         presence = Mock()

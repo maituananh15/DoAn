@@ -1,5 +1,5 @@
 [Unit]
-Description=Emily user web application
+Description=Emily admin web application
 After=emily-rag.service
 Wants=emily-rag.service
 

@@ -20,6 +20,7 @@ from persona import GREETING
 from backend_guard import choose_profile, guard_retrieve, qdrant_ping
 from answer_bank import AnswerBank
 from answer_flow import QuestionLog, wrap_answerer
+from kho_api import DocumentList
 from legal_validity import current_as_of, validity_conditions
 CALC_MODE = os.environ.get('LEGAL_CALC_MODE', 'legacy').strip().lower()
 if CALC_MODE not in ('legacy', 'off', 'on'):
@@ -100,7 +101,22 @@ engine = AdaptiveRAG(rag.pre_retriever, rag.retriever, rag.post_retriever, rag.g
 rag.process_web_query = wrap_answerer(engine.answer, bank=bank, log=question_log.append, memory=memory)
 
 
+documents = DocumentList(rag.qdrant, rag.COLLECTION_NAME)
+
+
 class AdaptiveHandler(rag.RAGHandler):
+    def do_GET(self):
+        if self.path != '/api/kho':
+            self._send_json({'success': False, 'error': 'Không có đường dẫn này'}, status=404)
+            return
+        try:
+            payload = documents.payload()
+        except Exception:
+            rag.log.exception('Lỗi /api/kho')
+            self._send_json({'success': False, 'error': 'Không đọc được kho văn bản'}, status=503)
+            return
+        self._send_json(payload)
+
     def do_POST(self):
         if self.path == '/api/retrieve':
             from retrieve_api import retrieve_payload
@@ -127,11 +143,11 @@ class AdaptiveHandler(rag.RAGHandler):
             if not text:
                 self._send_json({'success': False, 'error': 'Thiếu text'}, status=400)
                 return
-            # Web gửi user_id, không gửi session: mỗi người dùng web có bộ nhớ hội thoại riêng.
+            # Phía gọi chỉ có user_id, không có session: mỗi người dùng một bộ nhớ hội thoại riêng.
             session = body.get('session') or (f'web-{user_id}' if user_id else 'robot')
             if not isinstance(session, str) or not session.strip():
                 session = 'robot'
-            # Web gửi kèm lịch sử của đúng cuộc trò chuyện đang mở; sai kiểu thì bỏ qua.
+            # Phía gọi có thể gửi kèm lịch sử của đúng cuộc trò chuyện đang mở; sai kiểu thì bỏ qua.
             history = body.get('history')
             if isinstance(history, list) and all(
                     isinstance(turn, list) and len(turn) == 2 and all(isinstance(part, str) for part in turn)

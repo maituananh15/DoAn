@@ -1,15 +1,15 @@
-# Emily — robot và web tư vấn bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp
+# Emily — robot tư vấn bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp
 
 Emily trả lời câu hỏi của người dân về bảo hiểm xã hội, bảo hiểm y tế và bảo hiểm thất nghiệp. Mỗi câu trả lời nêu điều
-luật có số hiệu trước, rồi áp vào hoàn cảnh người hỏi. Người dùng có thể hỏi bằng giọng nói qua robot ESP32-S3, hoặc
-gõ trên web.
+luật có số hiệu trước, rồi áp vào hoàn cảnh người hỏi. Người dùng hỏi bằng giọng nói qua robot ESP32-S3. Người vận hành
+theo dõi robot và các lượt tư vấn trên trang quản trị.
 
 ## Kiến trúc
 
 ```text
 Robot ESP32-S3 (mic, loa, OLED) ── WSS ──> emily-gateway 8766 ──> emily-ai 8877 ──┬──> emily-tts 3636 (đọc)
                                                                  (nghe, hỏi, đọc)  │
-Trình duyệt ─────────────── HTTPS ──> emily-web 5050 ──────────────────────────────┴──> emily-rag 4040
+Người quản trị ──────────── HTTPS ──> emily-web 5050 ──────────────────────────────┴──> emily-rag 4040
                                                                                         ├──> Qdrant 6333 (kho luật)
                                                                                         └──> Gemini (viết câu trả lời)
 ```
@@ -21,10 +21,13 @@ Trình duyệt ─────────────── HTTPS ──> emily
   - Gemini viết câu trả lời ngắn để robot đọc.
   - Chuỗi khoá Gemini dự phòng: khoá chính, `GEMINI_API_KEY_2` đến `GEMINI_API_KEY_20`, rồi khoá trả phí. Khi hết
     lượt theo phút thì chờ rồi thử lại.
-- **emily-web** (`web_demo/emily_web`): Flask và Gunicorn. Có đăng ký tài khoản, đăng nhập, hỏi đáp có nhớ theo
-  từng cuộc trò chuyện, lịch sử, ghép đôi robot bằng mã 6 số. Giới hạn 50 câu mỗi ngày cho mỗi tài khoản.
+- **emily-web** (`web_demo/emily_web`): trang quản trị, dùng Flask và Gunicorn. Chỉ tài khoản quản trị đăng nhập được.
+  - Tổng quan: robot có đang kết nối, dịch vụ nào không chạy, số lượt hỏi và thời gian chờ trong 7 ngày.
+  - Robot: danh sách robot, liên kết bằng mã 6 số, gỡ liên kết.
+  - Văn bản luật: danh sách văn bản trong kho và ngày hiệu lực, chỉ xem.
+  - Lịch sử tư vấn: câu hỏi, câu trả lời, căn cứ, thời gian chờ; lọc theo robot, kết quả và ngày.
 - **emily-gateway** (`hardware/esp32_voice/emily_gateway.py`): nối robot qua WebSocket bảo mật. Nhận âm thanh từ
-  robot, chuyển cho emily-ai, gửi câu trả lời và âm thanh đọc về robot, lưu cuộc trò chuyện vào tài khoản đã ghép đôi.
+  robot, chuyển cho emily-ai, gửi câu trả lời và âm thanh đọc về robot, lưu từng lượt hỏi để trang quản trị xem lại.
 - **emily-ai** (`hardware/esp32_voice/pc_ai.py`): nhận dạng giọng nói, gọi emily-rag, gọi emily-tts để đọc. Có trang
   bàn thử trên máy, không cần robot.
 - **emily-tts** (`hardware/esp32_voice/run_tts.sh`, mô hình ở `tts_system/model`): đọc tiếng Việt. Lớp
@@ -48,6 +51,12 @@ deploy/emily-status.sh
 
 `emily-status.sh` báo trạng thái và sức khỏe của rag, tts, ai, gateway, web và đường hầm Cloudflare. Đường hầm đưa web
 ra `app.ragbhxh.bond` và cổng robot ra `robot.ragbhxh.bond`.
+
+Tạo tài khoản quản trị (lệnh sẽ hỏi mật khẩu), rồi đăng nhập ở `http://127.0.0.1:5050`:
+
+```bash
+(cd web_demo && ../.venv/bin/python -m emily_web.tao_quan_tri quantri)
+```
 
 Khóa Gemini và cấu hình RAG nằm trong tệp `.env` ở thư mục gốc. Tệp này không đưa vào git.
 

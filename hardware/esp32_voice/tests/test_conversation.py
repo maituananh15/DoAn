@@ -233,8 +233,51 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(record, {
             'device_id': 'emily-01', 'question': 'Hoi BHXH',
             'answer': 'Phan mot. Phan hai.', 'sources': [{'id': 'luat-1'}],
-            'session_start': True})
+            'session_start': True, 'duration_ms': 0})
         self.assertEqual(self.done(turn), [('mic', True), ('state', 'listening')])
+
+    def test_history_records_wait_until_answer_starts(self):
+        self.slow_question()
+        filler = next(a[1] for a in self.tick(5) if a[0] == 'say')
+        self.executor.finish()
+        self.tick(2)
+        self.done(filler)
+        self.assertEqual(self.history[0]['duration_ms'], 7000)
+
+    def recording_failures(self):
+        class History(list):
+            def __init__(self):
+                super().__init__()
+                self.failures = []
+
+            def failed(self, entry):
+                self.failures.append(entry)
+
+        self.history = self.conversation.history = History()
+        return self.history.failures
+
+    def test_ai_error_is_reported_with_question(self):
+        failures = self.recording_failures()
+        self.listen()
+        self.ai.errors['chat'] = AIUnavailable('offline')
+        self.say(self.question(), spoken(ERROR))
+        self.assertEqual(failures, [{'device_id': 'emily-01', 'question': 'Hoi BHXH', 'reason': 'Dịch vụ trả lời bị lỗi'}])
+        self.assertEqual(self.history, [])
+
+    def test_speech_recognition_error_is_reported_without_question(self):
+        failures = self.recording_failures()
+        self.listen()
+        self.ai.errors['transcribe'] = AIUnavailable('offline')
+        self.say(self.question(), spoken(ERROR))
+        self.assertEqual([f['question'] for f in failures], [''])
+
+    def test_timeout_is_reported_once(self):
+        failures = self.recording_failures()
+        self.slow_question()
+        self.tick(AI_TIMEOUT_S)
+        self.executor.finish()
+        self.tick(1)
+        self.assertEqual([f['reason'] for f in failures], [f'Quá {AI_TIMEOUT_S} giây chưa có câu trả lời'])
 
     def test_no_speech_20s_goodbye(self):
         self.listen()

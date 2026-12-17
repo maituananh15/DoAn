@@ -1,4 +1,4 @@
-"""Kiểm thử đăng nhập, phiên và hàng rào bảo mật của web Emily."""
+"""Kiểm thử đăng nhập, phiên và hàng rào bảo mật của trang quản trị."""
 
 import re
 import sqlite3
@@ -25,6 +25,8 @@ class AuthTests(unittest.TestCase):
             "TESTING": True,
             "EMILY_DB": self.root / "emily.db",
             "EMILY_RUNTIME": self.root / "runtime",
+            "EMILY_SERVICES": (),
+            "EMILY_RAG_URL": "http://127.0.0.1:9",
         }
         self.app = create_app(self.config)
         self.client = self.app.test_client()
@@ -47,78 +49,40 @@ class AuthTests(unittest.TestCase):
         })
 
     def create_account(self):
-        return self.store.create_account("minh", "Minh Nguyễn", "mat-khau-dung")
-
-    def register(self, **overrides):
-        data = {
-            "username": "linh",
-            "display_name": "Linh Nguyễn",
-            "password": "mat-khau-moi",
-            "password_confirm": "mat-khau-moi",
-            "csrf_token": self.csrf(path="/dang-ky"),
-        }
-        data.update(overrides)
-        return self.client.post("/dang-ky", data=data)
+        return self.store.create_admin("minh", "Minh Nguyễn", "mat-khau-dung")
 
     def test_pages_require_login(self):
-        for path in ("/", "/chat", "/lich-su", "/ho-so", "/khong-co", "/lich-su?q=a"):
+        for path in ("/", "/robot", "/van-ban", "/lich-su", "/lich-su/1", "/mat-khau", "/khong-co", "/lich-su?q=a"):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 302)
                 target = urlsplit(response.location)
                 self.assertEqual(target.path, "/dang-nhap")
                 self.assertEqual(parse_qs(target.query)["next"], [path])
-        for path in ("/api/hoi", "/api/khong-co"):
+        for path in ("/api/khong-co",):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 401)
                 self.assertEqual(response.json, {"error": "Vui lòng đăng nhập."})
-        for path in ("/dang-nhap", "/dang-ky", "/static/emily.css"):
+        for path in ("/dang-nhap", "/static/emily.css"):
             with self.client.get(path) as response:
                 self.assertEqual(response.status_code, 200)
 
-    def test_register_without_invite(self):
-        page = self.client.get("/dang-ky").get_data(as_text=True)
-        self.assertNotIn("invite_code", page)
-        self.assertNotIn("Mã mời", page)
-        response = self.register()
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.location, "/chat")
-        self.assertIn("Linh Nguyễn", self.client.get("/chat").get_data(as_text=True))
-        with self.client.session_transaction() as session:
-            self.assertEqual(session["account_id"], 1)
-            self.assertTrue(session.permanent)
-
-    def test_registration_limited_per_client_ip(self):
-        def register_from(ip, index):
-            client = self.app.test_client()
-            page = client.get("/dang-ky").get_data(as_text=True)
-            token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
-            return client.post("/dang-ky", headers={"CF-Connecting-IP": ip}, data={
-                "username": f"linh{index}", "display_name": "Linh", "password": "mat-khau-moi",
-                "password_confirm": "mat-khau-moi", "csrf_token": token})
-
-        for index in range(5):
-            self.assertEqual(register_from("203.0.113.7", index).status_code, 302)
-        blocked = register_from("203.0.113.7", 9)
-        self.assertEqual(blocked.status_code, 200)
-        self.assertIn("Bạn đã tạo quá nhiều tài khoản", blocked.get_data(as_text=True))
-        self.assertEqual(register_from("198.51.100.1", 8).status_code, 302)
-
-    def test_register_validation(self):
-        for overrides, message in (
-            ({"password_confirm": "khong-khop"}, "Hai mật khẩu không khớp."),
-            ({"password": "ngan", "password_confirm": "ngan"}, "Mật khẩu phải có từ 8 đến 128 ký tự."),
-            ({"display_name": ""}, "Tên hiển thị phải có từ 1 đến 50 ký tự."),
-        ):
-            with self.subTest(overrides=overrides):
-                response = self.register(**overrides)
-                self.assertEqual(response.status_code, 200)
-                self.assertIn(message, response.get_data(as_text=True))
-                self.assertNotIn('value="mat-khau-moi"', response.get_data(as_text=True))
+    def test_old_user_pages_are_gone(self):
+        self.assertEqual(self.client.get("/dang-ky").status_code, 302)
         self.create_account()
-        response = self.register(username="minh")
-        self.assertIn("Tên đăng nhập đã tồn tại.", response.get_data(as_text=True))
+        self.login()
+        for path in ("/chat", "/dang-ky", "/ho-so", "/api/hoi"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_losing_admin_right_ends_session(self):
+        self.create_account()
+        self.login()
+        self.assertEqual(self.client.get("/robot").status_code, 200)
+        with sqlite3.connect(self.config["EMILY_DB"]) as connection:
+            connection.execute("UPDATE accounts SET is_admin = 0")
+        self.assertEqual(self.client.get("/robot").status_code, 302)
 
     def test_login_logout(self):
         account_id = self.create_account()
@@ -127,23 +91,22 @@ class AuthTests(unittest.TestCase):
             session["old_data"] = "remove-on-login"
         response = self.login()
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.location, "/chat")
+        self.assertEqual(response.location, "/")
         with self.client.session_transaction() as session:
             self.assertEqual(session["account_id"], account_id)
             self.assertTrue(session.permanent)
             self.assertNotEqual(session["csrf_token"], old_token)
             self.assertNotIn("old_data", session)
-        for path in ("/chat", "/lich-su", "/ho-so"):
+        for path in ("/", "/lich-su", "/robot"):
             response = self.client.get(path)
             self.assertEqual(response.status_code, 200)
             self.assertIn("Minh Nguyễn", response.get_data(as_text=True))
-        self.assertEqual(self.client.get("/").location, "/chat")
-        self.assertEqual(self.client.get("/dang-nhap").location, "/chat")
-        response = self.client.post("/dang-xuat", data={"csrf_token": self.csrf(path="/chat")})
+        self.assertEqual(self.client.get("/dang-nhap").location, "/")
+        response = self.client.post("/dang-xuat", data={"csrf_token": self.csrf(path="/")})
         self.assertEqual(response.location, "/dang-nhap")
         with self.client.session_transaction() as session:
             self.assertEqual(dict(session), {})
-        self.assertEqual(self.client.get("/chat").status_code, 302)
+        self.assertEqual(self.client.get("/").status_code, 302)
 
     def test_invalid_login_keeps_only_username(self):
         self.create_account()
@@ -153,11 +116,11 @@ class AuthTests(unittest.TestCase):
         self.assertIn("Tên đăng nhập hoặc mật khẩu không đúng.", html)
         self.assertIn('value="minh"', html)
         self.assertNotIn("sai-mat-khau", html)
-        self.assertEqual(self.client.get("/chat").status_code, 302)
+        self.assertEqual(self.client.get("/").status_code, 302)
 
     def test_csrf_required(self):
         self.create_account()
-        for path in ("/dang-nhap", "/dang-ky"):
+        for path in ("/dang-nhap",):
             self.csrf(path=path)
             for token in (None, "sai-token", "mã-sai"):
                 with self.subTest(path=path, token=token):
@@ -170,7 +133,7 @@ class AuthTests(unittest.TestCase):
         self.login()
         for data in ({}, {"csrf_token": "sai-token"}):
             self.assertEqual(self.client.post("/dang-xuat", data=data).status_code, 400)
-            self.assertEqual(self.client.get("/chat").status_code, 200)
+            self.assertEqual(self.client.get("/").status_code, 200)
 
     def test_csrf_protects_all_mutations_and_accepts_header(self):
         @self.app.route("/api/test", methods=["POST", "PUT", "PATCH", "DELETE"])
@@ -180,7 +143,7 @@ class AuthTests(unittest.TestCase):
         self.create_account()
         self.assertEqual(self.client.post("/api/test").status_code, 401)
         self.login()
-        token = self.csrf(path="/chat")
+        token = self.csrf(path="/")
         for method in ("POST", "PUT", "PATCH", "DELETE"):
             with self.subTest(method=method):
                 response = self.client.open("/api/test", method=method)
@@ -220,7 +183,7 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(app.secret_key, key)
         client = app.test_client()
         client.set_cookie("emily_session", self.client.get_cookie("emily_session").value)
-        self.assertEqual(client.get("/chat").status_code, 200)
+        self.assertEqual(client.get("/").status_code, 200)
 
     def test_lockout_message(self):
         self.create_account()
@@ -232,17 +195,17 @@ class AuthTests(unittest.TestCase):
             response = self.login()
         self.assertEqual(response.status_code, 200)
         self.assertIn("Bạn nhập sai quá nhiều lần. Hãy thử lại sau 9 phút.", response.get_data(as_text=True))
-        self.assertEqual(self.client.get("/chat").status_code, 302)
+        self.assertEqual(self.client.get("/").status_code, 302)
 
     def test_next_redirect_is_safe(self):
         self.create_account()
         cases = (
-            ("//evil.com", "/chat"),
-            ("https://evil.com", "/chat"),
-            ("/\\evil.com", "/chat"),
-            ("///evil.com", "/chat"),
-            ("\n//evil.com", "/chat"),
-            ("/\n/evil.com", "/chat"),
+            ("//evil.com", "/"),
+            ("https://evil.com", "/"),
+            ("/\\evil.com", "/"),
+            ("///evil.com", "/"),
+            ("\n//evil.com", "/"),
+            ("/\n/evil.com", "/"),
             ("/lich-su?q=a", "/lich-su?q=a"),
         )
         for target, expected in cases:
@@ -250,7 +213,7 @@ class AuthTests(unittest.TestCase):
                 response = self.login(client=self.app.test_client(), next_path=target)
                 self.assertEqual(response.location, expected)
                 self.assertEqual(safe_next(target), expected)
-        self.assertEqual(safe_next(None), "/chat")
+        self.assertEqual(safe_next(None), "/")
         response = self.client.get("/dang-nhap", query_string={"next": "/lich-su?q=a"})
         self.assertIn('name="next" value="/lich-su?q=a"', response.get_data(as_text=True))
         response = self.client.post("/dang-nhap?next=/lich-su?q=a", data={
@@ -260,7 +223,7 @@ class AuthTests(unittest.TestCase):
 
     def test_security_headers(self):
         responses = [
-            self.client.get("/dang-nhap"), self.client.get("/chat"),
+            self.client.get("/dang-nhap"), self.client.get("/"),
             self.client.get("/api/khong-co"), self.client.post("/dang-nhap"),
             self.client.get("/static/emily.css"),
         ]
@@ -281,7 +244,7 @@ class AuthTests(unittest.TestCase):
         self.create_account()
         self.login()
         self.assertEqual(self.client.get("/dang-xuat").status_code, 405)
-        self.assertEqual(self.client.get("/chat").status_code, 200)
+        self.assertEqual(self.client.get("/").status_code, 200)
 
     def test_deleted_account_session_cleared(self):
         account_id = self.create_account()
@@ -292,7 +255,7 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
         with self.client.session_transaction() as session:
             self.assertEqual(dict(session), {})
-        self.assertEqual(self.client.get("/chat").status_code, 302)
+        self.assertEqual(self.client.get("/").status_code, 302)
 
     def test_error_pages_and_json(self):
         @self.app.get("/api/test/<int:status>")

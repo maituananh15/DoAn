@@ -1,4 +1,4 @@
-"""Factory của web Emily."""
+"""Factory của trang quản trị Emily."""
 
 import fcntl
 import os
@@ -6,11 +6,10 @@ import secrets
 from datetime import timedelta
 from pathlib import Path
 
-from flask import Flask, jsonify, redirect, render_template, request
+from flask import Flask, jsonify, render_template, request
 
 from .auth import auth
-from .chat import chat, gio_vn
-from .profile import profile
+from .quan_tri import FILTERS, quan_tri
 from .security import CSRF_ERROR, init_security
 from .store import EmilyStore
 
@@ -44,6 +43,13 @@ def create_app(config: dict | None = None) -> Flask:
         EMILY_DB=root / "emily.db",
         EMILY_RUNTIME=root / ".runtime",
         EMILY_RAG_URL="http://127.0.0.1:4040",
+        # (tên hiển thị, địa chỉ kiểm tra, mã HTTP lớn nhất vẫn coi là đang chạy).
+        # Cổng robot từ chối trình duyệt bằng mã 4xx nhưng như vậy vẫn là đang chạy.
+        EMILY_SERVICES=(
+            ("Nghe câu hỏi và điều phối", "http://127.0.0.1:8877/api/health", 200),
+            ("Đọc tiếng nói", "http://127.0.0.1:3636/health", 200),
+            ("Cổng robot", "http://127.0.0.1:8766/", 499),
+        ),
         TESTING=False,
     )
     app.config.update(config or {})
@@ -59,13 +65,8 @@ def create_app(config: dict | None = None) -> Flask:
     app.extensions["emily_store"] = EmilyStore(app.config["EMILY_DB"])
     init_security(app)
     app.register_blueprint(auth)
-    app.register_blueprint(chat)
-    app.register_blueprint(profile)
-    app.add_template_filter(gio_vn, "gio_vn")
-
-    @app.get("/")
-    def index():
-        return redirect("/chat")
+    app.register_blueprint(quan_tri)
+    app.jinja_env.filters.update(FILTERS)
 
     def error_response(error):
         messages = {
